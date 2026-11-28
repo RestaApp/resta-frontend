@@ -60,6 +60,9 @@ export const UserProfileDrawer = memo(
       contactAccess != null &&
       !contactAccess.revealed
     const needsSupplierPro = viewerRole === 'supplier' && isVenueProfile && !hasContactDetails
+    // Вакансии и смены заведения поставщику не показываем: откликаться на них он не может.
+    const listingsVenueId =
+      isVenueProfile && viewerRole !== 'supplier' && typeof userId === 'number' ? userId : null
 
     const handleClose = () => {
       setRejectConfirmOpen(false)
@@ -114,7 +117,7 @@ export const UserProfileDrawer = memo(
             </DrawerBody>
 
             {!showModerationActions &&
-            (canRevealEmployeeContact || needsSupplierPro || isVenueProfile) ? (
+            (canRevealEmployeeContact || needsSupplierPro || listingsVenueId !== null) ? (
               <DrawerFooter contentClassName="flex flex-col gap-2">
                 {canRevealEmployeeContact ? (
                   <Button
@@ -142,7 +145,7 @@ export const UserProfileDrawer = memo(
                     {t('monetization.contactReveal.proAction')}
                   </Button>
                 ) : null}
-                {isVenueProfile && typeof userId === 'number' ? (
+                {listingsVenueId !== null ? (
                   <Button
                     variant="outline"
                     size="md"
@@ -196,9 +199,9 @@ export const UserProfileDrawer = memo(
           </DrawerFrame>
         </Drawer>
 
-        {isVenueProfile && typeof userId === 'number' ? (
+        {listingsVenueId !== null ? (
           <VenueListingsDrawer
-            userId={userId}
+            userId={listingsVenueId}
             venueName={profileViewModel?.userName}
             open={listingsOpen}
             onClose={() => setListingsOpen(false)}
