@@ -259,7 +259,7 @@
       "profile": "Profile"
     },
     "supplier": {
-      "home": "Home",
+      "home": "Venues",
       "profile": "Profile"
     },
     "feed": {
@@ -895,7 +895,7 @@
       },
       "supplier": {
         "subtitle": "Welcome to Resta. Connect with venues in your city.",
-        "cta": "Go to home",
+        "cta": "Go to venues",
         "features": {
           "venues": "Find venues looking for suppliers",
           "catalog": "Showcase your products in your supplier profile",
