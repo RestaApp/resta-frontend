@@ -10,6 +10,9 @@ import { openTelegramInvoice } from '@/shared/utils/telegram'
 import { triggerHapticFeedback } from '@/shared/utils/haptics'
 import { usePurchaseCheckoutMutation } from '@/services/api/purchasesApi'
 import type { PaymentRequiredInfo } from '@/shared/lib/monetization/paymentRequired'
+import { getReplacementSlotKey } from '@/shared/shifts/replacementWording'
+import { useAppSelector } from '@/store/hooks'
+import { selectSelectedRole } from '@/store/slices/userSlice'
 import {
   PurchaseFlowContext,
   type PurchaseFlowContextValue,
@@ -26,6 +29,7 @@ export const PurchaseFlowProvider = memo(function PurchaseFlowProvider({
 }) {
   const { t } = useTranslation()
   const { showToast } = useToast()
+  const selectedRole = useAppSelector(selectSelectedRole)
   const [checkout] = usePurchaseCheckoutMutation()
   const [info, setInfo] = useState<PaymentRequiredInfo | null>(null)
   const [isPaying, setIsPaying] = useState(false)
@@ -77,7 +81,11 @@ export const PurchaseFlowProvider = memo(function PurchaseFlowProvider({
 
   const value = useMemo<PurchaseFlowContextValue>(() => ({ requestPurchase }), [requestPurchase])
 
-  const typeLabel = info ? t(`monetization.purchase.${info.purchaseType}`) : ''
+  const typeLabelKey =
+    info?.purchaseType === 'replacement_slot'
+      ? getReplacementSlotKey(selectedRole)
+      : `monetization.purchase.${info?.purchaseType}`
+  const typeLabel = info ? t(typeLabelKey) : ''
 
   return (
     <PurchaseFlowContext.Provider value={value}>

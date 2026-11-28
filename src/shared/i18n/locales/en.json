@@ -42,7 +42,7 @@
     "notSpecified": "Not specified",
     "aboutVenue": "About the venue",
     "vacancy": "Vacancy",
-    "replacement": "Replacement",
+    "replacement": "Shift",
     "selectValue": "Select value",
     "nothingFound": "Nothing found",
     "noOptions": "No options available",
@@ -107,6 +107,7 @@
       "title": "Purchase required",
       "vacancy_slot": "Extra vacancy",
       "replacement_slot": "Extra replacement",
+      "shift_slot": "Extra shift",
       "urgent_boost": "Urgent boost",
       "description": "Limit reached. Buy a slot with Telegram Stars to continue.",
       "payButton": "Buy for {{count}} ⭐",
@@ -127,6 +128,7 @@
     "usage": {
       "vacancies": "Vacancies: {{remaining}} of {{limit}}",
       "replacements": "Replacements: {{remaining}} of {{limit}}",
+      "shifts": "Shifts: {{remaining}} of {{limit}}",
       "boosts": "Free boosts: {{remaining}} of {{limit}}",
       "exhausted": "Limit reached"
     },
@@ -299,7 +301,7 @@
       },
       "urgent": "Urgent shifts and vacancies",
       "vacancies": "New vacancies",
-      "replacements": "New replacements",
+      "replacements": "New shifts",
       "applications": "Applications",
       "applicationsHint": "This switch controls Telegram. In-app notifications always remain on.",
       "saved": "Settings saved"
@@ -461,7 +463,7 @@
     "venue": {
       "hiringOpen": "Hiring open",
       "createVacancy": "Create vacancy",
-      "urgentReplacement": "Urgent replacement",
+      "urgentReplacement": "Urgent shift",
       "viewApplications": "View applications",
       "aboutUs": "About us",
       "readMore": "Read more",
@@ -493,7 +495,7 @@
     },
     "limits": {
       "title": "Free limits",
-      "body": "Each month you get a few free vacancies, replacements and boosts — the remainder is shown here. When the limit runs out, you can buy an extra slot."
+      "body": "Each month you get a few free posts and boosts — the remainder is shown here. When the limit runs out, you can buy an extra slot."
     },
     "accept": {
       "title": "Accepting an application",
@@ -592,10 +594,10 @@
     "addVacancyTitle": "Create vacancy",
     "addVacancyDescription": "Describe the vacancy to get responses from suitable candidates.",
     "addReplacementTitle": "Create shift",
-    "addReplacementDescription": "Describe the shift to quickly find a replacement.",
-    "offerReplacementTitle": "Offer a shift",
+    "addReplacementDescription": "Describe the shift to quickly find someone for it.",
+    "offerReplacementTitle": "Find a replacement",
     "offerReplacementDescription": "Describe the shift so colleagues can cover for you.",
-    "offerShiftAria": "Offer a shift",
+    "offerShiftAria": "Find a replacement",
     "addStepLabel": "Step {{current}} of {{total}}",
     "addStep1Title": "Date & time",
     "addStep1TitleVacancy": "Basic info",
@@ -622,7 +624,7 @@
     "statusOpen": "OPEN",
     "statusFilled": "CANDIDATE SELECTED",
     "statusClosed": "CLOSED",
-    "autoCloseHint": "After the scheduled end time, the replacement shift will close automatically. A shift with an accepted candidate is marked completed; a shift without one is cancelled. Status updates may take some time.",
+    "autoCloseHint": "After the scheduled end time, the shift will close automatically. A shift with an accepted candidate is marked completed; a shift without one is cancelled. Status updates may take some time.",
     "ownerReviewsSummary": "{{rating}} ({{count}} reviews)",
     "venueCompletedShifts_one": "{{count}} completed shift",
     "venueCompletedShifts_other": "{{count}} completed shifts",
@@ -716,7 +718,7 @@
     "cancelTooLateAccepted": "The shift starts in less than 8 hours — withdrawing is no longer possible. Please contact the venue directly."
   },
   "activity": {
-    "addShiftOnboardingText": "Tap “+” to create a free shift for replacement.",
+    "addShiftOnboardingText": "Tap “+” to create a one-off shift.",
     "addShiftOnboardingTextEmployee": "Tap “+” to offer your shift and find a replacement among colleagues.",
     "myShifts": "My shifts",
     "myApplications": "My applications",
@@ -828,7 +830,7 @@
       "supplier": "Products · equipment · services"
     },
     "highlights": {
-      "chef": "Shifts · part-time jobs · urgent replacements",
+      "chef": "Shifts · part-time jobs · finding a replacement",
       "venue": "Publish shifts · hire staff · manage applications",
       "supplier": "B2B catalog · leads from venues"
     },
@@ -854,7 +856,7 @@
         "profile": "Fill in your profile and turn on \"Looking for work\" to get found."
       },
       "venue": {
-        "activity": "Create vacancies and urgent replacements, manage your posts.",
+        "activity": "Create vacancies and one-off shifts, manage your posts.",
         "staff": "Review applications, accept candidates, invite from the catalog.",
         "suppliers": "Find suppliers of products, equipment and services.",
         "profile": "Venue details and quick buttons to create a vacancy."
@@ -934,7 +936,7 @@
           "subtitle": "Candidates can contact your manager",
           "phoneHint": "This number will be visible to candidates after you hire them.",
           "shieldTitle": "Find staff for your venue.",
-          "shieldText": "Complete your profile, publish a vacancy or replacement shift, and review applications."
+          "shieldText": "Complete your profile, publish a vacancy or a shift, and review applications."
         },
         "supplier": {
           "subtitle": "Venues can contact your representative after viewing the profile",

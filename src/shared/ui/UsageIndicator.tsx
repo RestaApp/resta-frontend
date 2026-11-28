@@ -6,6 +6,9 @@ import { MONETIZATION_ENABLED } from '@/shared/config/monetization'
 import { HelpHint } from '@/components/ui/help-hint'
 import { cn } from '@/shared/utils/cn'
 import type { ShiftType } from '@/shared/shifts/types'
+import { getReplacementUsageKey } from '@/shared/shifts/replacementWording'
+import { useAppSelector } from '@/store/hooks'
+import { selectSelectedRole } from '@/store/slices/userSlice'
 
 /**
  * Индикатор месячных лимитов «осталось N из M» рядом с созданием смены.
@@ -17,6 +20,7 @@ export const UsageIndicator = memo(function UsageIndicator({
   shiftType: ShiftType
 }) {
   const { t } = useTranslation()
+  const selectedRole = useAppSelector(selectSelectedRole)
   const { data } = useGetCurrentSubscriptionQuery(undefined, { skip: !MONETIZATION_ENABLED })
 
   const usage = data?.data.usage
@@ -29,7 +33,10 @@ export const UsageIndicator = memo(function UsageIndicator({
   const label =
     shiftType === 'vacancy'
       ? t('monetization.usage.vacancies', { remaining: entry.remaining, limit: entry.limit })
-      : t('monetization.usage.replacements', { remaining: entry.remaining, limit: entry.limit })
+      : t(getReplacementUsageKey(selectedRole), {
+          remaining: entry.remaining,
+          limit: entry.limit,
+        })
 
   return (
     <div

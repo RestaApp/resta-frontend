@@ -46,7 +46,7 @@ export const getDrawerCopy = (
     drawerDescription: isEmployeeReplacement
       ? t('shift.offerReplacementDescription')
       : t('shift.addReplacementDescription', {
-          defaultValue: 'Опишите смену, чтобы быстро найти замену.',
+          defaultValue: 'Опишите смену, чтобы быстро найти на неё человека.',
         }),
     titleLabel: t('shift.shiftTitle', { defaultValue: 'Название смены' }),
     titlePlaceholder: t('shift.shiftTitlePlaceholder'),

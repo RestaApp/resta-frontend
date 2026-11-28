@@ -14,6 +14,7 @@ const mocks = vi.hoisted(() => ({
 }))
 
 vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (key: string) => key }) }))
+vi.mock('@/store/hooks', () => ({ useAppSelector: () => 'venue' }))
 vi.mock('@/shared/lib/hooks/useToast', () => ({ useToast: () => ({ showToast: mocks.showToast }) }))
 vi.mock('@/shared/utils/haptics', () => ({ triggerHapticFeedback: mocks.triggerHapticFeedback }))
 vi.mock('@/shared/utils/telegram', () => ({ openTelegramInvoice: mocks.openTelegramInvoice }))
