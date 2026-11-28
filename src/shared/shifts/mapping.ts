@@ -1,4 +1,5 @@
 import type { VacancyApiItem } from '@/services/api/shiftsApi'
+import { isReplacementRequest } from './replacementWording'
 import type { PayPeriod, Shift } from './types'
 import {
   formatDateRU,
@@ -76,62 +77,56 @@ export const isExpiredOwnerListing = (item: VacancyApiItem): boolean => {
   return deadline ? deadline.getTime() < Date.now() : false
 }
 
-export const vacancyToShift = (item: VacancyApiItem): Shift => {
-  const start = parseApiDateTime(item.start_time ?? undefined)
-  const end = parseApiDateTime(item.end_time ?? undefined)
+/**
+ * Общая часть карточки чужой публикации — поля, которые лента и карточки
+ * откликов заполняют одинаково. Отличия (время с длительностью, адрес, рейтинг,
+ * запасное название) каждое преобразование задаёт само.
+ */
+const mapPublicationBase = (item: VacancyApiItem) => {
+  const { date, dateKey, time } = getVacancyScheduleFields(item)
 
-  const date = start ? formatDateRU(start) : ''
-  const duration = formatDuration(item.duration)
-
-  // Показываем время только при реальном окне смены (start < end). Одиночное
-  // начало (вакансии «за месяц») не выводим — лишь дату, чтобы не путать.
-  const time =
-    start && end && end.getTime() > start.getTime()
-      ? `${formatTimeRangeRU(start, end)}${duration ? ` (${duration})` : ''}`
-      : ''
-
-  const payPeriod: PayPeriod = resolvePayPeriodFromVacancy(item)
-
-  const fromApi = stripMinskPrefixAll(item.location)
-  const location =
-    fromApi.length > 0
-      ? fromApi
-      : (() => {
-          const city = getCityFromUser(item)
-          return city ? [city] : []
-        })()
   return {
     id: item.id,
     title: item.title?.trim() || null,
-    restaurant: getVenueName(item, item.title?.trim() || '—'),
-    rating: toNumber(item.user?.average_rating),
-
     position: item.position ?? 'chef',
     specialization: resolveVacancySpecialization(item),
-
     date,
-    dateKey: start ? toLocalISODateKey(start) : null,
+    dateKey,
     time,
-
     pay: toNumber(item.payment),
     currency: 'BYN',
-    payPeriod,
-
-    location,
-    duration,
+    payPeriod: resolvePayPeriodFromVacancy(item),
     urgent: Boolean(item.urgent),
-
     applicationId: item.my_application?.id ?? null,
+    // Только статус заявки. НЕ подмешивать item.status (статус смены) —
+    // иначе бейдж заявки показывает «В обработке» по статусу смены (open).
     applicationStatus: item.my_application?.status ?? null,
     ownerId: item.user?.id ?? null,
     photoUrl: getVacancyUserPhotoUrl(item),
-
-    canApply: item.can_apply,
-    applicationsCount: item.applications_count,
-
     city: getCityFromUser(item) ?? null,
     distanceKm: getDistanceKm(item),
     shiftType: item.shift_type,
+    isReplacementRequest: isReplacementRequest(item.shift_type, item.user?.role),
+  } satisfies Partial<Shift>
+}
+
+/** Публикация для ленты и экрана деталей. */
+export const vacancyToShift = (item: VacancyApiItem): Shift => {
+  const base = mapPublicationBase(item)
+  const duration = formatDuration(item.duration)
+  const address = stripMinskPrefixAll(item.location)
+  const city = getCityFromUser(item)
+
+  return {
+    ...base,
+    restaurant: getVenueName(item, item.title?.trim() || '—'),
+    rating: toNumber(item.user?.average_rating),
+    // Экран деталей показывает длительность рядом со временем.
+    time: base.time && duration ? `${base.time} (${duration})` : base.time,
+    duration,
+    location: address.length > 0 ? address : city ? [city] : [],
+    canApply: item.can_apply,
+    applicationsCount: item.applications_count,
   }
 }
 
@@ -186,41 +181,17 @@ export const partitionListingsByShiftType = <T extends { shift_type?: string | n
   replacements: items.filter(item => item.shift_type !== 'vacancy'),
 })
 
+/** Публикация для карточек откликов и списка публикаций заведения. */
 export const mapVacancyToCardShift = (v: VacancyApiItem): Shift => {
-  const { date, dateKey, time } = getVacancyScheduleFields(v)
-  const restaurant = getVenueName(v, v.title?.trim() || i18n.t('feedFallback.venue'))
-  const applicationId = v.my_application?.id ?? null
+  const address = toLocationArray(v.location)
+  const city = getCityFromUser(v)
 
   return {
-    id: v.id,
-    title: v.title?.trim() || null,
-    restaurant,
+    ...mapPublicationBase(v),
+    restaurant: getVenueName(v, v.title?.trim() || i18n.t('feedFallback.venue')),
     rating: 0,
-    position: v.position ?? 'chef',
-    specialization: resolveVacancySpecialization(v),
-    date,
-    dateKey,
-    time,
-    pay: toNumber(v.payment),
-    currency: 'BYN',
-    payPeriod: resolvePayPeriodFromVacancy(v),
-    location: (() => {
-      const arr = toLocationArray(v.location)
-      if (arr.length > 0) return arr
-      const city = getCityFromUser(v)
-      return city ? [city] : undefined
-    })(),
-    urgent: Boolean(v.urgent),
-    applicationId,
-    ownerId: v.user?.id ?? null,
-    photoUrl: getVacancyUserPhotoUrl(v),
+    location: address.length > 0 ? address : city ? [city] : undefined,
     canApply: Boolean(v.can_apply),
-    // Только статус заявки. НЕ подмешивать v.status (статус смены) —
-    // иначе бейдж заявки показывает «В обработке» по статусу смены (open).
-    applicationStatus: v.my_application?.status ?? null,
     applicationsCount: v.applications_count ?? 0,
-    city: getCityFromUser(v) ?? null,
-    distanceKm: getDistanceKm(v),
-    shiftType: v.shift_type,
   }
 }

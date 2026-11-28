@@ -13,7 +13,6 @@ import { Badge } from '@/components/ui/badge'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { AVATAR_FALLBACK_CLASS, AVATAR_SM_CLASS } from '@/components/ui/avatar-styles'
 import {
-  SHIFT_CARD_BADGE_CLASS,
   SHIFT_CARD_BADGE_ROW_CLASS,
   SHIFT_CARD_CLASS,
   SHIFT_CARD_INTERACTIVE_CLASS,
@@ -168,6 +167,9 @@ const ShiftCardComponent = ({ shift, onOpenDetails }: ShiftCardProps) => {
   // (listingStatus==='urgent') — вместо отдельной янтарной пилюли статуса.
   const showSosBadge = isOwnerUrgent || (!isOwner && shift.urgent)
   const showOwnerStatusBadge = isOwner && Boolean(shift.listingStatus) && !isOwnerUrgent
+  // Помечаем только исключение: просьбу сотрудника о замене. Смены заведений — без
+  // значка, иначе он стоял бы на каждой карточке вкладки «Смены».
+  const showReplacementBadge = !isOwner && shift.isReplacementRequest === true
   const statusTagLabel =
     shift.statusTag === 'expired'
       ? t('activity.statusExpired', { defaultValue: 'Просрочена' })
@@ -195,13 +197,19 @@ const ShiftCardComponent = ({ shift, onOpenDetails }: ShiftCardProps) => {
     >
       <div className={SHIFT_CARD_ROW_CLASS}>
         <div className="min-w-0 flex-1">
-          {showSosBadge || applicationBadgeLabel || showOwnerStatusBadge ? (
+          {showSosBadge || showReplacementBadge || applicationBadgeLabel || showOwnerStatusBadge ? (
             <div className={cn(SHIFT_CARD_BADGE_ROW_CLASS, 'flex flex-wrap gap-1.5')}>
               {showSosBadge ? (
-                <span className={cn(SHIFT_CARD_BADGE_CLASS, 'inline-flex items-center gap-1')}>
+                <Badge variant="sos" className="shrink-0">
                   <Flame className={ICON_SM_CLASS} aria-hidden />
                   SOS{urgentDateTag ? ` · ${urgentDateTag}` : ''}
-                </span>
+                </Badge>
+              ) : null}
+              {showReplacementBadge ? (
+                // outline, а не цветная плашка: это тип публикации, а не статус заявки.
+                <Badge variant="outline" className="shrink-0">
+                  {t('shift.replacementBadge')}
+                </Badge>
               ) : null}
               {applicationBadgeLabel ? (
                 <Badge variant={applicationBadgeVariant} className="shrink-0">

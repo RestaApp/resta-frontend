@@ -1,6 +1,7 @@
 /** Типы API для смен и откликов */
 
 import type { PaginationMeta } from '@/shared/api/pagination'
+import type { ApiRole } from '@/shared/types/roles.types'
 
 export type { PaginationMeta }
 
@@ -94,7 +95,7 @@ export interface RestaurantProfileApi {
 export interface UserBasicApi {
   id: number
   name?: string
-  role?: string
+  role?: ApiRole
   city?: string
   average_rating?: number
   total_reviews?: number
@@ -140,7 +141,7 @@ export interface UserApi {
   email?: string
   photo_url?: string | null
   restaurant_profile?: RestaurantProfileApi
-  role?: string
+  role?: ApiRole
   average_rating?: number
   total_reviews?: number
 }

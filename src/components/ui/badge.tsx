@@ -21,7 +21,7 @@ const BADGE_VARIANTS = {
   tag: `border ${TAG_INACTIVE_CLASS}`,
   tagActive: `border ${TAG_ACTIVE_CLASS}`,
 
-  sos: 'bg-primary text-white font-bold tracking-widest',
+  sos: 'bg-primary text-primary-foreground font-bold tracking-widest',
   boost: 'bg-warning/10 text-warning border border-warning/30 font-semibold tracking-wider',
   pro: 'bg-[image:var(--gradient-pro)] text-white font-bold tracking-widest',
   stars: 'bg-[image:var(--gradient-stars)] text-white font-bold tracking-widest',
@@ -45,10 +45,13 @@ interface BadgeProps {
 export const Badge = ({ children, className, variant = 'default' }: BadgeProps) => (
   <span
     className={cn(
-      'inline-flex items-center rounded-[4px] px-1.5 py-0.5 text-xs font-mono-resta font-bold uppercase tracking-wider align-middle whitespace-nowrap leading-none',
+      'inline-flex items-center rounded-[4px] px-1.5 text-xs font-mono-resta font-bold uppercase tracking-wider align-middle whitespace-nowrap leading-none',
       BADGE_VARIANTS[variant],
-      (variant === 'tag' || variant === 'tagActive') &&
-        'rounded-lg px-2.5 text-xs normal-case tracking-normal max-w-full justify-center overflow-hidden text-ellipsis whitespace-nowrap leading-none',
+      variant === 'tag' || variant === 'tagActive'
+        ? 'rounded-lg px-2.5 py-0.5 text-xs normal-case tracking-normal max-w-full justify-center overflow-hidden text-ellipsis whitespace-nowrap leading-none'
+        : // Фиксированная высота: значок с иконкой, с рамкой и без них в одном ряду
+          // одного роста (раньше высота зависела от содержимого: 16–20px).
+          'h-5',
       className
     )}
   >

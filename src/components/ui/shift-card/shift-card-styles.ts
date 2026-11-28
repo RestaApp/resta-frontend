@@ -13,9 +13,6 @@ export const SHIFT_CARD_ROW_CLASS = 'flex items-start justify-between gap-2'
 
 export const SHIFT_CARD_BADGE_ROW_CLASS = '-mt-1.5 mb-1.5'
 
-export const SHIFT_CARD_BADGE_CLASS =
-  'inline-flex items-center gap-0.5 rounded-sm bg-primary px-1.5 py-0.5 font-mono-resta text-xs font-bold uppercase tracking-widest text-primary-foreground'
-
 export const SHIFT_CARD_LOGO_CLASS =
   'grid h-9 w-9 shrink-0 place-items-center rounded-md bg-primary text-sm font-extrabold leading-none text-primary-foreground [&_svg]:text-primary-foreground'
 

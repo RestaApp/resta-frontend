@@ -38,6 +38,39 @@ describe('FeedCard', () => {
     expect(screen.getByText(/Ресторан Элит/)).toBeInTheDocument()
   })
 
+  it('помечает значком просьбу сотрудника о замене', () => {
+    render(<FeedCard shift={{ ...shift, isReplacementRequest: true }} onOpenDetails={vi.fn()} />)
+
+    expect(screen.getByText('Замена')).toBeInTheDocument()
+  })
+
+  it('смену заведения оставляет без значка', () => {
+    render(<FeedCard shift={shift} onOpenDetails={vi.fn()} />)
+
+    expect(screen.queryByText('Замена')).not.toBeInTheDocument()
+  })
+
+  it('автору его собственную просьбу о замене значком не помечает', () => {
+    render(
+      <FeedCard
+        shift={{ ...shift, isReplacementRequest: true, isMine: true }}
+        onOpenDetails={vi.fn()}
+      />
+    )
+
+    expect(screen.queryByText('Замена')).not.toBeInTheDocument()
+  })
+
+  it('срочную публикацию помечает значком SOS, обычную — нет', () => {
+    const { rerender } = render(
+      <FeedCard shift={{ ...shift, urgent: true }} onOpenDetails={vi.fn()} />
+    )
+    expect(screen.getByText(/SOS/)).toBeInTheDocument()
+
+    rerender(<FeedCard shift={shift} onOpenDetails={vi.fn()} />)
+    expect(screen.queryByText(/SOS/)).not.toBeInTheDocument()
+  })
+
   it('показывает заведение в вакансии', () => {
     render(<FeedCard shift={{ ...shift, shiftType: 'vacancy' }} onOpenDetails={vi.fn()} />)
 

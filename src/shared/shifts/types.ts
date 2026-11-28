@@ -54,6 +54,11 @@ export interface Shift {
   distanceKm?: number | null
   /** Тип: вакансия — без даты/времени на карточке */
   shiftType?: 'vacancy' | 'replacement'
+  /**
+   * Разовую публикацию выставил сотрудник — это просьба о замене на его смене
+   * (у заведения та же сущность называется «смена»).
+   */
+  isReplacementRequest?: boolean
   /** Статус публикации владельца (activity venue / мои смены). */
   listingStatus?: OwnerShiftListingStatus
   viewsCount?: number

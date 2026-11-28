@@ -598,6 +598,7 @@
     "offerReplacementTitle": "Find a replacement",
     "offerReplacementDescription": "Describe the shift so colleagues can cover for you.",
     "offerShiftAria": "Find a replacement",
+    "replacementBadge": "Replacement",
     "addStepLabel": "Step {{current}} of {{total}}",
     "addStep1Title": "Date & time",
     "addStep1TitleVacancy": "Basic info",

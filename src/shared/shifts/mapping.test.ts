@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { vacancyToShift } from './mapping'
+import { mapVacancyToCardShift, vacancyToShift } from './mapping'
 import type { VacancyApiItem } from '@/services/api/shiftsApi'
 
 const item = (overrides: Partial<VacancyApiItem> = {}): VacancyApiItem =>
@@ -57,5 +57,182 @@ describe('mapping · название заведения', () => {
     const shift = vacancyToShift(item({ user: { id: 2, name: 'Кафе «Весна»' } }))
 
     expect(shift.restaurant).toBe('Кафе «Весна»')
+  })
+})
+
+describe('mapping · просьба о замене', () => {
+  const employee = { id: 7, name: 'Анна', role: 'employee' } as const
+  const restaurant = { id: 8, name: 'Веранда', role: 'restaurant' } as const
+
+  it('разовая публикация сотрудника — просьба о замене', () => {
+    expect(vacancyToShift(item({ user: employee })).isReplacementRequest).toBe(true)
+  })
+
+  it('разовая публикация заведения — обычная смена', () => {
+    expect(vacancyToShift(item({ user: restaurant })).isReplacementRequest).toBe(false)
+  })
+
+  it('вакансия просьбой о замене не бывает', () => {
+    expect(
+      vacancyToShift(item({ user: employee, shift_type: 'vacancy' })).isReplacementRequest
+    ).toBe(false)
+  })
+
+  it('без данных об авторе значок не ставится', () => {
+    expect(vacancyToShift(item()).isReplacementRequest).toBe(false)
+  })
+})
+
+// Полный результат обоих преобразований на одной публикации: фиксирует, какие поля
+// у них общие, а какие намеренно различаются. Без времени начала — формат даты
+// зависит от часового пояса машины и проверяется отдельно выше.
+describe('mapping · полный результат', () => {
+  const publication = item({
+    id: 7,
+    title: '  Нужен бармен  ',
+    position: 'bartender',
+    specializations: ['sommelier'],
+    payment: 150,
+    urgent: true,
+    duration: '8',
+    location: ['Минск, ул. Немига, 5'],
+    applications_count: 3,
+    can_apply: true,
+    my_application: { id: 55, status: 'pending' },
+    user: {
+      id: 9,
+      name: 'Веранда',
+      role: 'restaurant',
+      city: 'Минск',
+      average_rating: 4.5,
+      photo_url: 'https://example.com/a.jpg',
+    },
+  })
+
+  it('vacancyToShift — лента и экран деталей', () => {
+    expect(vacancyToShift(publication)).toMatchInlineSnapshot(`
+      {
+        "applicationId": 55,
+        "applicationStatus": "pending",
+        "applicationsCount": 3,
+        "canApply": true,
+        "city": "Минск",
+        "currency": "BYN",
+        "date": "",
+        "dateKey": null,
+        "distanceKm": null,
+        "duration": "8 ч.",
+        "id": 7,
+        "isReplacementRequest": false,
+        "location": [
+          "ул. Немига, 5",
+        ],
+        "ownerId": 9,
+        "pay": 150,
+        "payPeriod": "shift",
+        "photoUrl": "https://example.com/a.jpg",
+        "position": "bartender",
+        "rating": 4.5,
+        "restaurant": "Веранда",
+        "shiftType": "replacement",
+        "specialization": "sommelier",
+        "time": "",
+        "title": "Нужен бармен",
+        "urgent": true,
+      }
+    `)
+  })
+
+  it('mapVacancyToCardShift — карточки откликов и списка заведения', () => {
+    expect(mapVacancyToCardShift(publication)).toMatchInlineSnapshot(`
+      {
+        "applicationId": 55,
+        "applicationStatus": "pending",
+        "applicationsCount": 3,
+        "canApply": true,
+        "city": "Минск",
+        "currency": "BYN",
+        "date": "",
+        "dateKey": null,
+        "distanceKm": null,
+        "id": 7,
+        "isReplacementRequest": false,
+        "location": [
+          "Минск, ул. Немига, 5",
+        ],
+        "ownerId": 9,
+        "pay": 150,
+        "payPeriod": "shift",
+        "photoUrl": "https://example.com/a.jpg",
+        "position": "bartender",
+        "rating": 0,
+        "restaurant": "Веранда",
+        "shiftType": "replacement",
+        "specialization": "sommelier",
+        "time": "",
+        "title": "Нужен бармен",
+        "urgent": true,
+      }
+    `)
+  })
+
+  it('публикация без автора и без необязательных полей', () => {
+    expect(vacancyToShift(item())).toMatchInlineSnapshot(`
+      {
+        "applicationId": null,
+        "applicationStatus": null,
+        "applicationsCount": undefined,
+        "canApply": undefined,
+        "city": null,
+        "currency": "BYN",
+        "date": "",
+        "dateKey": null,
+        "distanceKm": null,
+        "duration": undefined,
+        "id": 1,
+        "isReplacementRequest": false,
+        "location": [],
+        "ownerId": null,
+        "pay": 100,
+        "payPeriod": "shift",
+        "photoUrl": null,
+        "position": "chef",
+        "rating": 0,
+        "restaurant": "—",
+        "shiftType": "replacement",
+        "specialization": null,
+        "time": "",
+        "title": null,
+        "urgent": false,
+      }
+    `)
+    expect(mapVacancyToCardShift(item())).toMatchInlineSnapshot(`
+      {
+        "applicationId": null,
+        "applicationStatus": null,
+        "applicationsCount": 0,
+        "canApply": false,
+        "city": null,
+        "currency": "BYN",
+        "date": "",
+        "dateKey": null,
+        "distanceKm": null,
+        "id": 1,
+        "isReplacementRequest": false,
+        "location": undefined,
+        "ownerId": null,
+        "pay": 100,
+        "payPeriod": "shift",
+        "photoUrl": null,
+        "position": "chef",
+        "rating": 0,
+        "restaurant": "Заведение",
+        "shiftType": "replacement",
+        "specialization": null,
+        "time": "",
+        "title": null,
+        "urgent": false,
+      }
+    `)
   })
 })

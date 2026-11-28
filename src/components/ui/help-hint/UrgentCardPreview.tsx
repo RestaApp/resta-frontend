@@ -2,9 +2,9 @@ import { memo } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Flame } from 'lucide-react'
 import { cn } from '@/shared/utils/cn'
+import { Badge } from '@/components/ui/badge'
 import { ICON_SM_CLASS } from '@/shared/constants/role-icons'
 import {
-  SHIFT_CARD_BADGE_CLASS,
   SHIFT_CARD_CLASS,
   SHIFT_CARD_ROW_CLASS,
   SHIFT_CARD_SOS_CLASS,
@@ -23,10 +23,10 @@ export const UrgentCardPreview = memo(function UrgentCardPreview() {
         'pointer-events-none flex flex-col gap-1.5'
       )}
     >
-      <span className={cn(SHIFT_CARD_BADGE_CLASS, 'inline-flex w-fit items-center gap-1')}>
+      <Badge variant="sos" className="w-fit">
         <Flame className={ICON_SM_CLASS} aria-hidden />
         SOS
-      </span>
+      </Badge>
       <div className={SHIFT_CARD_ROW_CLASS}>
         <div className="min-w-0">
           <p className={cn(SHIFT_CARD_TITLE_CLASS, 'truncate')}>{t('help.urgent.previewTitle')}</p>

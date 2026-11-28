@@ -598,6 +598,7 @@
     "offerReplacementTitle": "Найти замену",
     "offerReplacementDescription": "Опишите смену, чтобы найти замену — откликнутся коллеги.",
     "offerShiftAria": "Найти замену",
+    "replacementBadge": "Замена",
     "addStepLabel": "Шаг {{current}} из {{total}}",
     "addStep1Title": "Дата и время",
     "addStep1TitleVacancy": "Основные данные",
