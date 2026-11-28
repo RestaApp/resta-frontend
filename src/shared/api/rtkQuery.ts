@@ -81,6 +81,11 @@ export const baseQueryWithReauth: BaseQueryFn<Args, unknown, FetchBaseQueryError
   const result = await rawBaseQuery(args, apiCtx, extraOptions)
   if (result.error?.status !== 401) return result
 
+  // Без токена обновлять нечего: сессия уже завершена (или ещё не начата), её окончание
+  // обработано. Повторный authSessionExpired здесь сбрасывал бы кэш RTK Query, смонтированные
+  // подписки перезапрашивались бы без токена — и так по кругу.
+  if (!authService.getToken()) return result
+
   if (!refreshPromise) {
     refreshPromise = refreshToken().finally(() => {
       refreshPromise = null

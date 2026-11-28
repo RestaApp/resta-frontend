@@ -19,6 +19,7 @@ import userReducer from '@/store/slices/userSlice'
 import telegramReducer from '@/store/slices/telegramSlice'
 import navigationReducer from '@/store/slices/navigationSlice'
 import { authSessionExpired } from '@/shared/api/authEvents'
+import { APP_EVENTS, emitAppEvent } from '@/shared/utils/appEvents'
 import { clearUserData } from '@/store/slices/userSlice'
 
 // Импортируем все API endpoints для их регистрации
@@ -38,6 +39,9 @@ const authSessionMiddleware: Middleware = storeApi => next => action => {
   if (authSessionExpired.match(action)) {
     storeApi.dispatch(clearUserData())
     storeApi.dispatch(api.util.resetApiState())
+    // AuthContext снимает isAuthenticated (запросы со skip по нему останавливаются),
+    // useTelegramAuth заново проходит sign_in.
+    emitAppEvent(APP_EVENTS.AUTH_UNAUTHORIZED)
   }
 
   return result

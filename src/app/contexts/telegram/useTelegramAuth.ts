@@ -14,6 +14,7 @@ import {
 import { telegramCodeToLocale, setAppLanguage, type Locale } from '@/shared/i18n/config'
 import { STORAGE_KEYS } from '@/shared/constants/storage'
 import { getLocalStorageItem } from '@/shared/utils/localStorage'
+import { APP_EVENTS, onAppEvent } from '@/shared/utils/appEvents'
 import type { UserData } from '@/services/api/authApi'
 import { configureTelegram, type TelegramWebApp } from './utils'
 
@@ -61,7 +62,9 @@ interface UseTelegramAuthResult {
  * Lifecycle инициализации Telegram WebApp + sign‑in:
  *  • fast‑path — есть валидный токен и userData → ready без sign_in;
  *  • init     — sign_in через initData (или мок в dev), затем `configureTelegram`;
- *  • в браузере без TG (prod) — приложение всё равно поднимается.
+ *  • в браузере без TG (prod) — приложение всё равно поднимается;
+ *  • сессия истекла (AUTH_UNAUTHORIZED) — init повторяется, если сессия не была
+ *    получена из initData этого запуска (иначе повторный обмен даст тот же результат).
  *
  * Возвращает только наблюдаемое состояние; lifecycle эффекты внутри.
  */
@@ -76,6 +79,11 @@ export const useTelegramAuth = (): UseTelegramAuthResult => {
   // Держим актуальную ссылку на authTelegram, чтобы effect ниже не перезапускался.
   const authTelegramRef = useRef(authTelegram)
   authTelegramRef.current = authTelegram
+
+  // Сессия получена sign_in'ом по initData текущего запуска. Если и она истекла,
+  // тот же initData её не восстановит (тот же пользователь или протухший auth_date) —
+  // повторный обмен только зациклил бы sign_in.
+  const isSignedInWithInitDataRef = useRef(false)
 
   const loadUserById = useCallback(
     async (userId: number): Promise<UserData> => {
@@ -124,6 +132,7 @@ export const useTelegramAuth = (): UseTelegramAuthResult => {
 
     dispatch(setInitData(initData))
     await authTelegramRef.current({ initData })
+    isSignedInWithInitDataRef.current = true
     return webApp
   }, [dispatch, loadUserById, userDataFromStore?.id])
 
@@ -151,7 +160,18 @@ export const useTelegramAuth = (): UseTelegramAuthResult => {
     })()
   }, [dispatch, isReady, userDataFromStore])
 
-  /** Init/login один раз. */
+  /** Сессия истекла (refresh не прошёл) → повторяем init: sign_in по initData. */
+  useEffect(
+    () =>
+      onAppEvent(APP_EVENTS.AUTH_UNAUTHORIZED, () => {
+        if (isSignedInWithInitDataRef.current) return
+        setIsReady(false)
+        dispatch(setReady(false))
+      }),
+    [dispatch]
+  )
+
+  /** Init/login: при старте и повторно после истечения сессии. */
   useEffect(() => {
     if (isReady) return
     let mounted = true

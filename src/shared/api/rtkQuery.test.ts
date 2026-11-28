@@ -88,15 +88,18 @@ describe('baseQueryWithReauth', () => {
     expect(mockRawBaseQuery).toHaveBeenCalledTimes(1) // повтора нет
   })
 
-  it('нет токена → refresh не делает запрос, сразу logout', async () => {
+  it('нет токена → 401 возвращается как есть: без refresh, logout и authSessionExpired', async () => {
+    // Иначе сброс кэша по authSessionExpired перезапускал бы подписки без токена — цикл 401.
     auth.getToken.mockReturnValue(null)
     mockRawBaseQuery.mockResolvedValueOnce({ error: { status: 401 } })
+    const dispatch = vi.fn()
 
-    const res = await baseQueryWithReauth('/x', apiCtx(), {})
+    const res = await baseQueryWithReauth('/x', ctxWith(dispatch), {})
 
     expect(res).toEqual({ error: { status: 401 } })
     expect(fetchMock).not.toHaveBeenCalled()
-    expect(auth.logout).toHaveBeenCalledTimes(1)
+    expect(auth.logout).not.toHaveBeenCalled()
+    expect(dispatch).not.toHaveBeenCalled()
   })
 
   it('refresh HTTP не ok → logout', async () => {
