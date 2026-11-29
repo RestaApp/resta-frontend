@@ -1,10 +1,11 @@
 import { memo } from 'react'
 import type { TFunction } from 'i18next'
-import { Building2, Clock, Flame, MapPin, Star, Users } from 'lucide-react'
+import { Building2, Clock, MapPin, Star, Users } from 'lucide-react'
 import type { Shift } from '@/shared/shifts/types'
 import { ICON_SM_CLASS } from '@/shared/constants/role-icons'
 import { formatMoney } from '@/shared/shifts/formatting'
 import { Badge } from '@/components/ui/badge'
+import { UrgentBadge } from '@/components/ui/shift-card/UrgentBadge'
 import { cn } from '@/shared/utils/cn'
 import {
   BODY_MUTED_CLASS,
@@ -159,12 +160,7 @@ export const DetailsTab = memo(
         <div className="flex flex-col gap-3">
           {shift.urgent || statusTagLabel ? (
             <div className="flex flex-wrap items-center justify-between gap-2">
-              {shift.urgent ? (
-                <span className="inline-flex w-fit items-center gap-1 rounded-md bg-primary/10 px-2.5 py-1 font-mono-resta text-xs font-bold uppercase tracking-wider text-primary">
-                  <Flame className={ICON_SM_CLASS} aria-hidden />
-                  {t('shift.urgentBadge', { defaultValue: 'URGENT' })}
-                </span>
-              ) : null}
+              {shift.urgent ? <UrgentBadge dateKey={shift.dateKey} /> : null}
               {statusTagLabel ? (
                 <Badge variant="rej" className={cn('px-3 py-1', !shift.urgent && 'ml-auto')}>
                   {statusTagLabel}

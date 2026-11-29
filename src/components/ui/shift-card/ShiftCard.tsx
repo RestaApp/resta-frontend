@@ -1,6 +1,6 @@
 import { memo, useCallback, useMemo } from 'react'
 import type { KeyboardEvent } from 'react'
-import { Clock, Eye, Flame, MapPin, User } from 'lucide-react'
+import { Clock, Eye, MapPin, User } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { ICON_SM_CLASS } from '@/shared/constants/role-icons'
 import type { Shift } from '@/shared/shifts/types'
@@ -8,7 +8,6 @@ import { useLabels } from '@/shared/i18n/hooks'
 import { useCurrentUserId } from '@/shared/shifts/useCurrentUserId'
 import { cn } from '@/shared/utils/cn'
 import { firstLocation } from '@/shared/utils/location'
-import { addDaysToISODate, toLocalISODateKey } from '@/shared/utils/datetime'
 import { Badge } from '@/components/ui/badge'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { AVATAR_FALLBACK_CLASS, AVATAR_SM_CLASS } from '@/components/ui/avatar-styles'
@@ -25,6 +24,7 @@ import {
 import { normalizeApplicationStatus } from '@/shared/shifts/applicationStatus'
 import { formatDistanceKm, stripVacancyPrefix, positionInitial } from './shift-card-utils'
 import { OwnerShiftStatusBadge } from './OwnerShiftStatusBadge'
+import { UrgentBadge } from './UrgentBadge'
 import { ShiftCardPriceBlock } from './ShiftCardPriceBlock'
 
 const formatCompactDate = (date?: string | null): string => {
@@ -53,15 +53,6 @@ const formatCompactTime = (time?: string | null): string => {
 
 const formatCompactSchedule = (date?: string | null, time?: string | null): string => {
   return [formatCompactDate(date), formatCompactTime(time)].filter(Boolean).join(' ')
-}
-
-const getUrgentDateTag = (dateKey?: string | null): string => {
-  if (!dateKey) return ''
-  const todayKey = toLocalISODateKey(new Date())
-  if (dateKey === todayKey) return 'СЕГОДНЯ'
-  const tomorrowKey = addDaysToISODate(todayKey, 1)
-  if (dateKey === tomorrowKey) return 'ЗАВТРА'
-  return ''
 }
 
 export interface ShiftCardProps {
@@ -144,7 +135,6 @@ const ShiftCardComponent = ({ shift, onOpenDetails }: ShiftCardProps) => {
   const compactTitle = stripVacancyPrefix(displayTitle ?? positionText)
   const locationMeta = formatDistanceKm(shift.distanceKm) ?? locationText
   const compactSchedule = formatCompactSchedule(shift.date, shift.time)
-  const urgentDateTag = getUrgentDateTag(shift.dateKey)
   const avatarFallback = positionInitial(shift.position)
   const compactSubtitle = displayTitle
     ? [shift.restaurant, positionText].filter(Boolean).join(' · ')
@@ -199,12 +189,7 @@ const ShiftCardComponent = ({ shift, onOpenDetails }: ShiftCardProps) => {
         <div className="min-w-0 flex-1">
           {showSosBadge || showReplacementBadge || applicationBadgeLabel || showOwnerStatusBadge ? (
             <div className={cn(SHIFT_CARD_BADGE_ROW_CLASS, 'flex flex-wrap gap-1.5')}>
-              {showSosBadge ? (
-                <Badge variant="sos" className="shrink-0">
-                  <Flame className={ICON_SM_CLASS} aria-hidden />
-                  SOS{urgentDateTag ? ` · ${urgentDateTag}` : ''}
-                </Badge>
-              ) : null}
+              {showSosBadge ? <UrgentBadge dateKey={shift.dateKey} /> : null}
               {showReplacementBadge ? (
                 // outline, а не цветная плашка: это тип публикации, а не статус заявки.
                 <Badge variant="outline" className="shrink-0">

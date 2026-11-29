@@ -8,8 +8,10 @@ const OWNER_CLOSED_STATUSES = new Set(['completed', 'cancelled', 'canceled', 'cl
 
 export type OwnerShiftListingStatus = 'open' | 'filled' | 'urgent' | 'closed'
 
-const OWNER_LISTING_STATUS_LABEL_KEYS: Record<OwnerShiftListingStatus, string> = {
-  urgent: 'shift.urgentBadge',
+/** Статусы с текстовой подписью; срочность показывает единый значок UrgentBadge. */
+type LabeledOwnerListingStatus = Exclude<OwnerShiftListingStatus, 'urgent'>
+
+const OWNER_LISTING_STATUS_LABEL_KEYS: Record<LabeledOwnerListingStatus, string> = {
   open: 'shift.statusOpen',
   filled: 'shift.statusFilled',
   closed: 'shift.statusClosed',
@@ -17,8 +19,10 @@ const OWNER_LISTING_STATUS_LABEL_KEYS: Record<OwnerShiftListingStatus, string> =
 
 const resolveLocale = (): string => (i18n.language.startsWith('ru') ? 'ru-RU' : 'en-GB')
 
-export const getOwnerListingStatusLabel = (status: OwnerShiftListingStatus, t: TFunction): string =>
-  t(OWNER_LISTING_STATUS_LABEL_KEYS[status])
+export const getOwnerListingStatusLabel = (
+  status: LabeledOwnerListingStatus,
+  t: TFunction
+): string => t(OWNER_LISTING_STATUS_LABEL_KEYS[status])
 
 export const formatOwnerShiftScheduleLine = (
   startTime?: string | null,

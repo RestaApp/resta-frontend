@@ -37,6 +37,29 @@ describe('mapping · vacancyToShift время', () => {
   })
 })
 
+describe('mapping · длительность рядом со временем', () => {
+  const withDuration = item({
+    start_time: '2026-01-11 08:00:00 +0000',
+    end_time: '2026-01-11 16:00:00 +0000',
+    duration: '8',
+  })
+
+  it('лента и экран деталей показывают длительность после времени', () => {
+    expect(vacancyToShift(withDuration).time).toMatch(/–.*\(8 ч\.\)$/)
+  })
+
+  it('карточки откликов — только время, без длительности', () => {
+    const { time } = mapVacancyToCardShift(withDuration)
+
+    expect(time).toContain('–')
+    expect(time).not.toContain('(')
+  })
+
+  it('без времени длительность не подставляется', () => {
+    expect(vacancyToShift(item({ duration: '8' })).time).toBe('')
+  })
+})
+
 describe('mapping · название заведения', () => {
   it('берёт название из профиля заведения', () => {
     const shift = vacancyToShift(
