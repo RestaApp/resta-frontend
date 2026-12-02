@@ -33,13 +33,13 @@ vi.mock('./ShiftDetailsScreen', () => ({
 
 describe('ShiftDetailOverlay', () => {
   it('запрещает повторный вход в профиль заведения для вакансии из списка заведения', () => {
-    render(<ShiftDetailOverlay id={42} origin="venue-listings" onClose={vi.fn()} />)
+    render(<ShiftDetailOverlay id={42} open origin="venue-listings" onClose={vi.fn()} />)
 
     expect(screen.getByTestId('owner-profile-navigation')).toHaveTextContent('disabled')
   })
 
   it('оставляет переход в профиль для обычного открытия вакансии', () => {
-    render(<ShiftDetailOverlay id={42} onClose={vi.fn()} />)
+    render(<ShiftDetailOverlay id={42} open onClose={vi.fn()} />)
 
     expect(screen.getByTestId('owner-profile-navigation')).toHaveTextContent('enabled')
   })

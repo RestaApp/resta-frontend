@@ -11,6 +11,7 @@ interface FeedDetailsProps {
   applicationId: number | null
   /** Свежий статус отклика из getAppliedShifts (кэш ленты может отставать после accept/reject). */
   applicationStatus: ShiftStatus
+  isOpen: boolean
   isApplied: boolean
   isLoading: boolean
   onClose: () => void
@@ -24,6 +25,7 @@ export function FeedDetails({
   selectedVacancy,
   applicationId,
   applicationStatus,
+  isOpen,
   isApplied,
   isLoading,
   onClose,
@@ -37,7 +39,7 @@ export function FeedDetails({
       vacancyData={selectedVacancy}
       applicationId={applicationId}
       applicationStatus={applicationStatus}
-      isOpen
+      isOpen={isOpen}
       onClose={onClose}
       onApply={onApply}
       onCancel={onCancel}

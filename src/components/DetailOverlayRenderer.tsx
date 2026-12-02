@@ -1,6 +1,7 @@
 import { lazy } from 'react'
 import { PageSuspense } from '@/components/ui/PageSuspense'
 import { useDetailOverlay } from '@/shared/navigation/overlayContextHooks'
+import { useRetainedValue } from '@/shared/lib/hooks/useRetainedValue'
 
 const ShiftDetailOverlay = lazy(() =>
   import('@/shared/ui/shift-details-screen/ShiftDetailOverlay').then(m => ({
@@ -14,14 +15,17 @@ const UserProfileOverlay = lazy(() =>
 )
 
 export function DetailOverlayRenderer() {
-  const { overlay, isDeepLinked, closeOverlay } = useDetailOverlay()
+  const { overlay: currentOverlay, isDeepLinked, closeOverlay } = useDetailOverlay()
+  const open = currentOverlay != null && isDeepLinked
+  // Закрытая шторка ещё уезжает — до конца анимации рендерим то, что было открыто.
+  const overlay = useRetainedValue(currentOverlay, open)
 
-  if (!overlay || !isDeepLinked) return null
+  if (!overlay) return null
 
   if (overlay.type === 'shift' || overlay.type === 'vacancy') {
     return (
       <PageSuspense>
-        <ShiftDetailOverlay id={overlay.id} onClose={closeOverlay} />
+        <ShiftDetailOverlay key={overlay.id} id={overlay.id} open={open} onClose={closeOverlay} />
       </PageSuspense>
     )
   }
@@ -29,7 +33,7 @@ export function DetailOverlayRenderer() {
   if (overlay.type === 'user') {
     return (
       <PageSuspense>
-        <UserProfileOverlay id={overlay.id} onClose={closeOverlay} />
+        <UserProfileOverlay id={overlay.id} open={open} onClose={closeOverlay} />
       </PageSuspense>
     )
   }

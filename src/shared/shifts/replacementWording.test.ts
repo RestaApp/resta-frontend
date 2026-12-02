@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
+  getPublicationTitleKey,
   getReplacementSlotKey,
   getReplacementUsageKey,
   isReplacementRequest,
@@ -34,5 +35,24 @@ describe('пометка чужой публикации', () => {
   it('вакансия и публикация без автора просьбой о замене не считаются', () => {
     expect(isReplacementRequest('vacancy', 'employee')).toBe(false)
     expect(isReplacementRequest('replacement', undefined)).toBe(false)
+  })
+})
+
+describe('заголовок открытой публикации', () => {
+  it('просьба сотрудника о замене — «Замена»', () => {
+    expect(getPublicationTitleKey({ shiftType: 'replacement', isReplacementRequest: true })).toBe(
+      'shift.replacementBadge'
+    )
+  })
+
+  it('разовая публикация заведения — «Смена»', () => {
+    expect(getPublicationTitleKey({ shiftType: 'replacement', isReplacementRequest: false })).toBe(
+      'common.replacement'
+    )
+  })
+
+  it('вакансия и публикация без типа — «Вакансия»', () => {
+    expect(getPublicationTitleKey({ shiftType: 'vacancy' })).toBe('common.vacancy')
+    expect(getPublicationTitleKey({})).toBe('common.vacancy')
   })
 })

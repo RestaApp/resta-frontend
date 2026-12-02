@@ -8,6 +8,7 @@ import { ApplyCoverLetterModal } from '@/features/feed/ui/components/ApplyCoverL
 import { ApplicationSuccessOverlay } from '@/features/feed/ui/components/ApplicationSuccessOverlay'
 import { SuccessOverlay } from '@/components/ui/success-overlay'
 import { PullToRefresh } from '@/components/ui/PullToRefresh'
+import { useRetainedValue } from '@/shared/lib/hooks/useRetainedValue'
 import type { ReactNode } from 'react'
 import type { FeedBodyVm } from '@/features/feed/model/FeedBodyVm.types'
 
@@ -25,6 +26,9 @@ interface FeedBodyProps {
 export function FeedBody({ vm, header }: FeedBodyProps) {
   const { t } = useTranslation()
   const isEmpty = vm.filteredShifts.length === 0
+  const isDetailsOpen = Boolean(vm.selectedShiftId)
+  // Закрытая шторка деталей ещё уезжает — держим её публикацию до конца анимации.
+  const detailsShiftId = useRetainedValue(vm.selectedShiftId, isDetailsOpen)
   const showEmptyState =
     isEmpty &&
     (vm.activeList.totalCount === 0 ||
@@ -59,15 +63,16 @@ export function FeedBody({ vm, header }: FeedBodyProps) {
         </div>
       </PullToRefresh>
 
-      {vm.selectedShiftId ? (
+      {detailsShiftId ? (
         <Suspense fallback={null}>
           <FeedDetails
             selectedShift={vm.selectedShift}
             selectedVacancy={vm.selectedVacancy}
-            applicationId={vm.getApplicationId(vm.selectedShiftId) ?? null}
-            applicationStatus={vm.getApplicationStatus(vm.selectedShiftId)}
-            isApplied={vm.isApplied(vm.selectedShiftId)}
-            isLoading={vm.isShiftLoading(vm.selectedShiftId)}
+            applicationId={vm.getApplicationId(detailsShiftId) ?? null}
+            applicationStatus={vm.getApplicationStatus(detailsShiftId)}
+            isOpen={isDetailsOpen}
+            isApplied={vm.isApplied(detailsShiftId)}
+            isLoading={vm.isShiftLoading(detailsShiftId)}
             onClose={vm.closeShiftDetails}
             onApply={vm.handleApplyWithModal}
             onCancel={vm.handleCancel}

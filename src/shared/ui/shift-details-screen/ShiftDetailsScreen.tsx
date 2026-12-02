@@ -1,9 +1,9 @@
-import { memo, useCallback, useEffect, useMemo, useState } from 'react'
+import { memo, useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
 
 import { useTranslation } from 'react-i18next'
 import { Zap } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-import { DrawerFooter } from '@/components/ui/drawer'
+import { Drawer, DrawerFooter, DrawerFrame } from '@/components/ui/drawer'
 import { HelpHint } from '@/components/ui/help-hint'
 import { InlineAlert } from '@/components/ui/inline-alert'
 import type { VacancyApiItem } from '@/services/api/shiftsApi'
@@ -11,9 +11,11 @@ import { useBoostShiftMutation } from '@/services/api/purchasesApi'
 import { usersApi } from '@/services/api/usersApi'
 import type { Shift, ShiftStatus } from '@/shared/shifts/types'
 import { isExpiredOwnerListing } from '@/shared/shifts/mapping'
+import { getPublicationTitleKey } from '@/shared/shifts/replacementWording'
 import { isEditableOwnerListing } from '@/shared/shifts/ownerShiftDisplay'
 import { useShiftDetails } from '@/shared/shifts/useShiftDetails'
 import { formatUserDisplayName } from '@/shared/utils/userDisplayName'
+import { useRetainedValue } from '@/shared/lib/hooks/useRetainedValue'
 import { useToast } from '@/shared/lib/hooks/useToast'
 import { triggerHapticFeedback } from '@/shared/utils/haptics'
 import { usePurchaseFlow } from '@/shared/lib/monetization/purchaseFlowContext'
@@ -49,24 +51,70 @@ interface ShiftDetailsScreenProps {
   ownerActions?: ShiftDetailsOwnerActions
   /** Запрещает повторный вход в профиль владельца из вакансии, открытой из его списка. */
   allowOwnerProfileNavigation?: boolean
+  /** Что показать в шторке, пока публикации нет: скелет загрузки или ошибку. */
+  placeholder?: ReactNode
 }
 
+/**
+ * Шторка деталей вакансии / смены. Шторка одна на все состояния — загрузку,
+ * ошибку и содержимое, — поэтому при появлении данных она не выезжает заново.
+ */
 export const ShiftDetailsScreen = memo((props: ShiftDetailsScreenProps) => {
   const {
-    shift,
-    vacancyData,
-    applicationId = null,
-    applicationStatus,
+    shift: currentShift,
+    vacancyData: currentVacancyData,
     isOpen,
-    onClose,
-    onApply,
-    isApplied,
-    onCancel,
-    isLoading = false,
-    ownerActions,
-    allowOwnerProfileNavigation = true,
+    placeholder,
+    ...contentProps
   } = props
+  const { t } = useTranslation()
 
+  // После закрытия родитель сбрасывает публикацию, а шторка ещё уезжает —
+  // на это время держим то, что было открыто.
+  const shift = useRetainedValue(currentShift, isOpen)
+  const vacancyData = useRetainedValue(currentVacancyData, isOpen)
+  const { onClose } = contentProps
+
+  return (
+    <Drawer
+      open={isOpen && (shift != null || placeholder != null)}
+      onOpenChange={open => !open && onClose()}
+    >
+      <DrawerFrame>
+        {shift ? (
+          <ShiftDetailsContent {...contentProps} shift={shift} vacancyData={vacancyData} />
+        ) : (
+          <DetailsScreenFrame title={t('shift.publicationTitle')} onClose={onClose}>
+            {placeholder}
+          </DetailsScreenFrame>
+        )}
+      </DrawerFrame>
+    </Drawer>
+  )
+})
+
+ShiftDetailsScreen.displayName = 'ShiftDetailsScreen'
+
+type ShiftDetailsContentProps = Omit<
+  ShiftDetailsScreenProps,
+  'shift' | 'isOpen' | 'placeholder'
+> & {
+  shift: Shift
+}
+
+function ShiftDetailsContent({
+  shift,
+  vacancyData,
+  applicationId = null,
+  applicationStatus,
+  onClose,
+  onApply,
+  isApplied,
+  onCancel,
+  isLoading = false,
+  ownerActions,
+  allowOwnerProfileNavigation = true,
+}: ShiftDetailsContentProps) {
   const { t } = useTranslation()
   const [confirmOpen, setConfirmOpen] = useState(false)
   const [withdrawConfirmOpen, setWithdrawConfirmOpen] = useState(false)
@@ -93,15 +141,15 @@ export const ShiftDetailsScreen = memo((props: ShiftDetailsScreenProps) => {
 
   // После выбора кандидата, закрытия или истечения срока редактирование недоступно.
   const isExpired =
-    shift?.statusTag === 'expired' || (vacancyData ? isExpiredOwnerListing(vacancyData) : false)
+    shift.statusTag === 'expired' || (vacancyData ? isExpiredOwnerListing(vacancyData) : false)
   const canEdit =
     !isExpired &&
-    shift?.listingStatus !== 'filled' &&
-    shift?.listingStatus !== 'closed' &&
+    shift.listingStatus !== 'filled' &&
+    shift.listingStatus !== 'closed' &&
     (!vacancyData || isEditableOwnerListing(vacancyData))
 
   const handleEdit = useCallback(() => {
-    if (shift && canEdit) ownerActions?.onEdit(shift.id)
+    if (canEdit) ownerActions?.onEdit(shift.id)
   }, [canEdit, ownerActions, shift])
 
   const handleDeleteRequest = useCallback(() => {
@@ -111,21 +159,21 @@ export const ShiftDetailsScreen = memo((props: ShiftDetailsScreenProps) => {
   // Профиль владельца подгружаем заранее: иначе запрос стартует вместе с анимацией
   // шторки, и скелет сменяется контентом посреди движения — заметный рывок.
   const prefetchUser = usersApi.usePrefetch('getUser')
-  const ownerId = shift?.ownerId ?? null
+  const ownerId = shift.ownerId ?? null
   useEffect(() => {
     if (ownerId && !controller.isOwner && allowOwnerProfileNavigation) prefetchUser(ownerId)
   }, [allowOwnerProfileNavigation, controller.isOwner, ownerId, prefetchUser])
 
   const handleOpenOwnerProfile = useCallback(() => {
-    if (shift?.ownerId) setOwnerProfileOpen(true)
-  }, [shift?.ownerId])
+    if (ownerId) setOwnerProfileOpen(true)
+  }, [ownerId])
 
   const handleCloseOwnerProfile = useCallback(() => {
     setOwnerProfileOpen(false)
   }, [])
 
   const confirmDelete = useCallback(() => {
-    if (shift) ownerActions?.onDelete(shift.id)
+    ownerActions?.onDelete(shift.id)
     setConfirmOpen(false)
   }, [ownerActions, shift])
 
@@ -140,7 +188,6 @@ export const ShiftDetailsScreen = memo((props: ShiftDetailsScreenProps) => {
 
   // Срочное продвижение: PATCH /boost; при 402 → покупка urgent_boost → повтор.
   const handleBoost = useCallback(async () => {
-    if (!shift) return
     const boostOnce = () => boostShift(shift.id).unwrap()
     try {
       await boostOnce()
@@ -166,8 +213,6 @@ export const ShiftDetailsScreen = memo((props: ShiftDetailsScreenProps) => {
     triggerHapticFeedback('success')
     showToast(t('monetization.boost.success'), 'success')
   }, [shift, boostShift, requestPurchase, showToast, t])
-
-  if (!shift) return null
 
   const canBoost =
     controller.isOwner &&
@@ -300,11 +345,7 @@ export const ShiftDetailsScreen = memo((props: ShiftDetailsScreenProps) => {
   return (
     <>
       <DetailsScreenFrame
-        variant="page"
-        open={isOpen}
-        onOpenChange={open => {
-          if (!open) controller.handleClose()
-        }}
+        title={t(getPublicationTitleKey(shift))}
         onClose={controller.handleClose}
         footer={ownerFooter ?? applicantFooter ?? applicantStatusFooter}
       >
@@ -379,6 +420,4 @@ export const ShiftDetailsScreen = memo((props: ShiftDetailsScreenProps) => {
       />
     </>
   )
-})
-
-ShiftDetailsScreen.displayName = 'ShiftDetailsScreen'
+}

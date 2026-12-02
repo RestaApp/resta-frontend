@@ -6,15 +6,20 @@ import { ErrorState } from '@/components/ui/states'
 import { vacancyToShift } from '@/shared/shifts/mapping'
 import { useShiftApplication } from '@/shared/shifts/useShiftApplication'
 import { ShiftDetailsScreen } from './ShiftDetailsScreen'
-import { DetailsScreenFrame } from './DetailsScreenFrame'
 
 interface ShiftDetailOverlayProps {
   id: number
+  open: boolean
   onClose: () => void
   origin?: 'direct' | 'venue-listings'
 }
 
-export function ShiftDetailOverlay({ id, onClose, origin = 'direct' }: ShiftDetailOverlayProps) {
+export function ShiftDetailOverlay({
+  id,
+  open,
+  onClose,
+  origin = 'direct',
+}: ShiftDetailOverlayProps) {
   const { t } = useTranslation()
   const {
     data: vacancy,
@@ -57,47 +62,24 @@ export function ShiftDetailOverlay({ id, onClose, origin = 'direct' }: ShiftDeta
     [cancel, id]
   )
 
-  if (isVacancyLoading) {
-    return (
-      <DetailsScreenFrame
-        variant="page"
-        open
-        onOpenChange={open => {
-          if (!open) onClose()
-        }}
-        onClose={onClose}
-      >
-        <ShiftDetailsSkeleton />
-      </DetailsScreenFrame>
-    )
-  }
-
-  if (isError || !shift) {
-    return (
-      <DetailsScreenFrame
-        variant="page"
-        open
-        onOpenChange={open => {
-          if (!open) onClose()
-        }}
-        onClose={onClose}
-      >
-        <ErrorState
-          title={t('errors.loadError')}
-          onRetry={() => void refetch()}
-          retryLabel={t('common.retry', { defaultValue: 'Повторить' })}
-          className="min-h-0 py-10"
-        />
-      </DetailsScreenFrame>
-    )
-  }
+  const placeholder = isVacancyLoading ? (
+    <ShiftDetailsSkeleton />
+  ) : isError || !shift ? (
+    <ErrorState
+      title={t('errors.loadError')}
+      onRetry={() => void refetch()}
+      retryLabel={t('common.retry', { defaultValue: 'Повторить' })}
+      className="min-h-0 py-10"
+    />
+  ) : undefined
 
   return (
     <ShiftDetailsScreen
       shift={shift}
       vacancyData={vacancy}
       applicationId={applicationId}
-      isOpen
+      isOpen={open}
+      placeholder={placeholder}
       onClose={onClose}
       onApply={handleApply}
       onCancel={handleCancel}

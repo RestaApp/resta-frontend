@@ -4,7 +4,6 @@ import { ErrorState } from '@/components/ui/states'
 import { ShiftDetailsSkeleton } from '@/components/ui/shift-details-skeleton'
 import { UserProfileDrawer } from '@/shared/ui/user-profile/UserProfileDrawer'
 import { ShiftDetailsScreen } from '@/shared/ui/shift-details-screen/ShiftDetailsScreen'
-import { DetailsScreenFrame } from '@/shared/ui/shift-details-screen/DetailsScreenFrame'
 import { EmployeeCatalogFiltersDrawer } from './staff/EmployeeCatalogFiltersDrawer'
 import { EmployeeCatalogList } from './staff/EmployeeCatalogList'
 import { EmployeeInviteDrawer } from './staff/EmployeeInviteDrawer'
@@ -120,37 +119,23 @@ export function VenueStaffPage() {
         />
       ) : null}
 
-      {staff.isShiftDetailOpen && (staff.isShiftDetailLoading || !staff.mappedShift) ? (
-        <DetailsScreenFrame
-          variant="page"
-          open
-          onOpenChange={open => {
-            if (!open) staff.handleCloseShiftDetails()
-          }}
-          onClose={staff.handleCloseShiftDetails}
-        >
-          <ShiftDetailsSkeleton />
-        </DetailsScreenFrame>
-      ) : null}
-
-      {staff.mappedShift && staff.isShiftDetailOpen ? (
-        <ShiftDetailsScreen
-          shift={staff.mappedShift}
-          vacancyData={staff.detailVacancy}
-          isOpen={staff.isShiftDetailOpen}
-          onClose={staff.handleCloseShiftDetails}
-          applicationId={null}
-          onApply={async () => {}}
-          isApplied={false}
-          onCancel={async () => {}}
-          isLoading={false}
-          ownerActions={{
-            onEdit: staff.handleEditShift,
-            onDelete: staff.handleDeleteShift,
-            isDeleting: staff.isDeletingShift,
-          }}
-        />
-      ) : null}
+      <ShiftDetailsScreen
+        shift={staff.mappedShift}
+        vacancyData={staff.detailVacancy}
+        isOpen={staff.isShiftDetailOpen}
+        placeholder={<ShiftDetailsSkeleton />}
+        onClose={staff.handleCloseShiftDetails}
+        applicationId={null}
+        onApply={async () => {}}
+        isApplied={false}
+        onCancel={async () => {}}
+        isLoading={false}
+        ownerActions={{
+          onEdit: staff.handleEditShift,
+          onDelete: staff.handleDeleteShift,
+          isDeleting: staff.isDeletingShift,
+        }}
+      />
 
       <UserProfileDrawer
         userId={catalog.selectedProfileId}

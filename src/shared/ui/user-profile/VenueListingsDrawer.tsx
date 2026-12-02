@@ -8,6 +8,7 @@ import { FeedCard } from '@/components/ui/shift-card/ShiftCard'
 import { useGetVacanciesQuery } from '@/services/api/shiftsApi'
 import { normalizeVacanciesResponse } from '@/shared/shifts/normalizeShiftsResponse'
 import { mapVacancyToCardShift } from '@/shared/shifts/mapping'
+import { useRetainedValue } from '@/shared/lib/hooks/useRetainedValue'
 import { ShiftDetailOverlay } from '@/shared/ui/shift-details-screen/ShiftDetailOverlay'
 
 interface VenueListingsDrawerProps {
@@ -34,6 +35,8 @@ export const VenueListingsDrawer = memo(function VenueListingsDrawer({
 }: VenueListingsDrawerProps) {
   const { t } = useTranslation()
   const [selectedVacancyId, setSelectedVacancyId] = useState<number | null>(null)
+  // Закрытая шторка деталей ещё уезжает — держим её вакансию до конца анимации.
+  const detailsVacancyId = useRetainedValue(selectedVacancyId, selectedVacancyId !== null)
 
   // `currentData`: при смене заведения `data` ещё держит список прошлого.
   const {
@@ -83,9 +86,11 @@ export const VenueListingsDrawer = memo(function VenueListingsDrawer({
         </DrawerFrame>
       </Drawer>
 
-      {selectedVacancyId !== null ? (
+      {detailsVacancyId !== null ? (
         <ShiftDetailOverlay
-          id={selectedVacancyId}
+          key={detailsVacancyId}
+          id={detailsVacancyId}
+          open={selectedVacancyId !== null}
           origin="venue-listings"
           onClose={() => setSelectedVacancyId(null)}
         />

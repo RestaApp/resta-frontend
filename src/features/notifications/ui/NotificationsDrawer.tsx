@@ -109,7 +109,8 @@ export const NotificationsDrawer = memo(function NotificationsDrawer() {
   const dispatch = useAppDispatch()
   const selectedRole = useAppSelector(selectSelectedRole)
   const [open, setOpen] = useState(false)
-  // Шторку сменяет экран деталей — закрываем её без анимации ухода.
+  // Шторку сменяет шторка деталей — закрываем её без анимации ухода, чтобы две
+  // панели не двигались навстречу друг другу.
   const [isReplacedByDetails, setIsReplacedByDetails] = useState(false)
   const [page, setPage] = useState(1)
   const { openGlobalShiftDetail } = useDetailOverlay()

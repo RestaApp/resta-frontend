@@ -100,9 +100,6 @@ export const INPUT_FIELD_INVALID_CLASS =
 export const INPUT_FIELD_DISABLED_CLASS =
   'disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-50'
 
-export const DRAWER_SCROLL_BODY_CLASS =
-  'flex-1 min-h-0 overflow-y-auto ui-density-page ui-density-py'
-
 export const DRAWER_SETTING_ROW_CLASS =
   'flex items-center justify-between gap-3 rounded-lg border border-border/50 p-4'
 

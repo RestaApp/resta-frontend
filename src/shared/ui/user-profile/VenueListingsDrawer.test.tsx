@@ -48,23 +48,27 @@ vi.mock('@/shared/shifts/mapping', () => ({
 }))
 
 vi.mock('@/shared/ui/shift-details-screen/ShiftDetailOverlay', () => ({
+  // Закрытая шторка остаётся смонтированной (доигрывает уход) — видимость задаёт `open`.
   ShiftDetailOverlay: ({
     id,
+    open,
     origin,
     onClose,
   }: {
     id: number
+    open: boolean
     origin?: string
     onClose: () => void
-  }) => (
-    <div data-testid="vacancy-details">
-      details-{id}
-      <span>origin-{origin}</span>
-      <button type="button" onClick={onClose}>
-        close-details
-      </button>
-    </div>
-  ),
+  }) =>
+    open ? (
+      <div data-testid="vacancy-details">
+        details-{id}
+        <span>origin-{origin}</span>
+        <button type="button" onClick={onClose}>
+          close-details
+        </button>
+      </div>
+    ) : null,
 }))
 
 describe('VenueListingsDrawer', () => {
