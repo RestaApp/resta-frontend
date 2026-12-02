@@ -60,6 +60,27 @@ const PANEL_VARIANTS = {
   }),
 } as const
 
+const PANEL_SPRING_STIFFNESS = 200
+
+/**
+ * Пружина выезда панели.
+ *
+ * Демпфирование критическое (2·√жёсткости): панель приходит на место без
+ * перелёта. Шторка занимает весь экран, и даже доли процента перелёта — это
+ * пара пикселей дрожания верхнего края в конце.
+ *
+ * Пороги покоя заданы явно: `y` анимируется в процентах высоты панели, а пороги
+ * motion по умолчанию (0,5) рассчитаны на пиксели — пружина считалась бы
+ * остановившейся за 0,5% пути (≈4px) до цели и допрыгивала остаток за один кадр.
+ */
+const PANEL_SPRING = {
+  type: 'spring',
+  stiffness: PANEL_SPRING_STIFFNESS,
+  damping: 2 * Math.sqrt(PANEL_SPRING_STIFFNESS),
+  restDelta: 0.05,
+  restSpeed: 1,
+} as const
+
 type OverlayProps = {
   className?: string
   onClick?: (e: React.MouseEvent<HTMLDivElement>) => void
@@ -222,7 +243,7 @@ const DrawerContent = memo(function DrawerContent({
         transition={
           reduceVisualEffects
             ? { duration: reduceMotion ? 0 : 0.22, ease: 'easeOut' }
-            : { type: 'spring', damping: 25, stiffness: 200 }
+            : PANEL_SPRING
         }
         className={cn(
           'absolute bottom-0 left-1/2 z-10 flex w-full max-w-2xl -translate-x-1/2 flex-col min-h-0 overflow-hidden overscroll-y-contain',
