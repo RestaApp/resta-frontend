@@ -9,7 +9,6 @@ import {
   SHIFT_CARD_TITLE_CLASS,
 } from '@/components/ui/shift-card/shift-card-styles'
 import { cn } from '@/shared/utils/cn'
-import { MONETIZATION_ENABLED } from '@/shared/config/monetization'
 import { HelpHint } from '@/components/ui/help-hint'
 import { useSupplierSubscription } from '../model/useSupplierSubscription'
 import { UpgradeProDrawer } from './UpgradeProDrawer'
@@ -17,12 +16,13 @@ import { UpgradeProDrawer } from './UpgradeProDrawer'
 /**
  * Карточка подписки на профиле поставщика.
  *  • активная PRO → статус + бейдж + дни до истечения;
- *  • free + флаг ON → CTA «Перейти на PRO»;
- *  • free + флаг OFF → ничего (спящий режим монетизации).
+ *  • подписки нет, монетизация поставщиков включена (бэкенд) → CTA «Перейти на PRO»;
+ *  • подписки нет, монетизация выключена → ничего: PRO действует без подписки.
  */
 export const SubscriptionCard = memo(function SubscriptionCard() {
   const { t } = useTranslation()
-  const { isSupplier, isPro, subscription, isLoading } = useSupplierSubscription()
+  const { isSupplier, isPro, subscription, monetizationEnabled, isLoading } =
+    useSupplierSubscription()
   const [drawerOpen, setDrawerOpen] = useState(false)
 
   if (!isSupplier || isLoading) return null
@@ -54,7 +54,7 @@ export const SubscriptionCard = memo(function SubscriptionCard() {
     )
   }
 
-  if (!MONETIZATION_ENABLED) return null
+  if (!monetizationEnabled) return null
 
   return (
     <>

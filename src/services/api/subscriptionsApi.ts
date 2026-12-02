@@ -1,7 +1,8 @@
 /**
  * API подписок (Telegram Stars). Спецификация: Frontend/SUBSCRIPTIONS_API_SPEC.
- * Только supplier может оформлять PRO. `current` отдаёт эффективный план,
- * запись подписки (если есть) и usage бесплатных лимитов (null при Flipper ON).
+ * Только supplier может оформлять PRO. `current` отдаёт действующий план, запись подписки
+ * (если есть), состояние монетизации роли и usage бесплатных лимитов (null при полной монетизации).
+ * Читать через `useMonetization` (`@/shared/lib/monetization/useMonetization`).
  */
 
 import { api } from '@/shared/api/api'
@@ -45,7 +46,14 @@ export type Usage = Record<string, UsageEntry>
 
 export interface CurrentSubscriptionData {
   subscription: SubscriptionRecord | null
+  /**
+   * Действующий план — тот, по которому бэкенд считает фичи и лимиты. До включения
+   * монетизации у поставщика это `supplier_pro` при `subscription: null` (план без подписки),
+   * поэтому «оплаченный PRO» определяется только по `subscription`, не по имени плана.
+   */
   plan: Plan
+  /** Полная монетизация для роли текущего пользователя (флаги на бэкенде раздельные по ролям). */
+  monetization_enabled: boolean
   usage: Usage | null
   contact_reveals?: ContactRevealSummary
 }

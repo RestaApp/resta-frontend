@@ -1,8 +1,7 @@
 import { memo } from 'react'
 import { useTranslation } from 'react-i18next'
 import { AlertTriangle } from 'lucide-react'
-import { useGetCurrentSubscriptionQuery } from '@/services/api/subscriptionsApi'
-import { MONETIZATION_ENABLED } from '@/shared/config/monetization'
+import { useMonetization } from '@/shared/lib/monetization/useMonetization'
 import { HelpHint } from '@/components/ui/help-hint'
 import { cn } from '@/shared/utils/cn'
 import type { ShiftType } from '@/shared/shifts/types'
@@ -12,7 +11,7 @@ import { selectSelectedRole } from '@/store/slices/userSlice'
 
 /**
  * Индикатор месячных лимитов «осталось N из M» рядом с созданием смены.
- * Виден только при включённом флаге и непустом usage (Flipper OFF на бэке).
+ * Виден, пока бэкенд отдаёт usage: в фазе бесплатных лимитов; при полной монетизации usage = null.
  */
 export const UsageIndicator = memo(function UsageIndicator({
   shiftType,
@@ -21,10 +20,9 @@ export const UsageIndicator = memo(function UsageIndicator({
 }) {
   const { t } = useTranslation()
   const selectedRole = useAppSelector(selectSelectedRole)
-  const { data } = useGetCurrentSubscriptionQuery(undefined, { skip: !MONETIZATION_ENABLED })
+  const { usage } = useMonetization()
 
-  const usage = data?.data.usage
-  if (!MONETIZATION_ENABLED || !usage) return null
+  if (!usage) return null
 
   const entry = shiftType === 'vacancy' ? usage.monthly_vacancies : usage.monthly_replacements
   if (!entry) return null

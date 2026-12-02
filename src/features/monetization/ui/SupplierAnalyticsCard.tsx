@@ -11,7 +11,6 @@ import {
 } from '@/components/ui/shift-card/shift-card-styles'
 import { cn } from '@/shared/utils/cn'
 import { ICON_MD_CLASS } from '@/shared/constants/role-icons'
-import { MONETIZATION_ENABLED } from '@/shared/config/monetization'
 import { HelpHint } from '@/components/ui/help-hint'
 import { useGetSupplierAnalyticsQuery, type ContactType } from '@/services/api/analyticsApi'
 import { UpgradeProDrawer } from './UpgradeProDrawer'
@@ -59,7 +58,7 @@ interface SupplierAnalyticsCardProps {
  * Дашборд аналитики поставщика (GET /analytics/supplier).
  *  • показывает просмотры/уникальных/CTR/запросы прайса за текущий месяц со сравнением с прошлым;
  *  • разбивку кликов по контактам;
- *  • при `analytics_locked` (FREE-план) и включённой монетизации — локап с CTA на PRO.
+ *  • при `analytics_locked` (решает бэкенд: FREE-план в фазе монетизации) — локап с CTA на PRO.
  */
 export const SupplierAnalyticsCard = memo(function SupplierAnalyticsCard({
   isSupplier,
@@ -79,11 +78,11 @@ export const SupplierAnalyticsCard = memo(function SupplierAnalyticsCard({
     analytics_locked,
   } = data.data
 
-  // FREE-план отдаёт только total_views без помесячной разбивки (analytics_locked: true).
-  // Без current/previous дашборд не построить — показываем локап (при включённой
-  // монетизации) либо ничего (монетизация в спящем режиме).
+  // FREE-план отдаёт только total_views без помесячной разбивки (analytics_locked: true) —
+  // показываем локап. Если разбивки нет, а бэкенд доступ не закрывал, дашборд не построить
+  // и предлагать PRO не за что — не показываем ничего.
   if (analytics_locked || !current || !previous) {
-    if (!MONETIZATION_ENABLED) return null
+    if (!analytics_locked) return null
     return (
       <>
         <button

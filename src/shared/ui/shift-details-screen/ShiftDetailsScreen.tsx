@@ -9,8 +9,6 @@ import { InlineAlert } from '@/components/ui/inline-alert'
 import type { VacancyApiItem } from '@/services/api/shiftsApi'
 import { useBoostShiftMutation } from '@/services/api/purchasesApi'
 import { usersApi } from '@/services/api/usersApi'
-import { useGetCurrentSubscriptionQuery } from '@/services/api/subscriptionsApi'
-import { MONETIZATION_ENABLED } from '@/shared/config/monetization'
 import type { Shift, ShiftStatus } from '@/shared/shifts/types'
 import { isExpiredOwnerListing } from '@/shared/shifts/mapping'
 import { isEditableOwnerListing } from '@/shared/shifts/ownerShiftDisplay'
@@ -21,6 +19,7 @@ import { triggerHapticFeedback } from '@/shared/utils/haptics'
 import { usePurchaseFlow } from '@/shared/lib/monetization/purchaseFlowContext'
 import { parsePaymentRequired } from '@/shared/lib/monetization/paymentRequired'
 import { waitWithBackoff } from '@/shared/lib/monetization/waitWithBackoff'
+import { useMonetization } from '@/shared/lib/monetization/useMonetization'
 import { ConfirmDialog } from '@/components/ui/confirm-dialog'
 import { UserProfileDrawer } from '@/shared/ui/user-profile/UserProfileDrawer'
 import { ShiftReviewSection } from '@/features/reviews/ui/ShiftReviewSection'
@@ -134,12 +133,10 @@ export const ShiftDetailsScreen = memo((props: ShiftDetailsScreenProps) => {
   const { requestPurchase } = usePurchaseFlow()
   const [boostShift, { isLoading: isBoosting }] = useBoostShiftMutation()
 
-  // Остаток бесплатных бустов (`monthly_boosts`, Flipper OFF). Виден только
-  // владельцу при включённом флаге фронта и непустом usage с бэка.
-  const { data: subscription } = useGetCurrentSubscriptionQuery(undefined, {
-    skip: !MONETIZATION_ENABLED || !controller.isOwner,
-  })
-  const freeBoosts = subscription?.data.usage?.monthly_boosts
+  // Остаток бесплатных бустов (`monthly_boosts`). Виден только владельцу, пока бэкенд
+  // отдаёт usage (фаза бесплатных лимитов).
+  const { usage } = useMonetization({ skip: !controller.isOwner })
+  const freeBoosts = usage?.monthly_boosts
 
   // Срочное продвижение: PATCH /boost; при 402 → покупка urgent_boost → повтор.
   const handleBoost = useCallback(async () => {

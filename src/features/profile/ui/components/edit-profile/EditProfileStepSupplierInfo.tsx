@@ -11,7 +11,7 @@ import {
   SHIFT_CARD_SUB_CLASS,
   SHIFT_CARD_TITLE_CLASS,
 } from '@/components/ui/shift-card/shift-card-styles'
-import { MONETIZATION_ENABLED } from '@/shared/config/monetization'
+import { isPlanFeatureLocked } from '@/shared/lib/monetization/useMonetization'
 import { useSupplierSubscription, UpgradeProDrawer } from '@/features/monetization'
 import { BusinessAddressesField } from '../business-fields/BusinessAddressesField'
 import { BusinessHoursField } from '../business-fields/BusinessHoursField'
@@ -43,9 +43,9 @@ export const EditProfileStepSupplierInfo = memo(function EditProfileStepSupplier
   const { plan } = useSupplierSubscription()
   const [upgradeOpen, setUpgradeOpen] = useState(false)
 
-  // Прайс-лист — PRO-фича. Гейтим только при включённой монетизации и загруженном плане,
-  // у которого фича выключена (бэк остаётся источником истины).
-  const priceListLocked = MONETIZATION_ENABLED && plan != null && plan.features.price_list !== true
+  // Прайс-лист — PRO-фича: замок по действующему плану с бэкенда (до включения монетизации
+  // это supplier_pro, фича открыта). Пока план не загружен — замка нет.
+  const priceListLocked = isPlanFeatureLocked(plan, 'price_list')
 
   return (
     <>

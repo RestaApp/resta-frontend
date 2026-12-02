@@ -82,6 +82,6 @@ Vitest: jsdom, setup `src/test/setup.ts`, тесты — `src/**/*.{test,spec}.{
 
 ## Прочее
 
-- Секреты — в `.env`; клиентские переменные — префикс `VITE_` (`VITE_API_URL`, `VITE_MOCK_INIT_DATA`, `VITE_MONETIZATION`).
-- `VITE_MONETIZATION === 'true'` (см. `src/shared/config/monetization.ts`, `MONETIZATION_ENABLED`) гейтит проактивный UI монетизации (PRO-карточка, `UsageIndicator`). Поток покупок по слотам флаг не гейтит — он реагирует только на реальный HTTP **402** от бэкенда.
+- Секреты — в `.env`; клиентские переменные — префикс `VITE_` (`VITE_API_URL`, `VITE_MOCK_INIT_DATA`).
+- **Своего флага монетизации у фронта нет.** Состояние приходит с бэкенда в `GET /subscriptions/current` и читается хуком `useMonetization` (`src/shared/lib/monetization/useMonetization.ts`): предложения оплаты — по `monetization_enabled`, замки на фичах — по `plan.features` действующего плана, индикаторы лимитов — по `usage`. Пока ответа нет — платный UI скрыт, замков нет. Поток покупок по слотам реагирует на реальный HTTP **402** от бэкенда. Не вводить build-time флаги для платного UI: рассинхрон такого флага с бэкендом уже ломал экран поставщика.
 - `AGENTS.md` — короткий указатель на эти же документы.
