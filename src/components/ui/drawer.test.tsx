@@ -54,3 +54,13 @@ describe('Drawer — слой на время движения', () => {
     expect(panel.style.willChange).toBe('transform')
   })
 })
+
+describe('Drawer — затемнение', () => {
+  it('не размывает экран под шторкой', () => {
+    render(renderDrawer({ open: true }))
+    const scrim = screen.getByRole('dialog').previousElementSibling
+
+    expect(scrim).toHaveClass('backdrop-blur-none')
+    expect(scrim?.className).not.toMatch(/backdrop-blur-(?!none)/)
+  })
+})

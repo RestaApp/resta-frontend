@@ -111,7 +111,9 @@ const DrawerOverlay = memo(({ className, onClick }: OverlayProps) => (
     transition={{ duration: 0.18 }}
     // Без backdrop-blur: размытие всего экрана под шторкой во время spring-анимации —
     // главная причина рывков на первом открытии (iOS WebView). Scrim только затемняет.
-    className={cn('fixed inset-0 backdrop-blur-none', OVERLAY_SCRIM_CLASS, className)}
+    // `backdrop-blur-none` стоит ПОСЛЕ OVERLAY_SCRIM_CLASS: при конфликте twMerge
+    // оставляет последний класс, и в обратном порядке размытие из константы побеждало.
+    className={cn('fixed inset-0', OVERLAY_SCRIM_CLASS, 'backdrop-blur-none', className)}
     onClick={onClick}
     aria-hidden="true"
   />
