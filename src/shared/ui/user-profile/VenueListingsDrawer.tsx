@@ -35,10 +35,13 @@ export const VenueListingsDrawer = memo(function VenueListingsDrawer({
   const { t } = useTranslation()
   const [selectedVacancyId, setSelectedVacancyId] = useState<number | null>(null)
 
-  const { data, isLoading, isError } = useGetVacanciesQuery(
-    { user_id: userId, per_page: 100 },
-    { skip: !open }
-  )
+  // `currentData`: при смене заведения `data` ещё держит список прошлого.
+  const {
+    currentData: data,
+    isFetching,
+    isError,
+  } = useGetVacanciesQuery({ user_id: userId, per_page: 100 }, { skip: !open })
+  const isLoading = isFetching && !data
 
   const cards = useMemo(() => {
     return normalizeVacanciesResponse(data)

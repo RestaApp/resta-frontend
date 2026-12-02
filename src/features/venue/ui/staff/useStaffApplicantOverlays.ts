@@ -110,12 +110,11 @@ export const useStaffApplicantOverlays = ({
 
   const isShiftDetailOpen = openShiftId != null
 
-  const { data: detailVacancy, isLoading: isShiftDetailLoading } = useGetShiftByIdQuery(
-    String(openShiftId),
-    {
-      skip: !isShiftDetailOpen,
-    }
-  )
+  // `currentData`: при открытии другой смены `data` ещё держит прошлую.
+  const { currentData: detailVacancy, isFetching } = useGetShiftByIdQuery(String(openShiftId), {
+    skip: !isShiftDetailOpen,
+  })
+  const isShiftDetailLoading = isFetching && !detailVacancy
 
   const mappedShift = useMemo(() => {
     if (!detailVacancy) return null

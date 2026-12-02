@@ -63,7 +63,8 @@ const ReviewRow = memo(function ReviewRow({ review }: { review: ReviewItem }) {
  * непустые отзывы. При пустом списке ничего не рендерим.
  */
 export const ProfileReviewsList = memo(function ProfileReviewsList({ userId }: { userId: number }) {
-  const { data } = useGetReviewsQuery({ reviewed_id: userId })
+  // `currentData`: при смене пользователя `data` ещё держит отзывы прошлого.
+  const { currentData: data } = useGetReviewsQuery({ reviewed_id: userId })
 
   const reviews = useMemo(() => {
     const items = data?.data ?? []

@@ -4,7 +4,7 @@ import { ProfileReviewsList } from './ProfileReviewsList'
 
 vi.mock('@/services/api/reviewsApi', () => ({
   useGetReviewsQuery: () => ({
-    data: {
+    currentData: {
       data: [
         { id: 1, rating: 5, comment: 'Good', reviewer: { name: 'Alice', photo_url: '/alice.jpg' } },
         {

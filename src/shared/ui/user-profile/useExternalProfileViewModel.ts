@@ -44,13 +44,16 @@ export const useExternalProfileViewModel = ({
 
   const effectiveSkip = skip || userId == null || userId === 0
 
+  // `currentData`, а не `data`: `data` при смене `userId` продолжает отдавать
+  // прошлого пользователя, пока грузится новый, — шторка показывала чужой профиль.
   const {
-    data: userResponse,
-    isLoading,
+    currentData: userResponse,
+    isFetching,
     isError,
   } = useGetUserQuery(userId ?? 0, {
     skip: effectiveSkip,
   })
+  const isLoading = isFetching && !userResponse
 
   const userProfile = userResponse?.data
   const hasContactDetails = Boolean(

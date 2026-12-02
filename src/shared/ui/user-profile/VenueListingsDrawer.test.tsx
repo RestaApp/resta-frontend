@@ -36,7 +36,7 @@ vi.mock('@/components/ui/shift-card/ShiftCard', () => ({
 }))
 
 vi.mock('@/services/api/shiftsApi', () => ({
-  useGetVacanciesQuery: () => ({ data: {}, isLoading: false, isError: false }),
+  useGetVacanciesQuery: () => ({ currentData: {}, isFetching: false, isError: false }),
 }))
 
 vi.mock('@/shared/shifts/normalizeShiftsResponse', () => ({
