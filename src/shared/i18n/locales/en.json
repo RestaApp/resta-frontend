@@ -798,6 +798,7 @@
     "venueInfoDescription": "Fill in your venue details",
     "venueTypeLabel": "Venue type",
     "supplierInfoTitle": "Supplier info",
+    "employeeInfoTitle": "Employee info",
     "supplierTypeLabel": "Supplier types",
     "continuePosition": "Find vacancies and shifts",
     "continueAsRole": "Continue as {{role}}",

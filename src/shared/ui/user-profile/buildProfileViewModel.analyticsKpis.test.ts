@@ -20,6 +20,7 @@ const baseParams = {
   userName: 'Иван',
   roleLabel: 'Сотрудник',
   completeness: null,
+  isOwnProfile: true,
   completedShifts: 0,
   myShiftsCount: 0,
   getSpecializationLabel: (v: string) => v,

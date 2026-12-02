@@ -8,6 +8,7 @@ import { getProfileCompleteness } from '@/shared/utils/profileCompleteness'
 import { formatProfileDisplayName } from '@/shared/utils/userDisplayName'
 import { getSupplierCategory, getSupplierProfile } from '@/shared/utils/supplierProfile'
 import { buildProfileViewModel, type ProfileViewModel } from './buildProfileViewModel'
+import { getProfileInfoTitle } from './profileViewModelSections'
 import type { ApiRole } from '@/shared/types/roles.types'
 import { useAppSelector } from '@/store/hooks'
 import { selectSelectedRole } from '@/store/slices/userSlice'
@@ -107,6 +108,7 @@ export const useExternalProfileViewModel = ({
       userName,
       roleLabel: heroRoleOrPositionLabel,
       completeness: profileCompleteness,
+      isOwnProfile: false,
       completedShifts: 0,
       myShiftsCount: 0,
       getSpecializationLabel,
@@ -129,12 +131,7 @@ export const useExternalProfileViewModel = ({
     userProfile,
   ])
 
-  const drawerTitle =
-    apiRole === 'restaurant'
-      ? t('roles.venueInfoTitle')
-      : apiRole === 'supplier'
-        ? t('roles.supplierInfoTitle')
-        : t('profile.personalInfo')
+  const drawerTitle = getProfileInfoTitle(t, apiRole, false)
 
   return {
     profileViewModel,

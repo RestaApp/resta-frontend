@@ -806,6 +806,7 @@
     "venueInfoDescription": "Заполните данные о вашем заведении",
     "venueTypeLabel": "Тип заведения",
     "supplierInfoTitle": "Информация о поставщике",
+    "employeeInfoTitle": "Информация о сотруднике",
     "supplierTypeLabel": "Типы поставщика",
     "continuePosition": "Найти вакансии и смены",
     "continueAsRole": "Продолжить как {{role}}",

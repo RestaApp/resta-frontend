@@ -131,6 +131,7 @@ export const useProfileViewModelData = () => {
       userName,
       roleLabel,
       completeness: profileCompleteness,
+      isOwnProfile: true,
       completedShifts: employeeStats.completedShifts,
       myShiftsCount: myShifts.length,
       profileViewsThisMonth: myAnalyticsData?.data.profile_views_this_month ?? null,

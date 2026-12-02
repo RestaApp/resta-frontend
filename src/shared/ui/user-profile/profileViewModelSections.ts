@@ -27,10 +27,19 @@ const toTagItems = (values: string[], getLabel: (value: string) => string): Prof
   return values.map(value => ({ id: value, label: getLabel(value) }))
 }
 
-const getInfoTitle = (t: TFunction, apiRole: ApiRole | null) => {
+/**
+ * Заголовок сведений профиля: и шторки чужого профиля, и раздела внутри.
+ * Сотрудник о себе видит «Личная информация»: «Информация о сотруднике» про
+ * самого себя звучало бы в третьем лице.
+ */
+export const getProfileInfoTitle = (
+  t: TFunction,
+  apiRole: ApiRole | null,
+  isOwnProfile: boolean
+) => {
   if (apiRole === 'restaurant') return t('roles.venueInfoTitle')
   if (apiRole === 'supplier') return t('roles.supplierInfoTitle')
-  return t('profile.personalInfo')
+  return isOwnProfile ? t('profile.personalInfo') : t('roles.employeeInfoTitle')
 }
 
 export const buildTagSections = ({
@@ -170,10 +179,11 @@ export const buildInfoSections = ({
   t,
   apiRole,
   userProfile,
+  isOwnProfile,
   getRestaurantFormatLabel,
 }: Pick<
   BuildProfileViewModelParams,
-  't' | 'apiRole' | 'userProfile' | 'getRestaurantFormatLabel'
+  't' | 'apiRole' | 'userProfile' | 'isOwnProfile' | 'getRestaurantFormatLabel'
 >): ProfileInfoSection[] => {
   const rows: ProfileInfoRow[] = []
   const isBusinessRole = apiRole === 'restaurant' || apiRole === 'supplier'
@@ -301,5 +311,7 @@ export const buildInfoSections = ({
     href: userProfile.phone ? `tel:${toE164(userProfile.phone)}` : undefined,
   })
 
-  return rows.length > 0 ? [{ id: 'main', title: getInfoTitle(t, apiRole), rows }] : []
+  return rows.length > 0
+    ? [{ id: 'main', title: getProfileInfoTitle(t, apiRole, isOwnProfile), rows }]
+    : []
 }

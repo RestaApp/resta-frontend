@@ -95,6 +95,8 @@ export interface BuildProfileViewModelParams extends ProfileStats, ProfileLabelH
   userName: string
   roleLabel: string
   completeness: ProfileCompleteness | null
+  /** Профиль смотрит его владелец: о себе пишем «Личная информация», а не в третьем лице. */
+  isOwnProfile: boolean
   /** Скрыть KPI и блок отзывов (например, поставщик смотрит карточку ресторана). */
   hideMetrics?: boolean
   /** GET /analytics/my — только для своего профиля; на чужих не передаётся. */
