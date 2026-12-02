@@ -29,17 +29,18 @@ const toTagItems = (values: string[], getLabel: (value: string) => string): Prof
 
 /**
  * Заголовок сведений профиля: и шторки чужого профиля, и раздела внутри.
- * Сотрудник о себе видит «Личная информация»: «Информация о сотруднике» про
- * самого себя звучало бы в третьем лице.
+ * О себе — всегда «Личная информация»: «Информация о поставщике» про самого
+ * себя звучало бы в третьем лице. Чужой профиль назван по роли.
  */
 export const getProfileInfoTitle = (
   t: TFunction,
   apiRole: ApiRole | null,
   isOwnProfile: boolean
 ) => {
+  if (isOwnProfile) return t('profile.personalInfo')
   if (apiRole === 'restaurant') return t('roles.venueInfoTitle')
   if (apiRole === 'supplier') return t('roles.supplierInfoTitle')
-  return isOwnProfile ? t('profile.personalInfo') : t('roles.employeeInfoTitle')
+  return t('roles.employeeInfoTitle')
 }
 
 export const buildTagSections = ({

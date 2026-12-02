@@ -5,13 +5,16 @@ import { getProfileInfoTitle } from './profileViewModelSections'
 const t = ((key: string) => key) as unknown as TFunction
 
 describe('getProfileInfoTitle', () => {
-  it('сотрудник о себе видит «Личная информация», о другом — «Информация о сотруднике»', () => {
-    expect(getProfileInfoTitle(t, 'employee', true)).toBe('profile.personalInfo')
-    expect(getProfileInfoTitle(t, 'employee', false)).toBe('roles.employeeInfoTitle')
-  })
+  it.each(['employee', 'supplier', 'restaurant'] as const)(
+    'свой профиль (%s) — «Личная информация»',
+    role => {
+      expect(getProfileInfoTitle(t, role, true)).toBe('profile.personalInfo')
+    }
+  )
 
-  it.each([true, false])('заведение и поставщик названы одинаково (свой профиль: %s)', isOwn => {
-    expect(getProfileInfoTitle(t, 'restaurant', isOwn)).toBe('roles.venueInfoTitle')
-    expect(getProfileInfoTitle(t, 'supplier', isOwn)).toBe('roles.supplierInfoTitle')
+  it('чужой профиль назван по роли', () => {
+    expect(getProfileInfoTitle(t, 'employee', false)).toBe('roles.employeeInfoTitle')
+    expect(getProfileInfoTitle(t, 'supplier', false)).toBe('roles.supplierInfoTitle')
+    expect(getProfileInfoTitle(t, 'restaurant', false)).toBe('roles.venueInfoTitle')
   })
 })
