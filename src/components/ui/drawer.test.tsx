@@ -33,3 +33,24 @@ describe('Drawer — закрытие', () => {
     })
   })
 })
+
+describe('Drawer — слой на время движения', () => {
+  it('панель промотируется, пока выезжает, и отпускает слой в покое', async () => {
+    render(renderDrawer({ open: true }))
+    const panel = screen.getByRole('dialog')
+
+    expect(panel.style.willChange).toBe('transform')
+
+    await waitFor(() => expect(panel.style.willChange).toBe(''), { timeout: 3000 })
+  })
+
+  it('снова промотируется, когда шторка закрывается', async () => {
+    const { rerender } = render(renderDrawer({ open: true }))
+    const panel = screen.getByRole('dialog')
+    await waitFor(() => expect(panel.style.willChange).toBe(''), { timeout: 3000 })
+
+    rerender(renderDrawer({ open: false }))
+
+    expect(panel.style.willChange).toBe('transform')
+  })
+})

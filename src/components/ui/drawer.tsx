@@ -1,5 +1,21 @@
-import { memo, useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef } from 'react'
-import { animate, motion, AnimatePresence, useMotionValue, useReducedMotion } from 'motion/react'
+import {
+  memo,
+  useCallback,
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react'
+import {
+  animate,
+  motion,
+  AnimatePresence,
+  useIsPresent,
+  useMotionValue,
+  useReducedMotion,
+} from 'motion/react'
 import { createPortal } from 'react-dom'
 import { X } from 'lucide-react'
 import { BottomActionBar } from '@/components/ui/bottom-action-bar'
@@ -146,6 +162,9 @@ const DrawerContent = memo(function DrawerContent({
   // Сдвиг панели вниз под пальцем — жест закрытия.
   const y = useMotionValue(0)
   const draggingRef = useRef(false)
+  // Панель стоит на месте: выезд закончен, её не тянут и она не закрывается.
+  const [isAtRest, setIsAtRest] = useState(false)
+  const isPresent = useIsPresent()
   const dragStartYRef = useRef(0)
   const velocityRef = useRef({ clientY: 0, t: 0, v: 0 })
 
@@ -184,6 +203,7 @@ const DrawerContent = memo(function DrawerContent({
   const handlePointerDown = useCallback((e: React.PointerEvent<HTMLDivElement>) => {
     if (isClosingBySwipeRef.current) return
     draggingRef.current = true
+    setIsAtRest(false)
     e.currentTarget.setPointerCapture?.(e.pointerId)
     dragStartYRef.current = e.clientY
     velocityRef.current = { clientY: e.clientY, t: performance.now(), v: 0 }
@@ -219,7 +239,7 @@ const DrawerContent = memo(function DrawerContent({
         finishClose()
         return
       }
-      animate(y, 0, snapAnim)
+      animate(y, 0, { ...snapAnim, onComplete: () => setIsAtRest(true) })
     },
     [finishClose, preventClose, snapAnim, y]
   )
@@ -240,6 +260,9 @@ const DrawerContent = memo(function DrawerContent({
         initial="hidden"
         animate="visible"
         exit="exit"
+        onAnimationComplete={definition => {
+          if (definition === 'visible') setIsAtRest(true)
+        }}
         transition={
           reduceVisualEffects
             ? { duration: reduceMotion ? 0 : 0.22, ease: 'easeOut' }
@@ -253,6 +276,11 @@ const DrawerContent = memo(function DrawerContent({
         )}
         style={{
           y,
+          // Отдельный слой на время движения: motion двигает панель из JS обычным
+          // 2D-transform, и без него WebView перерисовывает её целиком (на весь
+          // экран, вместе с тенью) каждый кадр. В покое слой снимаем: он держал бы
+          // в памяти текстуру размером с экран.
+          willChange: isAtRest && isPresent ? undefined : 'transform',
           bottom: bottomOffsetPx,
           height: `calc(100% - ${reservedPx}px)`,
         }}
