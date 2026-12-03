@@ -18,6 +18,8 @@ type UseAddShiftDrawerControllerParams = {
   onOpenChange: (open: boolean) => void
   /** Режим редактирования существующей смены — гард несохранённых данных применяем только при создании. */
   isEditing?: boolean
+  /** Новая публикация спишет месячный лимит (см. `useAddShiftDrawerSubmit`). */
+  spendsLimit: boolean
   t: (key: string, options?: Record<string, unknown>) => string
   form: {
     title: string
@@ -74,6 +76,7 @@ type UseAddShiftDrawerControllerParams = {
 export const useAddShiftDrawerController = ({
   onOpenChange,
   isEditing = false,
+  spendsLimit,
   t,
   form,
 }: UseAddShiftDrawerControllerParams) => {
@@ -188,8 +191,16 @@ export const useAddShiftDrawerController = ({
 
   const close = useCallback(() => handleDrawerOpenChange(false), [handleDrawerOpenChange])
 
-  const { isSuccessOpen, setIsSuccessOpen, handleSubmit } = useAddShiftDrawerSubmit({
+  const {
+    isSuccessOpen,
+    setIsSuccessOpen,
+    requestSubmit,
+    publishConfirmOpen,
+    setPublishConfirmOpen,
+    confirmPublish,
+  } = useAddShiftDrawerSubmit({
     drawerFormState,
+    spendsLimit,
     onSave: form.handleSave,
     setStep,
     setAttemptedSteps,
@@ -264,6 +275,7 @@ export const useAddShiftDrawerController = ({
       attemptedSteps,
       didAttemptSubmit,
       confirmDiscardOpen,
+      publishConfirmOpen,
     },
     derived: {
       showErrors: derivedState.showErrors,
@@ -286,7 +298,9 @@ export const useAddShiftDrawerController = ({
       close,
       handleContinue,
       handleBackOrCancel,
-      handleSubmit,
+      requestSubmit,
+      confirmPublish,
+      setPublishConfirmOpen,
       handleCreateAnother,
       scrollToFirstInvalidInStep,
       findFirstInvalidStep: findInvalidStep,

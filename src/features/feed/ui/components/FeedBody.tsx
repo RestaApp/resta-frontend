@@ -4,7 +4,6 @@ import { AdvancedFilters } from '@/features/feed/ui/components/AdvancedFilters'
 import { FeedList } from '@/features/feed/ui/components/FeedList'
 import { FeedListArea } from '@/features/feed/ui/components/FeedEmpty'
 import { ConfirmDialog } from '@/components/ui/confirm-dialog'
-import { ApplyCoverLetterModal } from '@/features/feed/ui/components/ApplyCoverLetterModal'
 import { ApplicationSuccessOverlay } from '@/features/feed/ui/components/ApplicationSuccessOverlay'
 import { SuccessOverlay } from '@/components/ui/success-overlay'
 import { PullToRefresh } from '@/components/ui/PullToRefresh'
@@ -74,7 +73,7 @@ export function FeedBody({ vm, header }: FeedBodyProps) {
             isApplied={vm.isApplied(detailsShiftId)}
             isLoading={vm.isShiftLoading(detailsShiftId)}
             onClose={vm.closeShiftDetails}
-            onApply={vm.handleApplyWithModal}
+            onApply={vm.applyFromDetails}
             onCancel={vm.handleCancel}
             ownerActions={{
               onEdit: vm.handleEdit,
@@ -84,15 +83,6 @@ export function FeedBody({ vm, header }: FeedBodyProps) {
           />
         </Suspense>
       ) : null}
-
-      <ApplyCoverLetterModal
-        key={vm.applyCoverShift?.id ?? 'closed'}
-        open={vm.isApplyCoverModalOpen}
-        isSubmitting={vm.isApplyCoverModalSubmitting}
-        shift={vm.applyCoverShift}
-        onClose={vm.closeApplyCoverModal}
-        onSubmit={vm.submitApplyCoverModal}
-      />
 
       <ConfirmDialog
         open={vm.profileAlert.open}

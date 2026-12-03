@@ -117,6 +117,9 @@
     },
     "contactReveal": {
       "title": "Reveal contacts",
+      "confirmTitle": "Reveal the contact?",
+      "confirmDesc": "1 of your {{count}} reveals will be used. This cannot be undone.",
+      "confirmAction": "Reveal",
       "action": "Show contact · {{count}} left",
       "success": "Contact revealed",
       "error": "Could not reveal contact",
@@ -124,6 +127,11 @@
       "package": "{{count}} reveals",
       "invoicePriceHint": "The current price will be shown in the Telegram invoice",
       "proAction": "Unlock contacts with PRO"
+    },
+    "publishConfirm": {
+      "title": "Publish?",
+      "desc": "1 of your {{remaining}} remaining monthly listings will be used.",
+      "action": "Publish"
     },
     "usage": {
       "vacancies": "Vacancies: {{remaining}} of {{limit}}",
@@ -134,6 +142,9 @@
     },
     "boost": {
       "action": "Mark as urgent",
+      "confirmTitle": "Mark as urgent?",
+      "confirmDesc": "The listing will be marked as urgent. This cannot be undone.",
+      "confirmDescFree": "1 of your {{remaining}} free boosts will be used. This cannot be undone.",
       "success": "Shift marked as urgent"
     }
   },
@@ -328,7 +339,6 @@
       "successTitle": "Ticket created",
       "successDescription": "Your request has been sent to Resta support."
     },
-    "logout": "Log out",
     "editProfileDescription": "Fields marked with (*) are required to apply for vacancies and shifts.",
     "editProfileDescriptionRestaurant": "Fields marked with (*) are required to publish vacancies and shifts.",
     "editProfileDescriptionSupplier": "Fields marked with (*) are required to complete a supplier profile.",
@@ -462,9 +472,6 @@
     },
     "venue": {
       "hiringOpen": "Hiring open",
-      "createVacancy": "Create vacancy",
-      "urgentReplacement": "Urgent shift",
-      "viewApplications": "View applications",
       "aboutUs": "About us",
       "readMore": "Read more",
       "kpi": {
@@ -618,6 +625,8 @@
     "applicationRejected": "Application rejected",
     "acceptApplicationError": "Failed to accept application",
     "rejectApplicationError": "Failed to reject application",
+    "acceptApplicationConfirmTitle": "Accept this candidate?",
+    "acceptApplicationConfirmDescription": "The listing will close; other applications stay as backups.",
     "rejectApplicationConfirmTitle": "Reject this application?",
     "rejectApplicationConfirmDescription": "The candidate's application will be declined. Continue?",
     "applyNow": "Apply",
@@ -718,6 +727,8 @@
     "payMonthPlaceholder": "How much per month?",
     "addShiftAria": "Add shift",
     "withdrawAcceptedApplication": "Withdraw from shift",
+    "cancelConfirmTitle": "Cancel the application?",
+    "cancelConfirmDesc": "Your application will be withdrawn.",
     "withdrawConfirmTitle": "Withdraw from this shift?",
     "withdrawConfirmDesc": "The venue will be notified and the shift will reopen. You can withdraw no later than 8 hours before it starts.",
     "cancelTooLateAccepted": "The shift starts in less than 8 hours — withdrawing is no longer possible. Please contact the venue directly."
@@ -1023,9 +1034,6 @@
     "invalidFormat": "Invalid phone format",
     "alreadyTaken": "This phone number is already in use"
   },
-  "auth": {
-    "loggedOut": "You have logged out"
-  },
   "loadingPage": {
     "subtitle": "Connecting to Telegram...",
     "country": "BELARUS"
@@ -1323,22 +1331,6 @@
       "lawTitle": "10. Governing law",
       "lawText": "This Agreement is governed by the law determined under mandatory applicable rules and the operator's business setup. Disputes should, where possible, be resolved through negotiations; if no agreement is reached, they will be handled in the manner provided by applicable law.",
       "lastUpdated": "Last updated: May 30, 2026"
-    },
-    "deleteAccount": {
-      "title": "Delete account",
-      "description": "Account deletion is available by request through Resta support. After the request is confirmed, data will be deleted in accordance with the Privacy Policy.",
-      "consequencesList": [
-        "The request will be delivered to Resta support",
-        "Data deletion is performed after the request is reviewed and confirmed",
-        "Effects on subscriptions and usage history depend on the actual account state"
-      ],
-      "deleteButton": "Request account deletion",
-      "confirmTitle": "Send request?",
-      "confirmDescription": "The account deletion request will be sent to Resta support.",
-      "confirmDelete": "Send request",
-      "deleting": "Sending...",
-      "error": "Failed to send the request. Please try again later.",
-      "success": "Request sent"
     }
   }
 }

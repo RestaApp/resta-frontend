@@ -56,7 +56,6 @@ const renderController = (
     useFeedSelectionController({
       activeList: makeActiveList(shift, vacancy),
       selectedShiftId: 42,
-      applyCoverTargetShiftId: null,
       applicationSuccessShiftId: null,
       appliedShiftsSet: new Set([42]),
       appliedApplicationsMap: { 42: 7 },

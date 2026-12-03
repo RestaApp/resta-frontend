@@ -36,8 +36,13 @@ export const useContactAccessController = ({
     }
   }
 
+  // Сколько открытий осталось. При нуле открытие ничего не спишет: бэкенд
+  // ответит «нужна оплата», и откроется покупка пакета.
+  const revealsRemaining = contactAccess?.reveals_remaining ?? 0
+
   return {
     contactAccess,
+    revealsRemaining,
     isRevealing,
     packagesOpen,
     setPackagesOpen,

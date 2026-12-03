@@ -38,9 +38,9 @@ export function VenueAddShiftListener() {
   )
 
   useEffect(() => {
-    const offOpenAdd = onAppEvent(APP_EVENTS.OPEN_ACTIVITY_ADD_SHIFT, detail => {
-      // Тип из события (явный выбор) приоритетнее ambient-типа вкладки.
-      handleCreateIntent(detail?.type ?? currentCreateTypeRef.current)
+    // Тип новой публикации задаёт открытая вкладка «Активности».
+    const offOpenAdd = onAppEvent(APP_EVENTS.OPEN_ACTIVITY_ADD_SHIFT, () => {
+      handleCreateIntent(currentCreateTypeRef.current)
     })
 
     const offOpenEdit = onAppEvent(APP_EVENTS.OPEN_ACTIVITY_EDIT_SHIFT, detail => {

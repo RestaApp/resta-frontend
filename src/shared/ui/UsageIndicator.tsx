@@ -1,7 +1,7 @@
 import { memo } from 'react'
 import { useTranslation } from 'react-i18next'
 import { AlertTriangle } from 'lucide-react'
-import { useMonetization } from '@/shared/lib/monetization/useMonetization'
+import { usePublicationUsage } from '@/shared/lib/monetization/usePublicationUsage'
 import { HelpHint } from '@/components/ui/help-hint'
 import { cn } from '@/shared/utils/cn'
 import type { ShiftType } from '@/shared/shifts/types'
@@ -20,11 +20,7 @@ export const UsageIndicator = memo(function UsageIndicator({
 }) {
   const { t } = useTranslation()
   const selectedRole = useAppSelector(selectSelectedRole)
-  const { usage } = useMonetization()
-
-  if (!usage) return null
-
-  const entry = shiftType === 'vacancy' ? usage.monthly_vacancies : usage.monthly_replacements
+  const entry = usePublicationUsage(shiftType)
   if (!entry) return null
 
   const exhausted = entry.remaining <= 0

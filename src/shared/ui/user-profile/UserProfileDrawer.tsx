@@ -7,7 +7,7 @@ import { ProfileOverview, type ProfileContactType } from './components/ProfileOv
 import { useTrackEventMutation } from '@/services/api/analyticsApi'
 import { ProfileSkeleton } from '@/components/ui/profile-skeleton'
 import { ErrorState } from '@/components/ui/states'
-import { ConfirmDialog } from '@/components/ui/confirm-dialog'
+import { ActionConfirmDialog, type ActionConfirmation } from '@/components/ui/action-confirm-dialog'
 import { Briefcase, ContactRound, LockKeyhole } from 'lucide-react'
 import { HelpHint } from '@/components/ui/help-hint'
 import { useExternalProfileViewModel } from './useExternalProfileViewModel'
@@ -16,6 +16,8 @@ import { useContactAccessController } from './useContactAccessController'
 import { useAppSelector } from '@/store/hooks'
 import { selectSelectedRole } from '@/store/slices/userSlice'
 import { ContactRevealPackagesDrawer, UpgradeProDrawer } from '@/features/monetization'
+
+type ConfirmedAction = 'accept' | 'reject' | 'reveal'
 
 interface UserProfileDrawerProps {
   userId: number | null
@@ -48,7 +50,7 @@ export const UserProfileDrawer = memo(
     const viewerRole = useAppSelector(selectSelectedRole)
     const contactController = useContactAccessController({ userId, contactAccess })
 
-    const [rejectConfirmOpen, setRejectConfirmOpen] = useState(false)
+    const [pendingAction, setPendingAction] = useState<ConfirmedAction | null>(null)
     const [listingsOpen, setListingsOpen] = useState(false)
     const [upgradeOpen, setUpgradeOpen] = useState(false)
     const [trackEvent] = useTrackEventMutation()
@@ -65,7 +67,7 @@ export const UserProfileDrawer = memo(
       isVenueProfile && viewerRole !== 'supplier' && typeof userId === 'number' ? userId : null
 
     const handleClose = () => {
-      setRejectConfirmOpen(false)
+      setPendingAction(null)
       onClose()
     }
 
@@ -95,6 +97,38 @@ export const UserProfileDrawer = memo(
       Boolean(onAccept) &&
       applicationStatus === 'pending'
     const showModerationActions = canReject || canAccept
+
+    const { revealsRemaining } = contactController
+
+    // Подтверждаем только открытие, которое спишет остаток; без остатка сразу
+    // идём в покупку пакета — там своё подтверждение.
+    const handleRevealRequest = () => {
+      if (revealsRemaining > 0) setPendingAction('reveal')
+      else void contactController.reveal()
+    }
+
+    // Необратимые действия уходят только после подтверждения.
+    const confirmations: Record<ConfirmedAction, ActionConfirmation> = {
+      accept: {
+        title: t('shift.acceptApplicationConfirmTitle'),
+        description: t('shift.acceptApplicationConfirmDescription'),
+        confirmLabel: t('shift.acceptApplication'),
+        run: () => void onAccept?.(),
+      },
+      reject: {
+        title: t('shift.rejectApplicationConfirmTitle'),
+        description: t('shift.rejectApplicationConfirmDescription'),
+        confirmLabel: t('shift.rejectApplication'),
+        destructive: true,
+        run: () => void onReject?.(),
+      },
+      reveal: {
+        title: t('monetization.contactReveal.confirmTitle'),
+        description: t('monetization.contactReveal.confirmDesc', { count: revealsRemaining }),
+        confirmLabel: t('monetization.contactReveal.confirmAction'),
+        run: () => void contactController.reveal(),
+      },
+    }
 
     return (
       <>
@@ -126,7 +160,7 @@ export const UserProfileDrawer = memo(
                     className="w-full"
                     loading={contactController.isRevealing}
                     disabled={contactController.isRevealing}
-                    onClick={() => void contactController.reveal()}
+                    onClick={handleRevealRequest}
                   >
                     <ContactRound className="h-4 w-4" aria-hidden="true" />
                     {t('monetization.contactReveal.action', {
@@ -170,7 +204,7 @@ export const UserProfileDrawer = memo(
                     className="w-full"
                     loading={moderatingAction === 'reject'}
                     disabled={moderatingAction != null}
-                    onClick={() => setRejectConfirmOpen(true)}
+                    onClick={() => setPendingAction('reject')}
                   >
                     {moderatingAction === 'reject'
                       ? t('shift.rejectingApplication')
@@ -185,7 +219,7 @@ export const UserProfileDrawer = memo(
                       className="flex-1"
                       loading={moderatingAction === 'accept'}
                       disabled={moderatingAction != null}
-                      onClick={onAccept}
+                      onClick={() => setPendingAction('accept')}
                     >
                       {moderatingAction === 'accept'
                         ? t('shift.acceptingApplication')
@@ -218,23 +252,11 @@ export const UserProfileDrawer = memo(
 
         <UpgradeProDrawer open={upgradeOpen} onOpenChange={setUpgradeOpen} />
 
-        {canReject && onReject ? (
-          <ConfirmDialog
-            open={rejectConfirmOpen}
-            onOpenChange={setRejectConfirmOpen}
-            title={t('shift.rejectApplicationConfirmTitle')}
-            description={t('shift.rejectApplicationConfirmDescription')}
-            cancelLabel={t('common.cancel')}
-            confirmLabel={t('shift.rejectApplication')}
-            confirmVariant="destructive"
-            onConfirm={() => {
-              void (async () => {
-                setRejectConfirmOpen(false)
-                await onReject()
-              })()
-            }}
-          />
-        ) : null}
+        <ActionConfirmDialog
+          pending={pendingAction}
+          confirmations={confirmations}
+          onClose={() => setPendingAction(null)}
+        />
       </>
     )
   }

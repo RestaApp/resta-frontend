@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest'
 import {
   hasLocation,
   isStepValid,
+  isFormValid,
   findFirstInvalidStep,
   buildDrawerErrorState,
   nextStep,
@@ -82,6 +83,18 @@ describe('isStepValid', () => {
     expect(isStepValid(validForm(), 2)).toBe(true)
     expect(isStepValid(validForm({ description: ' ' }), 2)).toBe(false)
     expect(isStepValid(validForm({ requirements: '' }), 2)).toBe(false)
+  })
+})
+
+describe('isFormValid', () => {
+  it('true, когда заполнены все шаги', () => {
+    expect(isFormValid(validForm())).toBe(true)
+  })
+
+  it('false, если не заполнен хотя бы один шаг', () => {
+    expect(isFormValid(validForm({ title: '' }))).toBe(false)
+    expect(isFormValid(validForm({ city: '' }))).toBe(false)
+    expect(isFormValid(validForm({ requirements: '' }))).toBe(false)
   })
 })
 

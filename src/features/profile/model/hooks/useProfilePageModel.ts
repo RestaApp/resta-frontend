@@ -35,7 +35,5 @@ export const useProfilePageModel = () => {
 
     isUpdatingUser: actions.isUpdatingUser,
     handleOpenToWorkToggle: actions.handleOpenToWorkToggle,
-    handleLogout: actions.handleLogout,
-    handleDeleteAccount: actions.handleDeleteAccount,
   } as const
 }

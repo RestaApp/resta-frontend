@@ -8,11 +8,9 @@ import {
   FileText,
   HelpCircle,
   Languages,
-  LogOut,
   Palette,
   Scale,
   Settings,
-  Trash2,
 } from 'lucide-react'
 import { Card } from '@/components/ui/card'
 import { ThemeToggle } from '@/components/ui/theme-toggle'
@@ -31,10 +29,8 @@ import { useCurrentUserId } from '@/shared/shifts/useCurrentUserId'
 import { APP_EVENTS, emitAppEvent } from '@/shared/utils/appEvents'
 import { SupportFormDrawer } from './SupportFormDrawer'
 import { LanguageToggle } from './LanguageToggle'
-import { DeleteAccountDrawer } from '@/shared/ui/legal/DeleteAccountDrawer'
 
 interface ProfileSettingsProps {
-  onLogout: () => void
   onNotificationSettingsClick?: () => void
   showNotificationSettings?: boolean
   /** ROLES_FRONTEND_SPEC §6: support_tickets недоступны для unverified */
@@ -42,24 +38,20 @@ interface ProfileSettingsProps {
   onPrivacyPress?: () => void
   onTermsPress?: () => void
   onFaqPress?: () => void
-  onDeleteAccount?: () => Promise<void>
 }
 
 export const ProfileSettings = memo(function ProfileSettings({
-  onLogout,
   onNotificationSettingsClick,
   showNotificationSettings = true,
   showSupport = true,
   onPrivacyPress,
   onTermsPress,
   onFaqPress,
-  onDeleteAccount,
 }: ProfileSettingsProps) {
   const { t, i18n } = useTranslation()
   const [isSupportDrawerOpen, setIsSupportDrawerOpen] = useState(false)
   const [isAppSettingsOpen, setIsAppSettingsOpen] = useState(false)
   const [isLegalOpen, setIsLegalOpen] = useState(false)
-  const [isDeleteDrawerOpen, setIsDeleteDrawerOpen] = useState(false)
 
   const currentUserId = useCurrentUserId()
   const [updateUser] = useUpdateUserMutation()
@@ -306,62 +298,10 @@ export const ProfileSettings = memo(function ProfileSettings({
                     <ChevronDown className="ml-auto h-4 w-4 -rotate-90 text-muted-foreground" />
                   </motion.button>
                 ) : null}
-                {onDeleteAccount ? (
-                  <motion.button
-                    type="button"
-                    whileTap={{ scale: 0.98 }}
-                    className="flex w-full items-center gap-2 py-3 text-left text-destructive transition-colors hover:bg-destructive/10"
-                    onClick={() => setIsDeleteDrawerOpen(true)}
-                    data-haptic="light"
-                  >
-                    <span
-                      className={cn(
-                        SHIFT_CARD_LOGO_CLASS,
-                        'h-8 w-8 border border-destructive/30 bg-destructive/10 text-destructive [&_svg]:text-destructive'
-                      )}
-                    >
-                      <Trash2 className="h-4 w-4" />
-                    </span>
-                    <span className={cn(SHIFT_CARD_TITLE_CLASS, 'truncate text-destructive')}>
-                      {t('legal.deleteAccount.title')}
-                    </span>
-                    <ChevronDown className="ml-auto h-4 w-4 -rotate-90 text-muted-foreground" />
-                  </motion.button>
-                ) : null}
               </div>
             </motion.div>
           ) : null}
         </Card>
-
-        <motion.button
-          whileTap={{ scale: 0.98 }}
-          onClick={onLogout}
-          className={cn(
-            SHIFT_CARD_CLASS,
-            SHIFT_CARD_INTERACTIVE_CLASS,
-            'flex w-full items-center gap-2 text-left text-destructive hover:bg-destructive/10'
-          )}
-        >
-          <span
-            className={cn(
-              SHIFT_CARD_LOGO_CLASS,
-              'border border-destructive/30 bg-destructive/10 text-destructive [&_svg]:text-destructive'
-            )}
-          >
-            <LogOut className="h-5 w-5" />
-          </span>
-          <span className={cn(SHIFT_CARD_TITLE_CLASS, 'text-destructive')}>
-            {t('profile.logout')}
-          </span>
-        </motion.button>
-
-        {onDeleteAccount ? (
-          <DeleteAccountDrawer
-            open={isDeleteDrawerOpen}
-            onOpenChange={setIsDeleteDrawerOpen}
-            onDeleteConfirmed={onDeleteAccount}
-          />
-        ) : null}
       </div>
     </div>
   )

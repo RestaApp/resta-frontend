@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { authService } from '@/services/auth'
-import { useAppDispatch, useAppSelector } from '@/store/hooks'
-import { clearUserData } from '@/store/slices/userSlice'
+import { useAppSelector } from '@/store/hooks'
 import { selectTelegramIsReady } from '@/store/slices/telegramSlice'
 import { AuthContext, type AuthContextValue } from './auth'
 import { APP_EVENTS, onAppEvent } from '@/shared/utils/appEvents'
@@ -11,7 +10,6 @@ interface AuthProviderProps {
 }
 
 export const AuthProvider = ({ children }: AuthProviderProps) => {
-  const dispatch = useAppDispatch()
   const telegramReady = useAppSelector(selectTelegramIsReady)
 
   const [isAuthenticated, setIsAuthenticated] = useState(() => authService.isAuthenticated())
@@ -36,27 +34,18 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
       setError(null)
     }
 
-    const onLogout = () => {
-      setIsAuthenticated(false)
-      setIsError(false)
-      setError(null)
-      dispatch(clearUserData())
-    }
-
     const onFocus = () => checkAuth()
 
     const offUnauthorized = onAppEvent(APP_EVENTS.AUTH_UNAUTHORIZED, () => onUnauthorized())
     const offAuthorized = onAppEvent(APP_EVENTS.AUTH_AUTHORIZED, () => onAuthorized())
-    const offLogout = onAppEvent(APP_EVENTS.AUTH_LOGOUT, () => onLogout())
     window.addEventListener('focus', onFocus)
 
     return () => {
       offUnauthorized()
       offAuthorized()
-      offLogout()
       window.removeEventListener('focus', onFocus)
     }
-  }, [dispatch])
+  }, [])
 
   const value = useMemo<AuthContextValue>(
     () => ({

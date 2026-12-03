@@ -22,13 +22,14 @@ import { usePurchaseFlow } from '@/shared/lib/monetization/purchaseFlowContext'
 import { parsePaymentRequired } from '@/shared/lib/monetization/paymentRequired'
 import { waitWithBackoff } from '@/shared/lib/monetization/waitWithBackoff'
 import { useMonetization } from '@/shared/lib/monetization/useMonetization'
-import { ConfirmDialog } from '@/components/ui/confirm-dialog'
+import { ActionConfirmDialog, type ActionConfirmation } from '@/components/ui/action-confirm-dialog'
 import { UserProfileDrawer } from '@/shared/ui/user-profile/UserProfileDrawer'
 import { ShiftReviewSection } from '@/features/reviews/ui/ShiftReviewSection'
 import { DetailsTab } from './DetailsTab'
 import { ShiftApplicantsSection } from './ShiftApplicantsSection'
 import { useShiftDetailsScreenController } from './useShiftDetailsScreenController'
 import { DetailsScreenFrame } from './DetailsScreenFrame'
+import { ApplyCoverLetterModal } from './ApplyCoverLetterModal'
 
 export interface ShiftDetailsOwnerActions {
   onEdit: (id: number) => void
@@ -95,6 +96,8 @@ export const ShiftDetailsScreen = memo((props: ShiftDetailsScreenProps) => {
 
 ShiftDetailsScreen.displayName = 'ShiftDetailsScreen'
 
+type ConfirmedAction = 'delete' | 'boost' | 'cancel' | 'withdraw'
+
 type ShiftDetailsContentProps = Omit<
   ShiftDetailsScreenProps,
   'shift' | 'isOpen' | 'placeholder'
@@ -116,8 +119,7 @@ function ShiftDetailsContent({
   allowOwnerProfileNavigation = true,
 }: ShiftDetailsContentProps) {
   const { t } = useTranslation()
-  const [confirmOpen, setConfirmOpen] = useState(false)
-  const [withdrawConfirmOpen, setWithdrawConfirmOpen] = useState(false)
+  const [pendingAction, setPendingAction] = useState<ConfirmedAction | null>(null)
   const [ownerProfileOpen, setOwnerProfileOpen] = useState(false)
   const { hourlyRate, vacancyTitle, positionLine, hasCustomTitle } = useShiftDetails(
     shift,
@@ -152,10 +154,6 @@ function ShiftDetailsContent({
     if (canEdit) ownerActions?.onEdit(shift.id)
   }, [canEdit, ownerActions, shift])
 
-  const handleDeleteRequest = useCallback(() => {
-    setConfirmOpen(true)
-  }, [])
-
   // Профиль владельца подгружаем заранее: иначе запрос стартует вместе с анимацией
   // шторки, и скелет сменяется контентом посреди движения — заметный рывок.
   const prefetchUser = usersApi.usePrefetch('getUser')
@@ -171,11 +169,6 @@ function ShiftDetailsContent({
   const handleCloseOwnerProfile = useCallback(() => {
     setOwnerProfileOpen(false)
   }, [])
-
-  const confirmDelete = useCallback(() => {
-    ownerActions?.onDelete(shift.id)
-    setConfirmOpen(false)
-  }, [ownerActions, shift])
 
   const { showToast } = useToast()
   const { requestPurchase } = usePurchaseFlow()
@@ -214,6 +207,41 @@ function ShiftDetailsContent({
     showToast(t('monetization.boost.success'), 'success')
   }, [shift, boostShift, requestPurchase, showToast, t])
 
+  // Необратимые действия уходят только после подтверждения: случайное нажатие
+  // не должно ни удалять публикацию, ни тратить буст, ни отзывать отклик.
+  const confirmations: Record<ConfirmedAction, ActionConfirmation> = {
+    delete: {
+      title: t('shift.deleteConfirmTitle'),
+      description: t('shift.deleteConfirmDesc'),
+      confirmLabel: t('common.delete'),
+      destructive: true,
+      run: () => ownerActions?.onDelete(shift.id),
+    },
+    boost: {
+      title: t('monetization.boost.confirmTitle'),
+      description:
+        freeBoosts && freeBoosts.remaining > 0
+          ? t('monetization.boost.confirmDescFree', { remaining: freeBoosts.remaining })
+          : t('monetization.boost.confirmDesc'),
+      confirmLabel: t('monetization.boost.action'),
+      run: () => void handleBoost(),
+    },
+    cancel: {
+      title: t('shift.cancelConfirmTitle'),
+      description: t('shift.cancelConfirmDesc'),
+      confirmLabel: t('shift.cancelApplication'),
+      destructive: true,
+      run: () => void controller.handleCancel(),
+    },
+    withdraw: {
+      title: t('shift.withdrawConfirmTitle'),
+      description: t('shift.withdrawConfirmDesc'),
+      confirmLabel: t('shift.withdrawAcceptedApplication'),
+      destructive: true,
+      run: () => void controller.handleCancel(),
+    },
+  }
+
   const canBoost =
     controller.isOwner &&
     shift.urgent !== true &&
@@ -238,7 +266,7 @@ function ShiftDetailsContent({
                 <Button
                   variant="outline"
                   size="md"
-                  onClick={handleBoost}
+                  onClick={() => setPendingAction('boost')}
                   loading={isBoosting}
                   disabled={isBoosting || ownerActions.isDeleting}
                   className="flex-1"
@@ -254,7 +282,7 @@ function ShiftDetailsContent({
             <Button
               variant="destructive"
               size="md"
-              onClick={handleDeleteRequest}
+              onClick={() => setPendingAction('delete')}
               disabled={ownerActions.isDeleting || isBoosting}
               className="flex-1"
             >
@@ -284,7 +312,7 @@ function ShiftDetailsContent({
         <div className="flex gap-4">
           {isApplied ? (
             <Button
-              onClick={controller.handleCancel}
+              onClick={() => setPendingAction('cancel')}
               disabled={isLoading}
               variant="outline"
               size="md"
@@ -296,7 +324,7 @@ function ShiftDetailsContent({
             <Button
               variant="gradient"
               size="md"
-              onClick={controller.handleApply}
+              onClick={controller.applyStep.open}
               disabled={isLoading}
               className="flex-1"
             >
@@ -329,7 +357,7 @@ function ShiftDetailsContent({
           />
           {controller.isAccepted ? (
             <Button
-              onClick={() => setWithdrawConfirmOpen(true)}
+              onClick={() => setPendingAction('withdraw')}
               disabled={isLoading}
               variant="outline"
               size="md"
@@ -394,29 +422,18 @@ function ShiftDetailsContent({
         onClose={handleCloseOwnerProfile}
       />
 
-      <ConfirmDialog
-        open={confirmOpen}
-        onOpenChange={setConfirmOpen}
-        title={t('shift.deleteConfirmTitle')}
-        description={t('shift.deleteConfirmDesc')}
-        cancelLabel={t('common.cancel')}
-        confirmLabel={t('common.delete')}
-        confirmVariant="destructive"
-        onConfirm={confirmDelete}
+      <ApplyCoverLetterModal
+        open={controller.applyStep.isOpen}
+        isSubmitting={controller.applyStep.isSubmitting}
+        shift={shift}
+        onClose={controller.applyStep.close}
+        onSubmit={controller.applyStep.submit}
       />
 
-      <ConfirmDialog
-        open={withdrawConfirmOpen}
-        onOpenChange={setWithdrawConfirmOpen}
-        title={t('shift.withdrawConfirmTitle')}
-        description={t('shift.withdrawConfirmDesc')}
-        cancelLabel={t('common.cancel')}
-        confirmLabel={t('shift.withdrawAcceptedApplication')}
-        confirmVariant="destructive"
-        onConfirm={() => {
-          setWithdrawConfirmOpen(false)
-          void controller.handleCancel()
-        }}
+      <ActionConfirmDialog
+        pending={pendingAction}
+        confirmations={confirmations}
+        onClose={() => setPendingAction(null)}
       />
     </>
   )

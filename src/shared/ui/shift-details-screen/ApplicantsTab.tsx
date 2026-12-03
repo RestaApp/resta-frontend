@@ -1,5 +1,6 @@
-import { memo } from 'react'
+import { memo, useState } from 'react'
 import type { TFunction } from 'i18next'
+import { ConfirmDialog } from '@/components/ui/confirm-dialog'
 import { EmptyState } from '@/components/ui/EmptyState'
 import type { ApplicationPreviewApiItem } from '@/services/api/shiftsApi'
 import { ApplicantPreviewCard } from './ApplicantPreviewCard'
@@ -32,6 +33,10 @@ export const ApplicantsTab = memo(
     isAccepting = false,
     acceptingApplicationId = null,
   }: ApplicantsTabProps) => {
+    // «Принять» стоит в строке списка рядом с «Профиль» — принятие закрывает
+    // объявление, поэтому уходит только после подтверждения.
+    const [acceptCandidateId, setAcceptCandidateId] = useState<number | null>(null)
+
     if (!applicationsPreview.length) {
       return (
         <EmptyState
@@ -59,7 +64,7 @@ export const ApplicantsTab = memo(
               onSelect={onSelectApplicant}
               t={t}
               variant={variant}
-              onAccept={onAcceptApplicant}
+              onAccept={onAcceptApplicant ? setAcceptCandidateId : undefined}
               isAccepting={isAccepting}
               acceptingApplicationId={acceptingApplicationId}
             />
@@ -74,6 +79,19 @@ export const ApplicantsTab = memo(
             })}
           </p>
         ) : null}
+
+        <ConfirmDialog
+          open={acceptCandidateId != null}
+          onOpenChange={open => !open && setAcceptCandidateId(null)}
+          title={t('shift.acceptApplicationConfirmTitle')}
+          description={t('shift.acceptApplicationConfirmDescription')}
+          cancelLabel={t('common.cancel')}
+          confirmLabel={t('shift.acceptApplication')}
+          onConfirm={() => {
+            if (acceptCandidateId != null) onAcceptApplicant?.(acceptCandidateId)
+            setAcceptCandidateId(null)
+          }}
+        />
       </div>
     )
   }

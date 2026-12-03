@@ -1,4 +1,4 @@
-import { useCallback } from 'react'
+import { useCallback, useState } from 'react'
 import type { TFunction } from 'i18next'
 import type { VacancyApiItem } from '@/services/api/shiftsApi'
 import type { Shift } from '@/shared/shifts/types'
@@ -48,14 +48,27 @@ export const useShiftDetailsScreenController = ({
     onClose()
   }, [onClose])
 
-  const handleApply = useCallback(async () => {
-    if (!shift) return
-    try {
-      await onApply(shift.id)
-    } catch {
-      // Ошибка уже обрабатывается выше по стеку.
-    }
-  }, [shift, onApply])
+  // Отклик уходит только со второго шага — сопроводительного сообщения.
+  const [isApplyStepOpen, setIsApplyStepOpen] = useState(false)
+  const [isApplying, setIsApplying] = useState(false)
+  const openApplyStep = useCallback(() => setIsApplyStepOpen(true), [])
+  const closeApplyStep = useCallback(() => setIsApplyStepOpen(false), [])
+
+  const submitApplication = useCallback(
+    async (message?: string) => {
+      if (!shift) return
+      setIsApplying(true)
+      try {
+        await onApply(shift.id, message)
+        setIsApplyStepOpen(false)
+      } catch {
+        // Ошибку показал экран, с которого открыли детали; шаг остаётся открытым.
+      } finally {
+        setIsApplying(false)
+      }
+    },
+    [shift, onApply]
+  )
 
   const handleCancel = useCallback(async () => {
     if (!shift || isRejected) return
@@ -76,7 +89,13 @@ export const useShiftDetailsScreenController = ({
     isAccepted,
     isRejected,
     handleClose,
-    handleApply,
+    applyStep: {
+      isOpen: isApplyStepOpen,
+      isSubmitting: isApplying,
+      open: openApplyStep,
+      close: closeApplyStep,
+      submit: submitApplication,
+    },
     handleCancel,
   }
 }

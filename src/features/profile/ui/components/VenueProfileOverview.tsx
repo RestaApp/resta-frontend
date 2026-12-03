@@ -1,9 +1,7 @@
-import { memo, useCallback, useMemo, useState } from 'react'
+import { memo, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { motion } from 'motion/react'
-import { ArrowRight, ChevronDown, Plus, UserRound } from 'lucide-react'
-import { useAppDispatch } from '@/store/hooks'
-import { navigateToTab, setStaffApplicationsOpen } from '@/store/slices/navigationSlice'
+import { ArrowRight, ChevronDown } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { KpiRow, type KpiItem } from '@/components/ui/kpi-row'
@@ -13,7 +11,6 @@ import {
   SHIFT_CARD_TITLE_CLASS,
 } from '@/components/ui/shift-card/shift-card-styles'
 import { cn } from '@/shared/utils/cn'
-import { APP_EVENTS, emitAppEvent } from '@/shared/utils/appEvents'
 import type {
   ProfileInfoRow,
   ProfileViewModel,
@@ -93,7 +90,6 @@ export const VenueProfileOverview = memo(function VenueProfileOverview({
   onFill,
 }: VenueProfileOverviewProps) {
   const { t } = useTranslation()
-  const dispatch = useAppDispatch()
   const [isInfoOpen, setIsInfoOpen] = useState(false)
 
   const showFillAction = !profile.isActionReady && Boolean(onFill)
@@ -122,60 +118,6 @@ export const VenueProfileOverview = memo(function VenueProfileOverview({
       },
     ],
     [hasRating, hiresCount, openShiftsCount, rating, t]
-  )
-
-  // Тип уходит одним событием вместе с открытием — без гонки set+open.
-  const handleCreateVacancy = useCallback(() => {
-    emitAppEvent(APP_EVENTS.OPEN_ACTIVITY_ADD_SHIFT, { type: 'vacancy' })
-  }, [])
-
-  const handleCreateReplacement = useCallback(() => {
-    emitAppEvent(APP_EVENTS.OPEN_ACTIVITY_ADD_SHIFT, { type: 'replacement' })
-  }, [])
-
-  const handleViewApplications = useCallback(() => {
-    dispatch(setStaffApplicationsOpen(true))
-    dispatch(navigateToTab('staff'))
-  }, [dispatch])
-
-  const actionButtons = useMemo(
-    () => (
-      <div className="flex flex-col gap-2">
-        <Button
-          type="button"
-          variant="gradient"
-          size="md"
-          className="w-full"
-          onClick={handleCreateVacancy}
-        >
-          <Plus className="h-4 w-4" aria-hidden="true" />
-          {t('profile.venue.createVacancy')}
-        </Button>
-
-        <Button
-          type="button"
-          variant="secondary"
-          size="md"
-          className="w-full"
-          onClick={handleCreateReplacement}
-        >
-          <Plus className="h-4 w-4" aria-hidden="true" />
-          {t('profile.venue.urgentReplacement')}
-        </Button>
-
-        <Button
-          type="button"
-          variant="secondary"
-          size="md"
-          className="w-full"
-          onClick={handleViewApplications}
-        >
-          <UserRound className="h-4 w-4" aria-hidden="true" />
-          {t('profile.venue.viewApplications')}
-        </Button>
-      </div>
-    ),
-    [handleCreateReplacement, handleCreateVacancy, handleViewApplications, t]
   )
 
   return (
@@ -215,8 +157,6 @@ export const VenueProfileOverview = memo(function VenueProfileOverview({
         className="gap-2"
         itemClassName="rounded-lg border-border bg-card px-3 py-3"
       />
-
-      {actionButtons}
 
       {infoRows.length > 0 ? (
         <Card className={SHIFT_CARD_CLASS}>

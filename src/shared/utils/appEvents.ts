@@ -1,7 +1,6 @@
 export const APP_EVENTS = {
   AUTH_AUTHORIZED: 'auth:authorized',
   AUTH_UNAUTHORIZED: 'auth:unauthorized',
-  AUTH_LOGOUT: 'auth:logout',
   OPEN_PROFILE_EDIT: 'openProfileEdit',
   OPEN_ACTIVITY_ADD_SHIFT: 'openActivityAddShift',
   OPEN_ACTIVITY_EDIT_SHIFT: 'openActivityEditShift',
@@ -19,9 +18,8 @@ export type AppEventName = (typeof APP_EVENTS)[keyof typeof APP_EVENTS]
 type AppEventDetailMap = {
   [APP_EVENTS.AUTH_AUTHORIZED]: undefined
   [APP_EVENTS.AUTH_UNAUTHORIZED]: undefined
-  [APP_EVENTS.AUTH_LOGOUT]: undefined
   [APP_EVENTS.OPEN_PROFILE_EDIT]: undefined
-  [APP_EVENTS.OPEN_ACTIVITY_ADD_SHIFT]: { type?: 'vacancy' | 'replacement' } | undefined
+  [APP_EVENTS.OPEN_ACTIVITY_ADD_SHIFT]: undefined
   [APP_EVENTS.OPEN_ACTIVITY_EDIT_SHIFT]: { shift?: unknown } | undefined
   [APP_EVENTS.OPEN_FEED_FILTERS]: undefined
   [APP_EVENTS.OPEN_SUPPLIERS_FILTERS]: undefined

@@ -15,7 +15,7 @@ const Dashboard = lazy(() =>
 
 /**
  * Маршрутизация bootstrap:
- *   loading  → LoadingPage (Telegram-init, auth, post-logout)
+ *   loading  → LoadingPage (Telegram-init, auth)
  *   role     → RoleSelector  (он же «role pending / unverified»: пользователь
  *              авторизован в TG, но роль ещё не выбрана — CTA «Выбрать роль»
  *              ведёт по веткам онбординга)

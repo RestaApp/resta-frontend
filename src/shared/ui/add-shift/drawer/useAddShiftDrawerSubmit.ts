@@ -1,8 +1,15 @@
 import { useCallback, useState } from 'react'
-import { findFirstInvalidStep, type AddShiftDrawerFormState, type StepIndex } from './validation'
+import {
+  findFirstInvalidStep,
+  isFormValid,
+  type AddShiftDrawerFormState,
+  type StepIndex,
+} from './validation'
 
 interface UseAddShiftDrawerSubmitOptions {
   drawerFormState: AddShiftDrawerFormState
+  /** Публикация спишет месячный лимит — перед отправкой нужно подтверждение. */
+  spendsLimit: boolean
   /** Вызвать save (returns true on success). */
   onSave: () => Promise<boolean>
   /** Сброс step state после неудачного submit / открытие success state. */
@@ -15,10 +22,12 @@ interface UseAddShiftDrawerSubmitOptions {
 
 /**
  * Submit flow.
- * SRP: оркестрирует submit‑событие и его последствия (success state / errors / scroll).
+ * SRP: оркестрирует submit‑событие и его последствия (подтверждение списания лимита /
+ * success state / errors / scroll).
  */
 export const useAddShiftDrawerSubmit = ({
   drawerFormState,
+  spendsLimit,
   onSave,
   setStep,
   setAttemptedSteps,
@@ -26,6 +35,7 @@ export const useAddShiftDrawerSubmit = ({
   scrollToFirstInvalidInStep,
 }: UseAddShiftDrawerSubmitOptions) => {
   const [isSuccessOpen, setIsSuccessOpen] = useState(false)
+  const [publishConfirmOpen, setPublishConfirmOpen] = useState(false)
 
   const handleSubmit = useCallback(async () => {
     setDidAttemptSubmit(true)
@@ -48,5 +58,24 @@ export const useAddShiftDrawerSubmit = ({
     setStep,
   ])
 
-  return { isSuccessOpen, setIsSuccessOpen, handleSubmit }
+  // Нажатие «Сохранить». Перед списанием лимита спрашиваем; незаполненную форму
+  // отправляем сразу — она покажет ошибки полей и ничего не спишет.
+  const requestSubmit = useCallback(() => {
+    if (spendsLimit && isFormValid(drawerFormState)) setPublishConfirmOpen(true)
+    else void handleSubmit()
+  }, [drawerFormState, handleSubmit, spendsLimit])
+
+  const confirmPublish = useCallback(() => {
+    setPublishConfirmOpen(false)
+    void handleSubmit()
+  }, [handleSubmit])
+
+  return {
+    isSuccessOpen,
+    setIsSuccessOpen,
+    requestSubmit,
+    publishConfirmOpen,
+    setPublishConfirmOpen,
+    confirmPublish,
+  }
 }

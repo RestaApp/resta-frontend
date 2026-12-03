@@ -10,15 +10,12 @@ import { ROUTES } from '@/shared/constants/routes'
 import { selectSelectedRole, selectUserData, setSelectedRole } from '@/store/slices/userSlice'
 import type { Screen } from '@/shared/types/navigation.types'
 import type { UiRole } from '@/shared/types/roles.types'
-import { APP_EVENTS, onAppEvent } from '@/shared/utils/appEvents'
 import { authService } from '@/services/auth'
 import { getPathForScreen, getScreenForPath } from '@/shared/constants/routePaths'
 import { parseDetailPath, buildDetailPath } from '@/shared/navigation/detailPaths'
 import { useDetailOverlayInternal } from '@/shared/navigation/overlayContextHooks'
 
 type AppScreen = 'loading' | 'role' | 'dashboard'
-
-const POST_LOGOUT_LOADING_MS = 2000
 
 function resolveAppScreen(params: {
   shouldShowLoading: boolean
@@ -38,38 +35,12 @@ export function useAppBootstrap() {
   const { setOverlay } = useDetailOverlayInternal()
 
   const [currentScreen, setCurrentScreen] = useState<Screen>(ROUTES.HOME)
-  const [postLogoutLoading, setPostLogoutLoading] = useState(false)
-  const logoutTimerRef = useRef<number | null>(null)
   const initialScreenRef = useRef(true)
   const initialPathRef = useRef<string | null>(
     typeof window !== 'undefined' ? window.location.pathname : null
   )
 
-  useEffect(() => {
-    const handleLogout = () => {
-      if (logoutTimerRef.current !== null) {
-        window.clearTimeout(logoutTimerRef.current)
-      }
-      setPostLogoutLoading(true)
-      logoutTimerRef.current = window.setTimeout(() => {
-        setPostLogoutLoading(false)
-        logoutTimerRef.current = null
-      }, POST_LOGOUT_LOADING_MS)
-    }
-
-    const offLogout = onAppEvent(APP_EVENTS.AUTH_LOGOUT, () => handleLogout())
-    return () => {
-      offLogout()
-      if (logoutTimerRef.current !== null) {
-        window.clearTimeout(logoutTimerRef.current)
-      }
-    }
-  }, [])
-
-  const shouldShowLoading =
-    isLoading ||
-    (authService.isAuthenticated() && !userData) ||
-    (postLogoutLoading && !selectedRole)
+  const shouldShowLoading = isLoading || (authService.isAuthenticated() && !userData)
 
   const screen = resolveAppScreen({
     shouldShowLoading,

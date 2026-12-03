@@ -33,7 +33,6 @@ export const ProfilePage = memo(() => {
     setIsNotificationPrefsDrawerOpen,
     isUpdatingUser,
     handleOpenToWorkToggle,
-    handleLogout,
   } = useProfilePageModel()
   const [legalScreen, setLegalScreen] = useState<LegalScreen>('none')
   const [editProfileSection, setEditProfileSection] = useState<
@@ -122,7 +121,6 @@ export const ProfilePage = memo(() => {
       <SupplierAnalyticsCard isSupplier={apiRole === 'supplier'} />
 
       <ProfileSettings
-        onLogout={handleLogout}
         onNotificationSettingsClick={() => setIsNotificationPrefsDrawerOpen(true)}
         showNotificationSettings={profileViewModel.showNotificationSettings}
         showSupport={profileViewModel.showSupport}

@@ -6,7 +6,6 @@ import type { UseVacanciesInfiniteListReturn } from '../hooks/useVacanciesInfini
 interface UseFeedSelectionControllerParams {
   activeList: UseVacanciesInfiniteListReturn
   selectedShiftId: number | null
-  applyCoverTargetShiftId: number | null
   applicationSuccessShiftId: number | null
   appliedShiftsSet: Set<number>
   appliedApplicationsMap: Record<number, number | undefined>
@@ -17,7 +16,6 @@ interface UseFeedSelectionControllerParams {
 export const useFeedSelectionController = ({
   activeList,
   selectedShiftId,
-  applyCoverTargetShiftId,
   applicationSuccessShiftId,
   appliedShiftsSet,
   appliedApplicationsMap,
@@ -61,11 +59,6 @@ export const useFeedSelectionController = ({
     [resolveShift, selectedShiftId]
   )
 
-  const applyCoverShift = useMemo(
-    () => resolveShift(applyCoverTargetShiftId),
-    [applyCoverTargetShiftId, resolveShift]
-  )
-
   const applicationSuccessShift = useMemo(() => {
     const resolved = resolveShift(applicationSuccessShiftId)
     return resolved ?? selectedShift
@@ -90,7 +83,6 @@ export const useFeedSelectionController = ({
   return {
     selectedVacancy,
     selectedShift,
-    applyCoverShift,
     applicationSuccessShift,
     isApplied,
     getApplicationId: getApplicationIdStable,

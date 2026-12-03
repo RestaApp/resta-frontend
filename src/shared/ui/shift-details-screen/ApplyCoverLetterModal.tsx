@@ -25,11 +25,15 @@ type CoverMessagePreset = 'ready' | 'experience' | 'similar' | 'custom'
 interface ApplyCoverLetterModalProps {
   open: boolean
   isSubmitting: boolean
-  shift: Shift | null
+  shift: Shift
   onClose: () => void
   onSubmit: (message?: string) => Promise<void>
 }
 
+/**
+ * Второй шаг отклика: сопроводительное сообщение. Открывается из деталей
+ * публикации, откуда бы их ни открыли, — отклик одним нажатием не уходит.
+ */
 export function ApplyCoverLetterModal({
   open,
   isSubmitting,
@@ -43,7 +47,6 @@ export function ApplyCoverLetterModal({
   const [customMessage, setCustomMessage] = useState('')
 
   const positionText = useMemo(() => {
-    if (!shift) return ''
     const position = getEmployeePositionLabel(shift.position)
     const specialization = shift.specialization
       ? ` • ${getSpecializationLabel(shift.specialization)}`
@@ -52,15 +55,11 @@ export function ApplyCoverLetterModal({
   }, [shift, getEmployeePositionLabel, getSpecializationLabel])
 
   const shiftPrimaryLine = useMemo(() => {
-    if (!shift) return ''
     const pay = shift.pay ? `${formatMoney(Number(shift.pay))} ${shift.currency}` : null
     return [positionText, pay].filter(Boolean).join(' • ')
   }, [shift, positionText])
 
-  const shiftSecondaryLine = useMemo(() => {
-    if (!shift) return ''
-    return [shift.date, shift.time].filter(Boolean).join(' • ')
-  }, [shift])
+  const shiftSecondaryLine = [shift.date, shift.time].filter(Boolean).join(' • ')
 
   const presetMessages = useMemo(
     () => ({
@@ -100,10 +99,8 @@ export function ApplyCoverLetterModal({
     await onSubmit(resolveMessage())
   }
 
-  if (!open) return null
-
   return (
-    <Drawer open onOpenChange={openState => !openState && onClose()}>
+    <Drawer open={open} onOpenChange={openState => !openState && onClose()}>
       <DrawerFrame>
         <DrawerHeader>
           <div className="flex items-start justify-between gap-2">

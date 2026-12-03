@@ -66,6 +66,12 @@ export const isStepValid = (form: AddShiftDrawerFormState, targetStep: StepIndex
   return true
 }
 
+const STEPS: readonly StepIndex[] = [0, 1, 2]
+
+/** Все шаги формы заполнены: отправка не упрётся в ошибки полей. */
+export const isFormValid = (form: AddShiftDrawerFormState): boolean =>
+  STEPS.every(step => isStepValid(form, step))
+
 export const findFirstInvalidStep = (form: AddShiftDrawerFormState): StepIndex => {
   if (!form.title.trim()) return 0
   if (form.shiftType === 'replacement') {

@@ -25,9 +25,6 @@ export const useFeedApplyFlow = ({ dispatch, t, handleApply }: UseFeedApplyFlowP
     open: false,
     message: '',
   })
-  const [isApplyCoverModalOpen, setIsApplyCoverModalOpen] = useState(false)
-  const [isApplyCoverModalSubmitting, setIsApplyCoverModalSubmitting] = useState(false)
-  const [applyCoverTargetShiftId, setApplyCoverTargetShiftId] = useState<number | null>(null)
   const [applicationSuccess, setApplicationSuccess] = useState<ApplicationSuccessState>({
     open: false,
     shiftId: null,
@@ -42,77 +39,34 @@ export const useFeedApplyFlow = ({ dispatch, t, handleApply }: UseFeedApplyFlowP
     openProfileEditFlow(dispatch)
   }, [closeProfileAlert, dispatch])
 
-  const applyWithGuard = useCallback(
-    async (shiftId: number, message?: string) => {
-      try {
-        await handleApply(shiftId, message)
-        return true
-      } catch (error: unknown) {
-        const normalized = normalizeApiError(error, t('errors.applyError'), t)
-
-        if (normalized.kind === 'profile_incomplete') {
-          setProfileAlert({
-            open: true,
-            message: normalized.message,
-          })
-          return false
-        }
-
-        setProfileAlert({
-          open: true,
-          message: normalized.message,
-        })
-        return false
-      }
-    },
-    [handleApply, t]
-  )
-
-  const closeApplyCoverModal = useCallback(() => {
-    setIsApplyCoverModalOpen(false)
-    setApplyCoverTargetShiftId(null)
-  }, [])
-
   const closeApplicationSuccess = useCallback(() => {
     setApplicationSuccess(prev => ({ ...prev, open: false }))
   }, [])
 
-  const handleApplyWithModal = useCallback(async (shiftId: number) => {
-    setApplyCoverTargetShiftId(shiftId)
-    setIsApplyCoverModalOpen(true)
-  }, [])
-
-  const submitApplyCoverModal = useCallback(
-    async (message?: string) => {
-      if (!applyCoverTargetShiftId || isApplyCoverModalSubmitting) return
-      setIsApplyCoverModalSubmitting(true)
+  /**
+   * Отклик из деталей публикации (сообщение собирает их второй шаг).
+   * Ошибку показываем здесь и пробрасываем дальше — шаг с сообщением остаётся открытым.
+   */
+  const applyFromDetails = useCallback(
+    async (shiftId: number, message?: string) => {
       try {
-        const ok = await applyWithGuard(applyCoverTargetShiftId, message)
-        if (ok) {
-          setApplicationSuccess({
-            open: true,
-            shiftId: applyCoverTargetShiftId,
-          })
-          closeApplyCoverModal()
-        }
-      } finally {
-        setIsApplyCoverModalSubmitting(false)
+        await handleApply(shiftId, message)
+      } catch (error: unknown) {
+        const normalized = normalizeApiError(error, t('errors.applyError'), t)
+        setProfileAlert({ open: true, message: normalized.message })
+        throw error
       }
+      setApplicationSuccess({ open: true, shiftId })
     },
-    [applyCoverTargetShiftId, isApplyCoverModalSubmitting, applyWithGuard, closeApplyCoverModal]
+    [handleApply, t]
   )
 
   return {
     profileAlert,
     closeProfileAlert,
     openProfileEdit,
-    isApplyCoverModalOpen,
-    isApplyCoverModalSubmitting,
-    applyCoverTargetShiftId,
     applicationSuccess,
-    closeApplyCoverModal,
     closeApplicationSuccess,
-    handleApplyWithModal,
-    submitApplyCoverModal,
+    applyFromDetails,
   }
 }

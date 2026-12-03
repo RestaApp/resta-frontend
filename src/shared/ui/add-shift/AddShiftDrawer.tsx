@@ -31,6 +31,7 @@ import {
 import { ResultOverlay } from '@/components/ui/result-overlay'
 import { ConfirmDialog } from '@/components/ui/confirm-dialog'
 import { UsageIndicator } from '@/shared/ui/UsageIndicator'
+import { usePublicationUsage } from '@/shared/lib/monetization/usePublicationUsage'
 import { useAddShiftDrawerController } from './drawer/useAddShiftDrawerController'
 import { getDrawerCopy, getLockedShiftType, INITIAL_SHIFT_TYPE, TOTAL_STEPS } from './drawer/config'
 import { normalizeCatalogPosition } from '@/shared/utils/roles'
@@ -121,9 +122,13 @@ const AddShiftDrawerKeyed = ({
     userCity,
   })
   const { position, specializations, setPosition, setSpecializations } = form
+  const isEditing = Boolean(initialValues?.id)
+  // Без остатка лимита подтверждать нечего: дальше откроется покупка со своим подтверждением.
+  const usage = usePublicationUsage(form.shiftType)
   const controller = useAddShiftDrawerController({
     onOpenChange,
-    isEditing: Boolean(initialValues?.id),
+    isEditing,
+    spendsLimit: !isEditing && usage != null && usage.remaining > 0,
     t,
     form,
   })
@@ -317,7 +322,7 @@ const AddShiftDrawerKeyed = ({
               step={controller.state.step}
               onBackOrCancel={controller.actions.handleBackOrCancel}
               onContinue={controller.actions.handleContinue}
-              onSubmit={controller.actions.handleSubmit}
+              onSubmit={controller.actions.requestSubmit}
               isCreating={form.isCreating}
             />
           </DrawerFooter>
@@ -339,6 +344,16 @@ const AddShiftDrawerKeyed = ({
                 variant: 'gradient',
               }
         }
+      />
+
+      <ConfirmDialog
+        open={controller.state.publishConfirmOpen}
+        onOpenChange={controller.actions.setPublishConfirmOpen}
+        title={t('monetization.publishConfirm.title')}
+        description={t('monetization.publishConfirm.desc', { remaining: usage?.remaining })}
+        cancelLabel={t('common.cancel')}
+        confirmLabel={t('monetization.publishConfirm.action')}
+        onConfirm={controller.actions.confirmPublish}
       />
 
       <ConfirmDialog

@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { renderHook } from '@testing-library/react'
+import { act, renderHook } from '@testing-library/react'
 import type { TFunction } from 'i18next'
 import type { VacancyApiItem } from '@/services/api/shiftsApi'
 import type { Shift } from '@/shared/shifts/types'
@@ -73,5 +73,44 @@ describe('useShiftDetailsScreenController · статус отклика', () =>
     await result.current.handleCancel()
 
     expect(onCancel).not.toHaveBeenCalled()
+  })
+})
+
+describe('useShiftDetailsScreenController · шаг отклика', () => {
+  const renderWithApply = (onApply: (id: number, message?: string) => Promise<void>) =>
+    renderHook(() =>
+      useShiftDetailsScreenController({
+        shift,
+        vacancyData,
+        onClose: vi.fn(),
+        onApply,
+        onCancel: vi.fn(async () => undefined),
+        t: ((key: string) => key) as unknown as TFunction,
+      })
+    )
+
+  it('отклик уходит с сообщением и закрывает шаг', async () => {
+    const onApply = vi.fn(async () => undefined)
+    const { result } = renderWithApply(onApply)
+
+    act(() => result.current.applyStep.open())
+    expect(result.current.applyStep.isOpen).toBe(true)
+    expect(onApply).not.toHaveBeenCalled()
+
+    await act(() => result.current.applyStep.submit('Готов выйти'))
+
+    expect(onApply).toHaveBeenCalledWith(42, 'Готов выйти')
+    expect(result.current.applyStep.isOpen).toBe(false)
+    expect(result.current.applyStep.isSubmitting).toBe(false)
+  })
+
+  it('при ошибке шаг остаётся открытым', async () => {
+    const { result } = renderWithApply(vi.fn().mockRejectedValue(new Error('fail')))
+
+    act(() => result.current.applyStep.open())
+    await act(() => result.current.applyStep.submit())
+
+    expect(result.current.applyStep.isOpen).toBe(true)
+    expect(result.current.applyStep.isSubmitting).toBe(false)
   })
 })
