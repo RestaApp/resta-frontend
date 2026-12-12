@@ -34,7 +34,6 @@ export const useStaffApplicationsController = () => {
     ownerPhotoUrl,
     handleAccept,
     handleReject,
-    refetchApplications,
   })
 
   return {

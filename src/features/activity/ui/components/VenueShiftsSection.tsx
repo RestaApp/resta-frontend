@@ -3,23 +3,10 @@ import type { VacancyApiItem } from '@/services/api/shiftsApi'
 
 interface VenueShiftsSectionProps {
   items: VacancyApiItem[]
-  onEdit: (id: number) => void
-  onDelete: (id: number) => void
-  isDeleting: boolean
 }
 
-export const VenueShiftsSection = ({
-  items,
-  onEdit,
-  onDelete,
-  isDeleting,
-}: VenueShiftsSectionProps) => (
+export const VenueShiftsSection = ({ items }: VenueShiftsSectionProps) => (
   <section className="ui-density-stack">
-    <OwnerShiftCardsList
-      items={items}
-      onEdit={onEdit}
-      onDelete={onDelete}
-      isDeleting={isDeleting}
-    />
+    <OwnerShiftCardsList items={items} />
   </section>
 )

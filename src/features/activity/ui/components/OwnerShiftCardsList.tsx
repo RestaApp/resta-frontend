@@ -12,19 +12,10 @@ interface OwnerShiftGroup<TStatus extends string = string> {
 
 interface OwnerShiftCardsListProps {
   items: VacancyApiItem[]
-  onEdit: (id: number) => void
-  onDelete: (id: number) => void
-  isDeleting: boolean
   groupBy?: (items: VacancyApiItem[]) => OwnerShiftGroup[]
 }
 
-export const OwnerShiftCardsList = ({
-  items,
-  onEdit,
-  onDelete,
-  isDeleting,
-  groupBy,
-}: OwnerShiftCardsListProps) => {
+export const OwnerShiftCardsList = ({ items, groupBy }: OwnerShiftCardsListProps) => {
   const { t } = useTranslation()
   const groups = useMemo(
     () => (groupBy ? groupBy(items) : [{ status: 'all', label: '', items }]),
@@ -38,13 +29,7 @@ export const OwnerShiftCardsList = ({
           {label ? <p className={PROFILE_SECTION_LABEL_CLASS}>{t(label)}</p> : null}
           <div className="ui-density-stack">
             {groupItems.map(shift => (
-              <PersonalShiftCard
-                key={shift.id}
-                shift={shift}
-                onEdit={onEdit}
-                onDelete={onDelete}
-                isDeleting={isDeleting}
-              />
+              <PersonalShiftCard key={shift.id} shift={shift} />
             ))}
           </div>
         </div>

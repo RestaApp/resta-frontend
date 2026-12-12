@@ -6,6 +6,7 @@ import { DrawerTitleBar } from '@/components/ui/drawer-title-bar'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/shared/utils/cn'
 import { type HelpTopic } from '@/shared/help/helpTopics'
+import { useHelpTopicTitle } from '@/shared/help/useHelpTopicTexts'
 import { HelpTopicContent } from './HelpTopicContent'
 
 interface HelpHintProps {
@@ -16,13 +17,12 @@ interface HelpHintProps {
 
 /**
  * Контекстная справка по «?»: иконка → драўер с объяснением фичи.
- * Контент — из i18n (`help.<topic>.*`). Платный блок (цена/«платно») виден
- * только при включённой монетизации; разъясняющий текст — всегда.
+ * Тексты темы — формулировка по роли; условия монетизации запрашивает контент открытой справки.
  */
 export const HelpHint = memo(function HelpHint({ topic, className, ariaLabel }: HelpHintProps) {
   const { t } = useTranslation()
   const [open, setOpen] = useState(false)
-  const title = t(`help.${topic}.title`)
+  const title = useHelpTopicTitle(topic)
 
   return (
     <>

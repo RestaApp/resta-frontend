@@ -59,7 +59,10 @@ export const purchasesApi = api.injectEndpoints({
         url: `/api/v1/shifts/${id}/boost`,
         method: 'PATCH',
       }),
-      invalidatesTags: (_result, _error, id) => [{ type: 'Shift', id }],
+      // Буст тратит бесплатный месячный лимит (`usage` в /subscriptions/current).
+      // Отказ ничего не списал (например, 402) — счётчики перезапрашиваем только при успехе.
+      invalidatesTags: (result, _error, id) =>
+        result ? [{ type: 'Shift', id }, 'Subscription'] : [{ type: 'Shift', id }],
     }),
   }),
 })

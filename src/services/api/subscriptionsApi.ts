@@ -6,6 +6,7 @@
  */
 
 import { api } from '@/shared/api/api'
+import type { ContactRevealPurchaseType } from '@/shared/lib/monetization/paymentRequired'
 
 export type SubscriptionStatus = 'active' | 'trial' | 'expired' | 'cancelled' | 'renewed'
 
@@ -18,14 +19,43 @@ export interface PlanFeatures {
   restaurant_contacts?: boolean
 }
 
+/**
+ * Действующий план: имя и доступ к фичам. Цены и сроки — в `terms`, бесплатные лимиты —
+ * в `usage`: сырые настройки плана бэкенд не отдаёт.
+ */
 export interface Plan {
-  id?: number
   name: string
-  role?: string
-  subscription_price: number
-  duration_days?: number | null
   features: PlanFeatures
-  limits: Record<string, number>
+}
+
+/** Условия буста. Срок — только для типов публикаций, которые роль публикует. */
+export interface BoostTerms {
+  /** Цена в Stars; null — в плане не задана, покупка недоступна. */
+  price: number | null
+  duration_hours: { replacement?: number; vacancy?: number }
+}
+
+export interface ContactRevealPackageOffer {
+  purchase_type: ContactRevealPurchaseType
+  quantity: number
+  price: number
+}
+
+/** Платный план роли — тот, что покупают (не действующий `plan`). */
+export interface ProTerms {
+  plan_name: string
+  price: number
+}
+
+/**
+ * Действующие условия монетизации для роли и фазы пользователя: всё, что интерфейс
+ * показывает числом. Раздела нет — роли это не предлагается. Копий этих значений и правил
+ * их расчёта на фронте нет: цены и лимиты меняются на бэкенде без релиза фронта.
+ */
+export interface MonetizationTerms {
+  boost?: BoostTerms
+  contact_reveal_packages?: ContactRevealPackageOffer[]
+  pro?: ProTerms
 }
 
 export interface SubscriptionRecord {
@@ -55,7 +85,10 @@ export interface CurrentSubscriptionData {
   /** Полная монетизация для роли текущего пользователя (флаги на бэкенде раздельные по ролям). */
   monetization_enabled: boolean
   usage: Usage | null
-  contact_reveals?: ContactRevealSummary
+  /** Есть всегда; необязательны только разделы внутри. */
+  terms: MonetizationTerms
+  /** Остаток оплаченных открытий контактов; null — роли они не продаются (всем, кроме заведений). */
+  contact_reveals: ContactRevealSummary | null
 }
 
 export interface ContactRevealSummary {

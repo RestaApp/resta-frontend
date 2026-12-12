@@ -7,12 +7,9 @@ import type { VacancyApiItem } from '@/services/api/shiftsApi'
 
 interface MyShiftsSectionProps {
   shifts: VacancyApiItem[]
-  onEdit: (id: number) => void
-  onDelete: (id: number) => void
-  isDeleting: boolean
 }
 
-export function MyShiftsSection({ shifts, onEdit, onDelete, isDeleting }: MyShiftsSectionProps) {
+export function MyShiftsSection({ shifts }: MyShiftsSectionProps) {
   const { t } = useTranslation()
 
   return (
@@ -34,12 +31,7 @@ export function MyShiftsSection({ shifts, onEdit, onDelete, isDeleting }: MyShif
           }
         />
       ) : (
-        <OwnerShiftCardsList
-          items={shifts}
-          onEdit={onEdit}
-          onDelete={onDelete}
-          isDeleting={isDeleting}
-        />
+        <OwnerShiftCardsList items={shifts} />
       )}
     </section>
   )

@@ -130,11 +130,6 @@ export function VenueStaffPage() {
         isApplied={false}
         onCancel={async () => {}}
         isLoading={false}
-        ownerActions={{
-          onEdit: staff.handleEditShift,
-          onDelete: staff.handleDeleteShift,
-          isDeleting: staff.isDeletingShift,
-        }}
       />
 
       <UserProfileDrawer

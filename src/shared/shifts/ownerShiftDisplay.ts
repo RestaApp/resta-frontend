@@ -40,6 +40,19 @@ export const formatOwnerShiftScheduleLine = (
   return `${datePart} • ${timeFmt.format(start)} – ${timeFmt.format(end)}`
 }
 
+/** Момент окончания буста для владельца: «5 дек., 14:30». Пусто, если даты нет. */
+export const formatBoostDeadline = (boostedUntil?: string | null): string => {
+  const deadline = parseApiDateTime(boostedUntil)
+  if (!deadline) return ''
+
+  return new Intl.DateTimeFormat(resolveLocale(), {
+    day: 'numeric',
+    month: 'short',
+    hour: '2-digit',
+    minute: '2-digit',
+  }).format(deadline)
+}
+
 export const getOwnerShiftTitle = (
   vacancy: VacancyApiItem,
   positionLabel: string,

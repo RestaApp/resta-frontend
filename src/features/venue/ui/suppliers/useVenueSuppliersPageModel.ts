@@ -46,8 +46,8 @@ export const useVenueSuppliersPageModel = () => {
     [userCity]
   )
 
-  const { openUserProfile, closeOverlay, overlay } = useDetailOverlay()
-  const selectedUserId = overlay?.type === 'user' ? overlay.id : null
+  const { openUserProfile, closeOverlay, pageOverlay } = useDetailOverlay()
+  const selectedUserId = pageOverlay?.type === 'user' ? pageOverlay.id : null
 
   const {
     appliedFilters,

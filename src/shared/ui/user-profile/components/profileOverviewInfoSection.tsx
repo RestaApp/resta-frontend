@@ -28,7 +28,7 @@ const renderInfoValue = (
 ) => {
   if (row.value.kind === 'tags') {
     return (
-      <div className={cn(ROW_CLASS, 'items-start')}>
+      <div key={row.id} className={cn(ROW_CLASS, 'items-start')}>
         <span className={cn(LABEL_CLASS, 'min-w-0 sm:min-w-32')}>{row.label}</span>
         <div className="flex min-w-0 flex-1 flex-wrap justify-end gap-2">
           {row.value.values.map(item => (

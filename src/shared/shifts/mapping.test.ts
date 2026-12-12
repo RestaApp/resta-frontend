@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { mapVacancyToCardShift, vacancyToShift } from './mapping'
+import { mapOwnerVacancyToCardShift, mapVacancyToCardShift, vacancyToShift } from './mapping'
 import type { VacancyApiItem } from '@/services/api/shiftsApi'
 
 const item = (overrides: Partial<VacancyApiItem> = {}): VacancyApiItem =>
@@ -104,6 +104,63 @@ describe('mapping · просьба о замене', () => {
   it('без данных об авторе значок не ставится', () => {
     expect(vacancyToShift(item()).isReplacementRequest).toBe(false)
   })
+
+  // `my_shifts` отдаёт публикации без `user`: автор — тот, кто смотрит список.
+  it('своя публикация сотрудника из списка — просьба о замене', () => {
+    expect(mapOwnerVacancyToCardShift(item(), { role: 'employee' }).isReplacementRequest).toBe(true)
+  })
+
+  it('своя публикация заведения из списка — обычная смена', () => {
+    expect(mapOwnerVacancyToCardShift(item(), { role: 'restaurant' }).isReplacementRequest).toBe(
+      false
+    )
+  })
+
+  it('автор из ответа важнее переданного', () => {
+    expect(
+      mapOwnerVacancyToCardShift(item({ user: restaurant }), { role: 'employee' })
+        .isReplacementRequest
+    ).toBe(false)
+  })
+})
+
+describe('mapping · фото автора своей публикации', () => {
+  it('в ответе фото нет — берём переданное', () => {
+    expect(mapOwnerVacancyToCardShift(item(), { photoUrl: 'https://cdn/me.jpg' }).photoUrl).toBe(
+      'https://cdn/me.jpg'
+    )
+  })
+
+  it('ничего не передано — фото нет', () => {
+    expect(mapOwnerVacancyToCardShift(item()).photoUrl).toBeNull()
+  })
+})
+
+describe('mapping · срок буста (поля только для владельца)', () => {
+  const boosted = item({
+    urgent: true,
+    boosted_until: '2026-12-05T14:30:00+03:00',
+    boost_duration_hours: 24,
+  })
+
+  it.each([
+    ['лента и экран деталей', vacancyToShift],
+    ['карточка «моя публикация»', mapOwnerVacancyToCardShift],
+  ])('%s — срок и длительность буста доходят до карточки', (_name, map) => {
+    expect(map(boosted)).toMatchObject({
+      urgent: true,
+      boostedUntil: '2026-12-05T14:30:00+03:00',
+      boostDurationHours: 24,
+    })
+  })
+
+  it('чужая публикация: полей нет — срока нет', () => {
+    expect(vacancyToShift(item({ urgent: true }))).toMatchObject({
+      urgent: true,
+      boostedUntil: null,
+      boostDurationHours: undefined,
+    })
+  })
 })
 
 // Полный результат обоих преобразований на одной публикации: фиксирует, какие поля
@@ -138,6 +195,8 @@ describe('mapping · полный результат', () => {
         "applicationId": 55,
         "applicationStatus": "pending",
         "applicationsCount": 3,
+        "boostDurationHours": undefined,
+        "boostedUntil": null,
         "canApply": true,
         "city": "Минск",
         "currency": "BYN",
@@ -172,6 +231,8 @@ describe('mapping · полный результат', () => {
         "applicationId": 55,
         "applicationStatus": "pending",
         "applicationsCount": 3,
+        "boostDurationHours": undefined,
+        "boostedUntil": null,
         "canApply": true,
         "city": "Минск",
         "currency": "BYN",
@@ -205,6 +266,8 @@ describe('mapping · полный результат', () => {
         "applicationId": null,
         "applicationStatus": null,
         "applicationsCount": undefined,
+        "boostDurationHours": undefined,
+        "boostedUntil": null,
         "canApply": undefined,
         "city": null,
         "currency": "BYN",
@@ -234,6 +297,8 @@ describe('mapping · полный результат', () => {
         "applicationId": null,
         "applicationStatus": null,
         "applicationsCount": 0,
+        "boostDurationHours": undefined,
+        "boostedUntil": null,
         "canApply": false,
         "city": null,
         "currency": "BYN",

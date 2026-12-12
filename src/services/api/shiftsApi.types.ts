@@ -247,7 +247,12 @@ export interface VacancyApiItem {
   start_time?: string
   end_time?: string
   duration?: string
+  /** Срочная — пока действует буст; считает бэкенд на момент ответа. */
   urgent?: boolean
+  /** Только владельцу: до какого момента действует буст; null — активного буста нет. */
+  boosted_until?: string | null
+  /** Только владельцу: на сколько часов буст делает публикацию срочной. */
+  boost_duration_hours?: number
   shift_type?: 'vacancy' | 'replacement'
   position?: string // Позиция (chef, waiter, bartender, barista, manager, support)
   specialization?: string | null // Специализация сотрудника (одиночная, устаревший вариант)

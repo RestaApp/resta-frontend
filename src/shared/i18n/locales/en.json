@@ -124,8 +124,8 @@
       "success": "Contact revealed",
       "error": "Could not reveal contact",
       "packageDescription": "Choose a reveal package. One reveal unlocks one employee's contact details.",
-      "package": "{{count}} reveals",
-      "invoicePriceHint": "The current price will be shown in the Telegram invoice",
+      "package_one": "{{count}} reveal",
+      "package_other": "{{count}} reveals",
       "proAction": "Unlock contacts with PRO"
     },
     "publishConfirm": {
@@ -143,9 +143,10 @@
     "boost": {
       "action": "Mark as urgent",
       "confirmTitle": "Mark as urgent?",
-      "confirmDesc": "The listing will be marked as urgent. This cannot be undone.",
-      "confirmDescFree": "1 of your {{remaining}} free boosts will be used. This cannot be undone.",
-      "success": "Shift marked as urgent"
+      "confirmDuration": "The listing will be urgent for {{duration}}.",
+      "confirmFree": "1 of your {{remaining}} free boosts will be used.",
+      "confirmNoRefund": "The boost is not refunded, even if the listing is deleted or closed earlier.",
+      "success": "The listing is now urgent"
     }
   },
   "reviews": {
@@ -488,10 +489,15 @@
     "openAria": "Learn more: {{topic}}",
     "urgent": {
       "title": "Urgent shift",
+      "title_employee": "Urgent replacement",
       "body": "An urgent shift jumps to the top of the feed with a bright SOS badge — candidates see it first and the shift fills much faster when you need someone right now.",
+      "body_employee": "An urgent replacement request jumps to the top of the feed with a bright SOS badge — colleagues see it first, so you find a replacement much faster when you need one right now.",
+      "duration": "Urgency lasts {{duration}}; after that you can boost it again.",
+      "durationByType": "Urgency lasts {{replacement}} for a shift and {{vacancy}} for a vacancy; after that you can boost it again.",
       "highlight": "Top of the feed · up to +90% reach",
-      "paid": "First boost each month is free, then 100 ⭐ per shift.",
-      "paidFull": "Each boost is 100 ⭐ per shift.",
+      "paid_one": "{{count}} boost a month is free, then {{price}} ⭐ each.",
+      "paid_other": "{{count}} boosts a month are free, then {{price}} ⭐ each.",
+      "paidFull": "Each boost is {{price}} ⭐.",
       "previewTitle": "Evening cook",
       "previewSubtitle": "Restaurant · Head chef"
     },
@@ -499,15 +505,17 @@
       "title": "PRO for suppliers",
       "body": "PRO unlocks profile analytics, a verified supplier badge, priority placement, price list and alerts about new restaurants in your category.",
       "highlight": "More leads, seen first",
-      "paid": "750 ⭐ per month."
+      "paid": "{{price}} ⭐ per month."
     },
     "limits": {
       "title": "Free limits",
-      "body": "Each month you get a few free posts and boosts — the remainder is shown here. When the limit runs out, you can buy an extra slot."
+      "body": "Each month some vacancies, shifts and boosts are free — the remainder is shown before you post and before you boost. When the limit runs out, you can buy more separately.",
+      "body_employee": "Each month some replacement requests and boosts are free — the remainder is shown before you post and before you boost. When the limit runs out, you can buy more separately."
     },
     "accept": {
       "title": "Accepting an application",
-      "body": "When you accept a candidate, the listing closes and the employee's contacts become available to the venue. Venue contacts are always available to employees. Other applications stay as backups."
+      "body": "When you accept a candidate, the listing closes and their contacts become available to you. Employees can always see your contacts. Other applications stay as backups.",
+      "body_employee": "When you accept a candidate, the listing closes. You exchange contacts through Telegram notifications: theirs arrive with the application, yours are sent to them once you accept. Other applications stay as backups."
     },
     "priceList": {
       "title": "Price list",
@@ -605,6 +613,9 @@
     "addReplacementDescription": "Describe the shift to quickly find someone for it.",
     "offerReplacementTitle": "Find a replacement",
     "offerReplacementDescription": "Describe the shift so colleagues can cover for you.",
+    "editVacancyTitle": "Edit vacancy",
+    "editReplacementTitle": "Edit shift",
+    "editOfferedReplacementTitle": "Edit replacement request",
     "offerShiftAria": "Find a replacement",
     "replacementBadge": "Replacement",
     "publicationTitle": "Listing",
@@ -635,6 +646,7 @@
     "sosBadge": "SOS",
     "sosBadgeToday": "SOS · today",
     "sosBadgeTomorrow": "SOS · tomorrow",
+    "urgentUntil": "Urgent until {{date}}",
     "statusOpen": "OPEN",
     "statusFilled": "CANDIDATE SELECTED",
     "statusClosed": "CLOSED",
@@ -713,7 +725,6 @@
     "discardConfirm": "Close",
     "updated": "Listing updated successfully",
     "deleted": "Listing deleted",
-    "deletedDescription": "The listing has been removed and is no longer visible to candidates.",
     "createError": "Failed to create listing. Please try again.",
     "updateError": "Failed to update listing. Please try again.",
     "deleteError": "Failed to delete listing.",

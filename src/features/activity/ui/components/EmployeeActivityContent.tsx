@@ -1,5 +1,4 @@
 import { AddShiftDrawer } from '@/shared/ui/add-shift/AddShiftDrawer'
-import { SuccessOverlay } from '@/components/ui/success-overlay'
 import { ActivityListTab } from './ActivityListTab'
 import type { useActivityPageModel } from '../../model/hooks/useActivityPageModel'
 
@@ -21,9 +20,6 @@ export const EmployeeActivityContent = ({ model }: EmployeeActivityContentProps)
             isError={model.isError}
             shifts={model.shifts}
             appliedShifts={model.appliedShifts}
-            isDeleting={model.isDeleting}
-            onEdit={model.handleEdit}
-            onDelete={model.handleDelete}
             onRefresh={model.refreshList}
           />
         </div>
@@ -37,8 +33,6 @@ export const EmployeeActivityContent = ({ model }: EmployeeActivityContentProps)
         }}
         initialValues={model.editingShift}
       />
-
-      <SuccessOverlay state={model.successState} onClose={model.closeSuccess} />
     </>
   )
 }

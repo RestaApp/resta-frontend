@@ -1,9 +1,6 @@
-import { useMemo, useCallback } from 'react'
+import { useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Trash2 } from 'lucide-react'
 
-import { useToast } from '@/shared/lib/hooks/useToast'
-import { useSuccessOverlay } from '@/shared/lib/hooks/useSuccessOverlay'
 import { useAppDispatch } from '@/store/hooks'
 
 import { useFeedFiltersState } from '../hooks/useFeedFiltersState'
@@ -13,7 +10,6 @@ import { useFeedDetailsController } from '../hooks/useFeedDetailsController'
 import { useFeedFiltersController } from '../hooks/useFeedFiltersController'
 import { useFeedListController } from '../hooks/useFeedListController'
 import { useFeedSelectionController } from '../hooks/useFeedSelectionController'
-import { useDeleteShift } from '@/shared/lib/hooks/useDeleteShift'
 
 import type { FeedType } from '@/shared/shifts/types'
 import type { TabOption } from '@/components/ui/tabs'
@@ -21,9 +17,6 @@ import type { TabOption } from '@/components/ui/tabs'
 export const useFeedPageModel = () => {
   const { t } = useTranslation()
   const dispatch = useAppDispatch()
-
-  const { showToast } = useToast()
-  const { successState, showSuccess, closeSuccess } = useSuccessOverlay()
 
   const feedTypeOptions = useMemo<TabOption<FeedType>[]>(
     () => [
@@ -59,8 +52,6 @@ export const useFeedPageModel = () => {
     isShiftLoading,
   } = useShiftActions()
 
-  const { deleteShift, isLoading: isDeleting } = useDeleteShift()
-
   const {
     profileAlert,
     closeProfileAlert,
@@ -74,17 +65,12 @@ export const useFeedPageModel = () => {
     handleApply,
   })
 
-  const {
-    openShiftDetails,
-    closeShiftDetails,
-    openApplicationsAfterApply,
-    searchMoreAfterApply,
-    handleEditShift,
-  } = useFeedDetailsController({
-    selectedShiftId,
-    setSelectedShiftId,
-    closeApplicationSuccess,
-  })
+  const { openShiftDetails, closeShiftDetails, openApplicationsAfterApply, searchMoreAfterApply } =
+    useFeedDetailsController({
+      selectedShiftId,
+      setSelectedShiftId,
+      closeApplicationSuccess,
+    })
 
   const {
     hasActiveFilters: hasActiveFiltersFlag,
@@ -140,24 +126,6 @@ export const useFeedPageModel = () => {
     [listShifts, appliedStatusMap, appliedApplicationsMap]
   )
 
-  const handleDelete = useCallback(
-    async (id: number) => {
-      try {
-        await deleteShift(String(id))
-        showSuccess({
-          title: t('shift.deleted'),
-          description: t('shift.deletedDescription', {
-            defaultValue: 'Объявление удалено и больше не показывается соискателям.',
-          }),
-          icon: Trash2,
-        })
-      } catch {
-        showToast(t('shift.deleteError'), 'error')
-      }
-    },
-    [deleteShift, t, showToast, showSuccess]
-  )
-
   const {
     selectedVacancy,
     selectedShift,
@@ -207,12 +175,6 @@ export const useFeedPageModel = () => {
     getApplicationId: getApplicationIdStable,
     getApplicationStatus: getApplicationStatusStable,
     isShiftLoading,
-    handleEdit: handleEditShift,
-    handleDelete,
-    isDeleting,
-
-    successState,
-    closeSuccess,
 
     profileAlert,
     closeProfileAlert,

@@ -41,6 +41,42 @@ describe('DetailOverlayProvider', () => {
     expect(window.location.pathname).toBe('/vacancy/43')
   })
 
+  it('детали, открытые страницей, рисует сама страница', () => {
+    const { result } = renderHook(() => useDetailOverlay(), { wrapper })
+
+    act(() => {
+      result.current.openShiftDetail(42)
+    })
+
+    expect(result.current.pageOverlay).toEqual({ type: 'shift', id: 42 })
+    expect(result.current.isDeepLinked).toBe(false)
+  })
+
+  // Иначе страница, в списке которой есть эта публикация, откроет вторую шторку
+  // поверх общей.
+  it('глобальные детали странице не видны — их рисует только общий renderer', () => {
+    const { result } = renderHook(() => useDetailOverlay(), { wrapper })
+
+    act(() => {
+      result.current.openGlobalShiftDetail(42)
+    })
+
+    expect(result.current.pageOverlay).toBeNull()
+    expect(result.current.overlay).toEqual({ type: 'shift', id: 42 })
+  })
+
+  it('те же детали, открытые повторно как глобальные, уходят от страницы к общему renderer', () => {
+    const { result } = renderHook(() => useDetailOverlay(), { wrapper })
+
+    act(() => {
+      result.current.openShiftDetail(42)
+      result.current.openGlobalShiftDetail(42)
+    })
+
+    expect(result.current.pageOverlay).toBeNull()
+    expect(result.current.isDeepLinked).toBe(true)
+  })
+
   it('помечает глобальные детали как доступные для общего renderer', () => {
     const { result } = renderHook(() => useDetailOverlay(), { wrapper })
 

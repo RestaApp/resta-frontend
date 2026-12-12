@@ -40,6 +40,10 @@ export interface Shift {
   location?: string[]
   duration?: string
   urgent?: boolean
+  /** Владельцу: до какого момента публикация срочная (дата-время из API). */
+  boostedUntil?: string | null
+  /** Владельцу: на сколько часов буст делает публикацию срочной. */
+  boostDurationHours?: number
   applicationId?: number | null
   ownerId?: number | null
   photoUrl?: string | null

@@ -59,7 +59,7 @@ export const mergeVacanciesPages = (
   return undefined
 }
 
-const shiftsApi = api.injectEndpoints({
+export const shiftsApi = api.injectEndpoints({
   endpoints: builder => ({
     // Получить вакансии (смены с shift_type=vacancy)
     getVacancies: builder.query<VacanciesResponse, GetVacanciesParams>({
@@ -104,7 +104,10 @@ const shiftsApi = api.injectEndpoints({
         method: 'POST',
         body,
       }),
-      invalidatesTags: [{ type: 'Shift', id: 'LIST' }],
+      // Публикация тратит бесплатный месячный лимит (`usage` в /subscriptions/current).
+      // Отказ ничего не списал (например, 402) — счётчики перезапрашиваем только при успехе.
+      invalidatesTags: result =>
+        result ? [{ type: 'Shift', id: 'LIST' }, 'Subscription'] : [{ type: 'Shift', id: 'LIST' }],
     }),
 
     // Обновить смену (body — поля без обёртки, обёртка { shift } формируется здесь)
@@ -120,7 +123,8 @@ const shiftsApi = api.injectEndpoints({
       ],
     }),
 
-    // Удалить смену
+    // Удалить смену. Лимит публикаций удаление не возвращает — `Subscription` не трогаем.
+    // Вместе со сменой пропадают отклики на неё — списки откликов перезапрашиваем.
     deleteShift: builder.mutation<DeleteShiftResponse, string>({
       query: id => ({
         url: `/api/v1/shifts/${id}`,
@@ -129,6 +133,7 @@ const shiftsApi = api.injectEndpoints({
       invalidatesTags: (_r, _e, id) => [
         { type: 'Shift', id },
         { type: 'Shift', id: 'LIST' },
+        { type: 'AppliedShift', id: 'LIST' },
       ],
     }),
 

@@ -1,7 +1,4 @@
-import {
-  ShiftDetailsScreen,
-  type ShiftDetailsOwnerActions,
-} from '@/shared/ui/shift-details-screen/ShiftDetailsScreen'
+import { ShiftDetailsScreen } from '@/shared/ui/shift-details-screen/ShiftDetailsScreen'
 import type { Shift, ShiftStatus } from '@/shared/shifts/types'
 import type { VacancyApiItem } from '@/services/api/shiftsApi'
 
@@ -17,7 +14,6 @@ interface FeedDetailsProps {
   onClose: () => void
   onApply: (id: number, message?: string) => Promise<void>
   onCancel: (applicationId: number | null | undefined, shiftId: number) => Promise<void>
-  ownerActions?: ShiftDetailsOwnerActions
 }
 
 export function FeedDetails({
@@ -31,7 +27,6 @@ export function FeedDetails({
   onClose,
   onApply,
   onCancel,
-  ownerActions,
 }: FeedDetailsProps) {
   return (
     <ShiftDetailsScreen
@@ -45,7 +40,6 @@ export function FeedDetails({
       onCancel={onCancel}
       isApplied={isApplied}
       isLoading={isLoading}
-      ownerActions={ownerActions}
     />
   )
 }

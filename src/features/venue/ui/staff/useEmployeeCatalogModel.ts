@@ -35,7 +35,7 @@ export const useEmployeeCatalogModel = () => {
   const { getEmployeePositionLabel, getSpecializationLabel } = useLabels()
   const { cities, isLoading: isCitiesLoading } = useCities({ enabled: true })
   const userCity = useAppSelector(selectUserCity)
-  const { openUserProfile, closeOverlay, overlay } = useDetailOverlay()
+  const { openUserProfile, closeOverlay, pageOverlay } = useDetailOverlay()
 
   const defaultFilters = useMemo(
     () => ({
@@ -50,7 +50,9 @@ export const useEmployeeCatalogModel = () => {
   const [selectedProfileId, setSelectedProfileId] = useState<number | null>(null)
   const [invitingShiftId, setInvitingShiftId] = useState<number | null>(null)
   const isProfileOpen =
-    selectedProfileId != null && overlay?.type === 'user' && overlay.id === selectedProfileId
+    selectedProfileId != null &&
+    pageOverlay?.type === 'user' &&
+    pageOverlay.id === selectedProfileId
 
   const {
     appliedFilters,

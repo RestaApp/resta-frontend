@@ -1,9 +1,18 @@
-import { describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { configureStore } from '@reduxjs/toolkit'
+import { api } from '@/shared/api/api'
 import {
   mergeVacanciesPages,
   serializeVacanciesQueryArgs,
+  shiftsApi,
+  type CreateShiftRequest,
   type VacanciesResponse,
 } from './shiftsApi'
+import { subscriptionsApi } from './subscriptionsApi'
+
+vi.mock('@/services/auth', () => ({
+  authService: { getToken: () => null, logout: vi.fn() },
+}))
 
 const createResponse = (
   ids: number[],
@@ -66,5 +75,95 @@ describe('shiftsApi getVacancies pagination helpers', () => {
     })
 
     expect(mergeVacanciesPages(currentCache, firstPage, 1)).toEqual(firstPage)
+  })
+})
+
+const makeStore = () =>
+  configureStore({
+    reducer: { [api.reducerPath]: api.reducer },
+    middleware: gDM => gDM().concat(api.middleware),
+  })
+
+const jsonResponse = (body: unknown, status = 200) =>
+  new Response(JSON.stringify(body), {
+    status,
+    headers: { 'content-type': 'application/json' },
+  })
+
+const urlOf = (input: RequestInfo | URL): string =>
+  typeof input === 'string' ? input : input instanceof URL ? input.toString() : input.url
+
+const fetchMock = vi.fn()
+const callsTo = (path: string) =>
+  fetchMock.mock.calls.filter(([input]) => urlOf(input).includes(path)).length
+
+describe('createShift — счётчики бесплатных лимитов', () => {
+  const USAGE_PATH = '/api/v1/subscriptions/current'
+  const request: CreateShiftRequest = {
+    shift: { title: 'Официант', shift_type: 'vacancy', position: 'waiter' },
+  }
+
+  beforeEach(() => {
+    vi.clearAllMocks()
+    globalThis.fetch = fetchMock as never
+  })
+
+  // Свежий Response на каждый вызов: тело читается один раз.
+  const respondToCreateWith = (createResponse: () => Response) =>
+    fetchMock.mockImplementation(async (input: RequestInfo | URL) =>
+      urlOf(input).includes(USAGE_PATH)
+        ? jsonResponse({ success: true, data: { usage: null } })
+        : createResponse()
+    )
+
+  // Активная подписка на /subscriptions/current — без неё инвалидация тега не вызовет рефетч.
+  const createWithSubscribedUsage = async () => {
+    const store = makeStore()
+    const usage = store.dispatch(subscriptionsApi.endpoints.getCurrentSubscription.initiate())
+    await usage
+    await store.dispatch(shiftsApi.endpoints.createShift.initiate(request))
+    await Promise.all(store.dispatch(api.util.getRunningQueriesThunk()))
+    usage.unsubscribe()
+  }
+
+  it('после успешной публикации перезапрашивает остаток лимитов', async () => {
+    respondToCreateWith(() => jsonResponse({ success: true, data: { id: 1 } }))
+
+    await createWithSubscribedUsage()
+
+    expect(callsTo(USAGE_PATH)).toBe(2)
+  })
+
+  it('отказ в публикации (402) лимит не тратит — остаток не перезапрашивается', async () => {
+    respondToCreateWith(() => jsonResponse({ success: false, error: 'purchase_required' }, 402))
+
+    await createWithSubscribedUsage()
+
+    expect(callsTo(USAGE_PATH)).toBe(1)
+  })
+})
+
+describe('deleteShift — отклики на удалённую публикацию', () => {
+  const RECEIVED_PATH = '/api/v1/shift_applications/received'
+
+  beforeEach(() => {
+    vi.clearAllMocks()
+    globalThis.fetch = fetchMock as never
+  })
+
+  // Список откликов заведения открыт на вкладке «Персонал», а удалить публикацию
+  // можно из любых деталей — обновление не должно зависеть от страницы.
+  it('после удаления перезапрашивает полученные отклики', async () => {
+    fetchMock.mockImplementation(async () => jsonResponse({ success: true, data: [] }))
+    const store = makeStore()
+    const received = store.dispatch(shiftsApi.endpoints.getReceivedShiftApplications.initiate())
+    await received
+    expect(callsTo(RECEIVED_PATH)).toBe(1)
+
+    await store.dispatch(shiftsApi.endpoints.deleteShift.initiate('42'))
+    await Promise.all(store.dispatch(api.util.getRunningQueriesThunk()))
+
+    expect(callsTo(RECEIVED_PATH)).toBe(2)
+    received.unsubscribe()
   })
 })

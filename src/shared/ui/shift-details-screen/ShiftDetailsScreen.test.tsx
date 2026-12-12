@@ -1,0 +1,124 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { fireEvent, render, screen } from '@testing-library/react'
+import type { ReactNode } from 'react'
+import '@/shared/i18n/config'
+import type { VacancyApiItem } from '@/services/api/shiftsApi'
+import { vacancyToShift } from '@/shared/shifts/mapping'
+import { ShiftDetailsScreen } from './ShiftDetailsScreen'
+
+const OWNER_ID = 7
+
+// vi.mock хойстится выше импортов — изменяемое состояние создаём через vi.hoisted.
+const mocks = vi.hoisted(() => ({ currentUserId: 0 }))
+
+vi.mock('@/shared/shifts/useCurrentUserId', () => ({
+  useCurrentUserId: () => mocks.currentUserId,
+}))
+vi.mock('@/shared/shifts/useShiftDetails', () => ({
+  useShiftDetails: () => ({
+    hourlyRate: '',
+    vacancyTitle: '',
+    positionLine: '',
+    hasCustomTitle: false,
+  }),
+}))
+vi.mock('@/shared/lib/hooks/useDeleteShift', () => ({
+  useDeleteShift: () => ({ deleteShift: vi.fn(), isLoading: false }),
+}))
+vi.mock('@/shared/lib/hooks/useToast', () => ({ useToast: () => ({ showToast: vi.fn() }) }))
+vi.mock('@/services/api/usersApi', () => ({ usersApi: { usePrefetch: () => vi.fn() } }))
+vi.mock('./useShiftBoost', () => ({
+  useShiftBoost: () => ({
+    canBoost: true,
+    urgentUntil: '',
+    freeBoosts: null,
+    confirmDescription: '',
+    isBoosting: false,
+    run: vi.fn(),
+  }),
+}))
+// Лёгкие заглушки UI: проверяем подвал действий, а не наполнение шторки.
+vi.mock('@/components/ui/drawer', () => ({
+  Drawer: ({ open, children }: { open: boolean; children: ReactNode }) =>
+    open ? <div>{children}</div> : null,
+  DrawerBody: () => null,
+  DrawerFooter: ({ children }: { children: ReactNode }) => <div>{children}</div>,
+  DrawerFrame: ({ children }: { children: ReactNode }) => <div>{children}</div>,
+}))
+vi.mock('@/components/ui/drawer-title-bar', () => ({ DrawerTitleBar: () => null }))
+vi.mock('@/components/ui/help-hint', () => ({ HelpHint: () => null }))
+vi.mock('@/components/ui/action-confirm-dialog', () => ({ ActionConfirmDialog: () => null }))
+vi.mock('@/shared/ui/user-profile/UserProfileDrawer', () => ({ UserProfileDrawer: () => null }))
+vi.mock('./ApplyCoverLetterModal', () => ({ ApplyCoverLetterModal: () => null }))
+vi.mock('@/shared/ui/add-shift/AddShiftDrawer', () => ({
+  AddShiftDrawer: ({ open, initialValues }: { open: boolean; initialValues: VacancyApiItem }) =>
+    open ? <div data-testid="edit-drawer">{initialValues.id}</div> : null,
+}))
+
+const vacancy = (overrides: Partial<VacancyApiItem> = {}): VacancyApiItem => ({
+  id: 42,
+  title: 'Официант',
+  status: 'open',
+  shift_type: 'vacancy',
+  user: { id: OWNER_ID, name: 'Заведение' },
+  ...overrides,
+})
+
+/**
+ * Детали так, как их открывает прямая ссылка `/shift/:id`: публикация из API и
+ * отображение ленты — без единого пропса про владельца от открывшей страницы.
+ */
+const renderDetails = (vacancyData = vacancy()) =>
+  render(
+    <ShiftDetailsScreen
+      shift={vacancyToShift(vacancyData)}
+      vacancyData={vacancyData}
+      isOpen
+      onClose={vi.fn()}
+      onApply={vi.fn()}
+      onCancel={vi.fn()}
+      isApplied={false}
+    />
+  )
+
+const button = (name: string) => screen.queryByRole('button', { name })
+
+beforeEach(() => {
+  mocks.currentUserId = OWNER_ID
+})
+
+describe('ShiftDetailsScreen · подвал владельца', () => {
+  it('владелец управляет публикацией, как бы ни были открыты детали', () => {
+    renderDetails()
+
+    expect(button('Сделать срочной')).toBeInTheDocument()
+    expect(button('Удалить')).toBeInTheDocument()
+    expect(button('Изменить')).toBeInTheDocument()
+    expect(button('Откликнуться')).not.toBeInTheDocument()
+  })
+
+  it('«Изменить» открывает редактирование этой публикации прямо из деталей', () => {
+    renderDetails()
+    expect(screen.queryByTestId('edit-drawer')).not.toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Изменить' }))
+
+    expect(screen.getByTestId('edit-drawer')).toHaveTextContent('42')
+  })
+
+  it('закрытую публикацию владелец может только удалить', () => {
+    renderDetails(vacancy({ status: 'closed' }))
+
+    expect(button('Удалить')).toBeInTheDocument()
+    expect(button('Изменить')).not.toBeInTheDocument()
+  })
+
+  it('чужая публикация — управления нет, остаётся отклик', () => {
+    mocks.currentUserId = OWNER_ID + 1
+    renderDetails()
+
+    expect(button('Откликнуться')).toBeInTheDocument()
+    expect(button('Удалить')).not.toBeInTheDocument()
+    expect(button('Изменить')).not.toBeInTheDocument()
+  })
+})

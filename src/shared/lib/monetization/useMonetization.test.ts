@@ -12,9 +12,7 @@ vi.mock('@/services/api/subscriptionsApi', () => ({
 
 const supplierPro: Plan = {
   name: 'supplier_pro',
-  subscription_price: 750,
   features: { analytics: true, price_list: true },
-  limits: {},
 }
 
 const respond = (data: Record<string, unknown> | undefined, isLoading = false) =>
@@ -39,6 +37,7 @@ describe('useMonetization', () => {
       plan: null,
       subscription: null,
       usage: null,
+      terms: null,
       isLoading: true,
     })
   })
@@ -58,6 +57,15 @@ describe('useMonetization', () => {
     const { result } = renderHook(() => useMonetization())
 
     expect(result.current).toMatchObject({ enabled: false, plan: supplierPro, usage })
+  })
+
+  it('отдаёт условия монетизации как прислал бэкенд', () => {
+    const terms = { pro: { plan_name: 'supplier_pro', price: 750 } }
+    respond({ subscription: null, plan: supplierPro, usage: null, terms })
+
+    const { result } = renderHook(() => useMonetization())
+
+    expect(result.current.terms).toEqual(terms)
   })
 
   it('отдаёт состояние с бэкенда: полная монетизация', () => {

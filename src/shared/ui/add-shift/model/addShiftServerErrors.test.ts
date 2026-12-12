@@ -4,17 +4,15 @@ import {
   hasInlineErrors,
   inlineErrorMessages,
   toServerErrorMessages,
-  vacancyUniquenessToken,
 } from './addShiftServerErrors'
 
 describe('toServerErrorMessages', () => {
-  it('vacancy_uniqueness: возвращает текст error, иначе сам токен', () => {
-    expect(toServerErrorMessages({ feature: vacancyUniquenessToken, error: 'Дубликат' })).toEqual([
-      'Дубликат',
-    ])
-    expect(toServerErrorMessages({ feature: vacancyUniquenessToken })).toEqual([
-      vacancyUniquenessToken,
-    ])
+  it('дубликат вакансии (code: duplicate_vacancy) — текст из errors[]', () => {
+    expect(
+      toServerErrorMessages({
+        errors: ['A vacancy with this position and overlapping specializations already exists.'],
+      })
+    ).toEqual(['A vacancy with this position and overlapping specializations already exists.'])
   })
 
   it('приоритет errors[] над message/error', () => {

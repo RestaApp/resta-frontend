@@ -22,6 +22,7 @@ import {
   SHIFT_CARD_TITLE_CLASS,
 } from '@/components/ui/shift-card/shift-card-styles'
 import { normalizeApplicationStatus } from '@/shared/shifts/applicationStatus'
+import { formatBoostDeadline } from '@/shared/shifts/ownerShiftDisplay'
 import { formatDistanceKm, stripVacancyPrefix, positionInitial } from './shift-card-utils'
 import { OwnerShiftStatusBadge } from './OwnerShiftStatusBadge'
 import { UrgentBadge } from './UrgentBadge'
@@ -156,6 +157,8 @@ const ShiftCardComponent = ({ shift, onOpenDetails }: ShiftCardProps) => {
   // Срочность показываем единым SOS-бейджем и зрителю (shift.urgent), и владельцу
   // (listingStatus==='urgent') — вместо отдельной янтарной пилюли статуса.
   const showSosBadge = isOwnerUrgent || (!isOwner && shift.urgent)
+  // Владельцу рядом с SOS — когда срочность закончится: буст временный.
+  const boostDeadline = isOwnerUrgent ? formatBoostDeadline(shift.boostedUntil) : ''
   const showOwnerStatusBadge = isOwner && Boolean(shift.listingStatus) && !isOwnerUrgent
   // Помечаем только исключение: просьбу сотрудника о замене. Смены заведений — без
   // значка, иначе он стоял бы на каждой карточке вкладки «Смены».
@@ -188,8 +191,13 @@ const ShiftCardComponent = ({ shift, onOpenDetails }: ShiftCardProps) => {
       <div className={SHIFT_CARD_ROW_CLASS}>
         <div className="min-w-0 flex-1">
           {showSosBadge || showReplacementBadge || applicationBadgeLabel || showOwnerStatusBadge ? (
-            <div className={cn(SHIFT_CARD_BADGE_ROW_CLASS, 'flex flex-wrap gap-1.5')}>
+            <div className={cn(SHIFT_CARD_BADGE_ROW_CLASS, 'flex flex-wrap items-center gap-1.5')}>
               {showSosBadge ? <UrgentBadge dateKey={shift.dateKey} /> : null}
+              {boostDeadline ? (
+                <span className="text-xs text-muted-foreground">
+                  {t('shift.urgentUntil', { date: boostDeadline })}
+                </span>
+              ) : null}
               {showReplacementBadge ? (
                 // outline, а не цветная плашка: это тип публикации, а не статус заявки.
                 <Badge variant="outline" className="shrink-0">

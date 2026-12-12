@@ -1,6 +1,7 @@
 import type { VacancyApiItem } from '@/services/api/shiftsApi'
 import { isReplacementRequest } from './replacementWording'
 import type { PayPeriod, Shift } from './types'
+import type { ApiRole } from '@/shared/types/roles.types'
 import {
   formatDateRU,
   formatDuration,
@@ -97,6 +98,8 @@ const mapPublicationBase = (item: VacancyApiItem) => {
     currency: 'BYN',
     payPeriod: resolvePayPeriodFromVacancy(item),
     urgent: Boolean(item.urgent),
+    boostedUntil: item.boosted_until ?? null,
+    boostDurationHours: item.boost_duration_hours,
     applicationId: item.my_application?.id ?? null,
     // Только статус заявки. НЕ подмешивать item.status (статус смены) —
     // иначе бейдж заявки показывает «В обработке» по статусу смены (open).
@@ -130,8 +133,17 @@ export const vacancyToShift = (item: VacancyApiItem): Shift => {
   }
 }
 
-/** Карточка «моя смена/вакансия» в activity venue — без названия ресторана, isMine */
-const mapOwnerVacancyToCardShift = (item: VacancyApiItem): Shift => {
+/** Автор публикации: в списке «мои публикации» (`my_shifts`) поля `user` нет. */
+interface PublicationOwner {
+  photoUrl?: string | null
+  role?: ApiRole | null
+}
+
+/** Карточка «моя публикация» — без названия заведения, `isMine`. */
+export const mapOwnerVacancyToCardShift = (
+  item: VacancyApiItem,
+  owner: PublicationOwner = {}
+): Shift => {
   const { date, dateKey, time } = getVacancyScheduleFields(item)
 
   return {
@@ -148,11 +160,14 @@ const mapOwnerVacancyToCardShift = (item: VacancyApiItem): Shift => {
     currency: 'BYN',
     payPeriod: resolvePayPeriodFromVacancy(item),
     shiftType: item.shift_type,
+    isReplacementRequest: isReplacementRequest(item.shift_type, item.user?.role ?? owner.role),
     location: item.shift_type === 'vacancy' ? undefined : toLocationArray(item.location),
     urgent: Boolean(item.urgent),
+    boostedUntil: item.boosted_until ?? null,
+    boostDurationHours: item.boost_duration_hours,
     applicationId: null,
     ownerId: item.user?.id ?? null,
-    photoUrl: getVacancyUserPhotoUrl(item),
+    photoUrl: getVacancyUserPhotoUrl(item) ?? owner.photoUrl ?? null,
     canApply: false,
     applicationsCount: item.applications_count ?? 0,
     isMine: true,
@@ -160,17 +175,6 @@ const mapOwnerVacancyToCardShift = (item: VacancyApiItem): Shift => {
     city: getCityFromUser(item) ?? null,
     listingStatus: getOwnerShiftListingStatus(item),
     viewsCount: item.views_count,
-  }
-}
-
-export const mapOwnerVacancyToCardShiftWithPhoto = (
-  item: VacancyApiItem,
-  ownerPhotoUrl?: string | null
-): Shift => {
-  const mapped = mapOwnerVacancyToCardShift(item)
-  return {
-    ...mapped,
-    photoUrl: mapped.photoUrl ?? ownerPhotoUrl ?? null,
   }
 }
 

@@ -2,11 +2,14 @@ import { memo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ContactRound, Star } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-import { Drawer, DrawerBody, DrawerFooter, DrawerFrame } from '@/components/ui/drawer'
+import { Drawer, DrawerBody, DrawerFrame } from '@/components/ui/drawer'
 import { DrawerTitleBar } from '@/components/ui/drawer-title-bar'
+import { Loader } from '@/components/ui/loader'
+import { ErrorState } from '@/components/ui/states'
 import { ICON_MD_CLASS } from '@/shared/constants/role-icons'
 import { useToast } from '@/shared/lib/hooks/useToast'
 import type { ContactRevealPurchaseType } from '@/shared/lib/monetization/paymentRequired'
+import { useMonetization } from '@/shared/lib/monetization/useMonetization'
 import { openTelegramInvoice } from '@/shared/utils/telegram'
 import { triggerHapticFeedback } from '@/shared/utils/haptics'
 import { usePurchaseCheckoutMutation } from '@/services/api/purchasesApi'
@@ -17,12 +20,6 @@ interface ContactRevealPackagesDrawerProps {
   onPurchased: () => Promise<void>
 }
 
-const PACKAGES: Array<{ type: ContactRevealPurchaseType; quantity: number }> = [
-  { type: 'contact_reveal_pack_10', quantity: 10 },
-  { type: 'contact_reveal_pack_30', quantity: 30 },
-  { type: 'contact_reveal_pack_50', quantity: 50 },
-]
-
 export const ContactRevealPackagesDrawer = memo(function ContactRevealPackagesDrawer({
   open,
   onOpenChange,
@@ -31,6 +28,9 @@ export const ContactRevealPackagesDrawer = memo(function ContactRevealPackagesDr
   const { t } = useTranslation()
   const { showToast } = useToast()
   const [checkout] = usePurchaseCheckoutMutation()
+  // Состав и цены пакетов — `terms` с бэкенда; запрашиваем только при открытом drawer.
+  const { terms, isLoading, isError, refetch } = useMonetization({ skip: !open })
+  const packages = terms?.contact_reveal_packages ?? []
   const [selectedType, setSelectedType] = useState<ContactRevealPurchaseType | null>(null)
 
   const handlePurchase = async (purchaseType: ContactRevealPurchaseType) => {
@@ -77,30 +77,30 @@ export const ContactRevealPackagesDrawer = memo(function ContactRevealPackagesDr
             </p>
           </div>
 
+          {isLoading ? <Loader className="py-4" /> : null}
+          {isError ? <ErrorState className="min-h-0 p-0" onRetry={() => void refetch()} /> : null}
+
           <div className="flex flex-col gap-2">
-            {PACKAGES.map(item => (
+            {packages.map(item => (
               <Button
-                key={item.type}
+                key={item.purchase_type}
                 type="button"
                 variant="outline"
                 size="md"
                 className="w-full justify-between"
-                loading={selectedType === item.type}
+                loading={selectedType === item.purchase_type}
                 disabled={selectedType != null}
-                onClick={() => void handlePurchase(item.type)}
+                onClick={() => void handlePurchase(item.purchase_type)}
               >
                 {t('monetization.contactReveal.package', { count: item.quantity })}
-                <Star className="h-4 w-4 text-primary" aria-hidden="true" />
+                <span className="flex items-center gap-1 font-semibold">
+                  {item.price}
+                  <Star className="h-4 w-4 text-primary" aria-hidden="true" />
+                </span>
               </Button>
             ))}
           </div>
         </DrawerBody>
-
-        <DrawerFooter>
-          <p className="text-center text-xs text-muted-foreground">
-            {t('monetization.contactReveal.invoicePriceHint')}
-          </p>
-        </DrawerFooter>
       </DrawerFrame>
     </Drawer>
   )

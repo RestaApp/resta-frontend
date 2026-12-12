@@ -71,6 +71,26 @@ describe('FeedCard', () => {
     expect(screen.queryByText(/SOS/)).not.toBeInTheDocument()
   })
 
+  it('владельцу срочной публикации показывает, до какого момента она срочная', () => {
+    const boostedUntil = new Date(2026, 11, 5, 14, 30).toISOString()
+    render(
+      <FeedCard
+        shift={{ ...shift, isMine: true, urgent: true, listingStatus: 'urgent', boostedUntil }}
+        onOpenDetails={vi.fn()}
+      />
+    )
+
+    expect(screen.getByText('Срочная до 5 дек., 14:30')).toBeInTheDocument()
+  })
+
+  it('соискателю срок буста не показывает', () => {
+    const boostedUntil = new Date(2026, 11, 5, 14, 30).toISOString()
+    render(<FeedCard shift={{ ...shift, urgent: true, boostedUntil }} onOpenDetails={vi.fn()} />)
+
+    expect(screen.getByText(/SOS/)).toBeInTheDocument()
+    expect(screen.queryByText(/Срочная до/)).not.toBeInTheDocument()
+  })
+
   it('показывает заведение в вакансии', () => {
     render(<FeedCard shift={{ ...shift, shiftType: 'vacancy' }} onOpenDetails={vi.fn()} />)
 

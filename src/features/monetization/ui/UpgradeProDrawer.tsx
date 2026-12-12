@@ -4,9 +4,9 @@ import { BarChart3, BadgeCheck, Bell, FileText, Sparkles, Check } from 'lucide-r
 import { Drawer, DrawerBody, DrawerFooter, DrawerFrame } from '@/components/ui/drawer'
 import { DrawerTitleBar } from '@/components/ui/drawer-title-bar'
 import { Button } from '@/components/ui/button'
+import { ErrorState } from '@/components/ui/states'
 import { ICON_MD_CLASS } from '@/shared/constants/role-icons'
-import { SUPPLIER_PRO_PLAN } from '@/shared/config/monetization'
-import { useGetCurrentSubscriptionQuery } from '@/services/api/subscriptionsApi'
+import { useMonetization } from '@/shared/lib/monetization/useMonetization'
 import { useSubscriptionCheckout } from '../model/useSubscriptionCheckout'
 
 interface UpgradeProDrawerProps {
@@ -28,13 +28,14 @@ export const UpgradeProDrawer = memo(function UpgradeProDrawer({
 }: UpgradeProDrawerProps) {
   const { t } = useTranslation()
   const { upgrade, isProcessing } = useSubscriptionCheckout()
-  // Цена — источник истины БД (plan.subscription_price); запрашиваем только при открытом drawer.
-  // Константа priceStars остаётся фолбэком, пока ответ не пришёл / недоступен.
-  const { data: subscription } = useGetCurrentSubscriptionQuery(undefined, { skip: !open })
-  const priceStars = subscription?.data.plan.subscription_price ?? SUPPLIER_PRO_PLAN.priceStars
+  // Что покупаем и за сколько — `terms.pro` с бэкенда; запрашиваем только при открытом drawer.
+  // Пока условий нет, оплатить нельзя: запасной цены на фронте нет.
+  const { terms, isLoading, isError, refetch } = useMonetization({ skip: !open })
+  const pro = terms?.pro
 
   const handlePay = async () => {
-    const ok = await upgrade(SUPPLIER_PRO_PLAN.planName)
+    if (!pro) return
+    const ok = await upgrade(pro.plan_name)
     if (ok) onOpenChange(false)
   }
 
@@ -73,6 +74,8 @@ export const UpgradeProDrawer = memo(function UpgradeProDrawer({
               </li>
             ))}
           </ul>
+
+          {isError ? <ErrorState className="min-h-0 p-0" onRetry={() => void refetch()} /> : null}
         </DrawerBody>
 
         <DrawerFooter>
@@ -82,12 +85,12 @@ export const UpgradeProDrawer = memo(function UpgradeProDrawer({
             variant="gradient"
             size="md"
             className="w-full"
-            loading={isProcessing}
-            disabled={isProcessing}
+            loading={isProcessing || isLoading}
+            disabled={isProcessing || !pro}
           >
-            {`${t('monetization.pro.payButton')} · ${t('monetization.pro.pricePerMonth', {
-              count: priceStars,
-            })}`}
+            {pro
+              ? `${t('monetization.pro.payButton')} · ${t('monetization.pro.pricePerMonth', { count: pro.price })}`
+              : t('monetization.pro.payButton')}
           </Button>
         </DrawerFooter>
       </DrawerFrame>

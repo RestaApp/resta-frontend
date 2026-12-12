@@ -21,16 +21,16 @@ export const useFeedDetailsController = ({
 }: UseFeedDetailsControllerParams) => {
   const dispatch = useAppDispatch()
   const selectedRole = useAppSelector(selectSelectedRole)
-  const { overlay, openShiftDetail, closeOverlay, replaceOverlayWithPath } = useDetailOverlay()
+  const { pageOverlay, openShiftDetail, closeOverlay, replaceOverlayWithPath } = useDetailOverlay()
 
   // Sync: when overlay is cleared externally (back button), clear local selectedShiftId.
-  const prevOverlayRef = useRef(overlay)
+  const prevOverlayRef = useRef(pageOverlay)
   useEffect(() => {
-    if (prevOverlayRef.current && !overlay && selectedShiftId) {
+    if (prevOverlayRef.current && !pageOverlay && selectedShiftId) {
       setSelectedShiftId(null)
     }
-    prevOverlayRef.current = overlay
-  }, [overlay, selectedShiftId, setSelectedShiftId])
+    prevOverlayRef.current = pageOverlay
+  }, [pageOverlay, selectedShiftId, setSelectedShiftId])
 
   const openShiftDetails = useCallback(
     (id: number) => {
@@ -66,19 +66,10 @@ export const useFeedDetailsController = ({
     closeOverlay()
   }, [closeApplicationSuccess, closeOverlay, setSelectedShiftId])
 
-  const handleEditShift = useCallback(
-    (id: number) => {
-      setLocalStorageItem(STORAGE_KEYS.EDIT_SHIFT_ID, String(id))
-      dispatch(navigateToTab('activity'))
-    },
-    [dispatch]
-  )
-
   return {
     openShiftDetails,
     closeShiftDetails,
     openApplicationsAfterApply,
     searchMoreAfterApply,
-    handleEditShift,
   }
 }

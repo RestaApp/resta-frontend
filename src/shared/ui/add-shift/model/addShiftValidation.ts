@@ -26,8 +26,6 @@ const isPaymentLimitServerError = (error: string): boolean => {
 const isVacancyUniquenessServerError = (error: string): boolean => {
   const lower = error.toLowerCase()
   return (
-    lower === 'vacancy_uniqueness' ||
-    lower.includes('vacancy_uniqueness') ||
     lower.includes('overlapping specializations') ||
     lower.includes('пересекающимися специализациями')
   )

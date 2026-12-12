@@ -33,7 +33,13 @@ import { ConfirmDialog } from '@/components/ui/confirm-dialog'
 import { UsageIndicator } from '@/shared/ui/UsageIndicator'
 import { usePublicationUsage } from '@/shared/lib/monetization/usePublicationUsage'
 import { useAddShiftDrawerController } from './drawer/useAddShiftDrawerController'
-import { getDrawerCopy, getLockedShiftType, INITIAL_SHIFT_TYPE, TOTAL_STEPS } from './drawer/config'
+import {
+  canChooseShiftType,
+  getDrawerCopy,
+  getLockedShiftType,
+  INITIAL_SHIFT_TYPE,
+  TOTAL_STEPS,
+} from './drawer/config'
 import { normalizeCatalogPosition } from '@/shared/utils/roles'
 
 type AddShiftDrawerProps = {
@@ -194,20 +200,9 @@ const AddShiftDrawerKeyed = ({
     () =>
       getDrawerCopy(isVacancyType, t, {
         isEmployeeReplacement: isEmployeeUser && !isVacancyType,
+        isEditing,
       }),
-    [isVacancyType, isEmployeeUser, t]
-  )
-
-  const successCopy = useMemo(
-    () => ({
-      title: initialValues?.id
-        ? t('shift.updated', { defaultValue: 'Объявление обновлено' })
-        : t('shift.created', { defaultValue: 'Объявление создано' }),
-      description: t('shift.createdConfirmation', {
-        defaultValue: 'Оно появилось в разделе «Активность».',
-      }),
-    }),
-    [initialValues?.id, t]
+    [isVacancyType, isEmployeeUser, isEditing, t]
   )
 
   return (
@@ -246,7 +241,11 @@ const AddShiftDrawerKeyed = ({
                   timeRef={controller.refs.timeRef}
                   payRef={controller.refs.payRef}
                   showScheduleFields={!isVacancyType}
-                  showShiftTypeSelect={isVenueRole && !lockedShiftType}
+                  showShiftTypeSelect={canChooseShiftType({
+                    isVenueRole,
+                    lockedShiftType,
+                    isEditing,
+                  })}
                   shiftType={form.shiftType}
                   onShiftTypeChange={controller.actions.handleShiftTypeChange}
                   shiftTypeOptions={shiftTypeOptions}
@@ -332,8 +331,8 @@ const AddShiftDrawerKeyed = ({
       <ResultOverlay
         open={controller.state.isSuccessOpen}
         tone="success"
-        title={successCopy.title}
-        description={successCopy.description}
+        title={drawerCopy.successTitle}
+        description={drawerCopy.successDescription}
         onClose={controller.actions.close}
         primaryAction={
           initialValues?.id || isEmployeeUser

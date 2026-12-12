@@ -7,35 +7,23 @@ import { Drawer, DrawerFooter, DrawerFrame } from '@/components/ui/drawer'
 import { HelpHint } from '@/components/ui/help-hint'
 import { InlineAlert } from '@/components/ui/inline-alert'
 import type { VacancyApiItem } from '@/services/api/shiftsApi'
-import { useBoostShiftMutation } from '@/services/api/purchasesApi'
 import { usersApi } from '@/services/api/usersApi'
 import type { Shift, ShiftStatus } from '@/shared/shifts/types'
-import { isExpiredOwnerListing } from '@/shared/shifts/mapping'
 import { getPublicationTitleKey } from '@/shared/shifts/replacementWording'
-import { isEditableOwnerListing } from '@/shared/shifts/ownerShiftDisplay'
 import { useShiftDetails } from '@/shared/shifts/useShiftDetails'
 import { formatUserDisplayName } from '@/shared/utils/userDisplayName'
 import { useRetainedValue } from '@/shared/lib/hooks/useRetainedValue'
-import { useToast } from '@/shared/lib/hooks/useToast'
-import { triggerHapticFeedback } from '@/shared/utils/haptics'
-import { usePurchaseFlow } from '@/shared/lib/monetization/purchaseFlowContext'
-import { parsePaymentRequired } from '@/shared/lib/monetization/paymentRequired'
-import { waitWithBackoff } from '@/shared/lib/monetization/waitWithBackoff'
-import { useMonetization } from '@/shared/lib/monetization/useMonetization'
 import { ActionConfirmDialog, type ActionConfirmation } from '@/components/ui/action-confirm-dialog'
+import { AddShiftDrawer } from '@/shared/ui/add-shift/AddShiftDrawer'
 import { UserProfileDrawer } from '@/shared/ui/user-profile/UserProfileDrawer'
 import { ShiftReviewSection } from '@/features/reviews/ui/ShiftReviewSection'
 import { DetailsTab } from './DetailsTab'
 import { ShiftApplicantsSection } from './ShiftApplicantsSection'
+import { useShiftBoost } from './useShiftBoost'
+import { useShiftOwnerActions } from './useShiftOwnerActions'
 import { useShiftDetailsScreenController } from './useShiftDetailsScreenController'
 import { DetailsScreenFrame } from './DetailsScreenFrame'
 import { ApplyCoverLetterModal } from './ApplyCoverLetterModal'
-
-export interface ShiftDetailsOwnerActions {
-  onEdit: (id: number) => void
-  onDelete: (id: number) => void
-  isDeleting?: boolean
-}
 
 interface ShiftDetailsScreenProps {
   shift: Shift | null
@@ -49,7 +37,6 @@ interface ShiftDetailsScreenProps {
   isApplied: boolean
   onCancel: (applicationId: number | null | undefined, shiftId: number) => Promise<void>
   isLoading?: boolean
-  ownerActions?: ShiftDetailsOwnerActions
   /** Запрещает повторный вход в профиль владельца из вакансии, открытой из его списка. */
   allowOwnerProfileNavigation?: boolean
   /** Что показать в шторке, пока публикации нет: скелет загрузки или ошибку. */
@@ -115,7 +102,6 @@ function ShiftDetailsContent({
   isApplied,
   onCancel,
   isLoading = false,
-  ownerActions,
   allowOwnerProfileNavigation = true,
 }: ShiftDetailsContentProps) {
   const { t } = useTranslation()
@@ -141,19 +127,6 @@ function ShiftDetailsContent({
     t,
   })
 
-  // После выбора кандидата, закрытия или истечения срока редактирование недоступно.
-  const isExpired =
-    shift.statusTag === 'expired' || (vacancyData ? isExpiredOwnerListing(vacancyData) : false)
-  const canEdit =
-    !isExpired &&
-    shift.listingStatus !== 'filled' &&
-    shift.listingStatus !== 'closed' &&
-    (!vacancyData || isEditableOwnerListing(vacancyData))
-
-  const handleEdit = useCallback(() => {
-    if (canEdit) ownerActions?.onEdit(shift.id)
-  }, [canEdit, ownerActions, shift])
-
   // Профиль владельца подгружаем заранее: иначе запрос стартует вместе с анимацией
   // шторки, и скелет сменяется контентом посреди движения — заметный рывок.
   const prefetchUser = usersApi.usePrefetch('getUser')
@@ -170,42 +143,8 @@ function ShiftDetailsContent({
     setOwnerProfileOpen(false)
   }, [])
 
-  const { showToast } = useToast()
-  const { requestPurchase } = usePurchaseFlow()
-  const [boostShift, { isLoading: isBoosting }] = useBoostShiftMutation()
-
-  // Остаток бесплатных бустов (`monthly_boosts`). Виден только владельцу, пока бэкенд
-  // отдаёт usage (фаза бесплатных лимитов).
-  const { usage } = useMonetization({ skip: !controller.isOwner })
-  const freeBoosts = usage?.monthly_boosts
-
-  // Срочное продвижение: PATCH /boost; при 402 → покупка urgent_boost → повтор.
-  const handleBoost = useCallback(async () => {
-    const boostOnce = () => boostShift(shift.id).unwrap()
-    try {
-      await boostOnce()
-    } catch (error: unknown) {
-      const info = parsePaymentRequired(error)
-      if (!info) return
-      const paid = await requestPurchase(info)
-      if (!paid) return
-      const ok = await waitWithBackoff(async () => {
-        try {
-          await boostOnce()
-          return true
-        } catch (retryError: unknown) {
-          if (parsePaymentRequired(retryError)) return null
-          throw retryError
-        }
-      })
-      if (!ok) {
-        showToast(t('monetization.purchase.processing'), 'error')
-        return
-      }
-    }
-    triggerHapticFeedback('success')
-    showToast(t('monetization.boost.success'), 'success')
-  }, [shift, boostShift, requestPurchase, showToast, t])
+  const owner = useShiftOwnerActions({ shiftId: shift.id, vacancyData, onClose })
+  const boost = useShiftBoost({ shift, vacancyData, isOwner: controller.isOwner })
 
   // Необратимые действия уходят только после подтверждения: случайное нажатие
   // не должно ни удалять публикацию, ни тратить буст, ни отзывать отклик.
@@ -215,16 +154,13 @@ function ShiftDetailsContent({
       description: t('shift.deleteConfirmDesc'),
       confirmLabel: t('common.delete'),
       destructive: true,
-      run: () => ownerActions?.onDelete(shift.id),
+      run: () => void owner.remove(),
     },
     boost: {
       title: t('monetization.boost.confirmTitle'),
-      description:
-        freeBoosts && freeBoosts.remaining > 0
-          ? t('monetization.boost.confirmDescFree', { remaining: freeBoosts.remaining })
-          : t('monetization.boost.confirmDesc'),
+      description: boost.confirmDescription,
       confirmLabel: t('monetization.boost.action'),
-      run: () => void handleBoost(),
+      run: () => void boost.run(),
     },
     cancel: {
       title: t('shift.cancelConfirmTitle'),
@@ -242,69 +178,67 @@ function ShiftDetailsContent({
     },
   }
 
-  const canBoost =
-    controller.isOwner &&
-    shift.urgent !== true &&
-    shift.listingStatus !== 'filled' &&
-    shift.listingStatus !== 'closed'
-
-  const ownerFooter =
-    controller.isOwner && ownerActions ? (
-      <DrawerFooter className="pb-3">
-        <div className="flex flex-col gap-2">
-          {canBoost ? (
-            <>
-              {freeBoosts && freeBoosts.remaining > 0 ? (
-                <p className="text-center text-xs text-muted-foreground">
-                  {t('monetization.usage.boosts', {
-                    remaining: freeBoosts.remaining,
-                    limit: freeBoosts.limit,
-                  })}
-                </p>
-              ) : null}
-              <div className="flex items-center gap-1.5">
-                <Button
-                  variant="outline"
-                  size="md"
-                  onClick={() => setPendingAction('boost')}
-                  loading={isBoosting}
-                  disabled={isBoosting || ownerActions.isDeleting}
-                  className="flex-1"
-                >
-                  <Zap className="h-4 w-4" aria-hidden="true" />
-                  {t('monetization.boost.action')}
-                </Button>
-                <HelpHint topic="urgent" />
-              </div>
-            </>
-          ) : null}
-          <div className="flex gap-4">
-            <Button
-              variant="destructive"
-              size="md"
-              onClick={() => setPendingAction('delete')}
-              disabled={ownerActions.isDeleting || isBoosting}
-              className="flex-1"
-            >
-              {ownerActions.isDeleting
-                ? t('common.deleting', { defaultValue: 'Удаление...' })
-                : t('common.delete')}
-            </Button>
-            {canEdit ? (
+  const ownerFooter = controller.isOwner ? (
+    <DrawerFooter className="pb-3">
+      <div className="flex flex-col gap-2">
+        {boost.urgentUntil ? (
+          <p className="text-center text-xs text-muted-foreground">
+            {t('shift.urgentUntil', { date: boost.urgentUntil })}
+          </p>
+        ) : null}
+        {boost.canBoost ? (
+          <>
+            {boost.freeBoosts ? (
+              <p className="text-center text-xs text-muted-foreground">
+                {t('monetization.usage.boosts', {
+                  remaining: boost.freeBoosts.remaining,
+                  limit: boost.freeBoosts.limit,
+                })}
+              </p>
+            ) : null}
+            <div className="flex items-center gap-1.5">
               <Button
-                variant="gradient"
+                variant="outline"
                 size="md"
-                onClick={handleEdit}
-                disabled={ownerActions.isDeleting || isBoosting}
+                onClick={() => setPendingAction('boost')}
+                loading={boost.isBoosting}
+                disabled={boost.isBoosting || owner.isDeleting}
                 className="flex-1"
               >
-                {t('common.edit')}
+                <Zap className="h-4 w-4" aria-hidden="true" />
+                {t('monetization.boost.action')}
               </Button>
-            ) : null}
-          </div>
+              <HelpHint topic="urgent" />
+            </div>
+          </>
+        ) : null}
+        <div className="flex gap-4">
+          <Button
+            variant="destructive"
+            size="md"
+            onClick={() => setPendingAction('delete')}
+            disabled={owner.isDeleting || boost.isBoosting}
+            className="flex-1"
+          >
+            {owner.isDeleting
+              ? t('common.deleting', { defaultValue: 'Удаление...' })
+              : t('common.delete')}
+          </Button>
+          {owner.canEdit ? (
+            <Button
+              variant="gradient"
+              size="md"
+              onClick={() => owner.setIsEditOpen(true)}
+              disabled={owner.isDeleting || boost.isBoosting}
+              className="flex-1"
+            >
+              {t('common.edit')}
+            </Button>
+          ) : null}
         </div>
-      </DrawerFooter>
-    ) : null
+      </div>
+    </DrawerFooter>
+  ) : null
 
   const applicantFooter =
     !controller.isOwner && !controller.isAccepted && !controller.isRejected ? (
@@ -429,6 +363,14 @@ function ShiftDetailsContent({
         onClose={controller.applyStep.close}
         onSubmit={controller.applyStep.submit}
       />
+
+      {controller.isOwner && vacancyData ? (
+        <AddShiftDrawer
+          open={owner.isEditOpen}
+          onOpenChange={owner.setIsEditOpen}
+          initialValues={vacancyData}
+        />
+      ) : null}
 
       <ActionConfirmDialog
         pending={pendingAction}

@@ -8,20 +8,13 @@ export interface ServerErrorBag {
   errors?: unknown
   message?: unknown
   error?: unknown
-  feature?: unknown
 }
-
-/** Дискриминатор серверного ответа «дубликат вакансии» (feature-флаг бэка). */
-export const vacancyUniquenessToken = 'vacancy_uniqueness'
 
 /**
  * Нормализует «мешок» серверной ошибки в список сообщений.
- * Приоритет: vacancy_uniqueness → errors[] → message → error.
+ * Приоритет: errors[] → message → error.
  */
 export const toServerErrorMessages = (bag: ServerErrorBag): string[] => {
-  if (bag.feature === vacancyUniquenessToken) {
-    return [typeof bag.error === 'string' ? bag.error : vacancyUniquenessToken]
-  }
   if (Array.isArray(bag.errors)) {
     return bag.errors.map(e => String(e))
   }

@@ -14,9 +14,6 @@ interface ActivityListTabProps {
   isError: boolean
   shifts: VacancyApiItem[]
   appliedShifts: VacancyApiItem[]
-  isDeleting: boolean
-  onEdit: (id: number) => void
-  onDelete: (id: number) => void
   onRefresh: () => Promise<void>
 }
 
@@ -27,9 +24,6 @@ export function ActivityListTab({
   isError,
   shifts,
   appliedShifts,
-  isDeleting,
-  onEdit,
-  onDelete,
   onRefresh,
 }: ActivityListTabProps) {
   const { t } = useTranslation()
@@ -48,14 +42,7 @@ export function ActivityListTab({
   } else if (isLoadingAny) {
     content = <FeedCardSkeletonList />
   } else if (activeTab === 'shifts') {
-    content = (
-      <MyShiftsSection
-        shifts={shifts}
-        onEdit={onEdit}
-        onDelete={onDelete}
-        isDeleting={isDeleting}
-      />
-    )
+    content = <MyShiftsSection shifts={shifts} />
   } else {
     content = <MyApplicationsSection appliedShifts={appliedShifts} />
   }

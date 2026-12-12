@@ -12,8 +12,13 @@ describe('тексты доступа сотрудника к контактам
     expect(en.shift.applyPrivacyDescription).toContain('available')
   })
 
-  it('сохраняет различие политик для сотрудника и заведения', () => {
-    expect(ru.help.accept.body).toContain('Контакты заведения доступны сотруднику всегда')
-    expect(ru.help.accept.body).toContain('заведению открываются контакты сотрудника')
+  it('заведению: его контакты сотрудники видят всегда, контакты кандидата — после принятия', () => {
+    expect(ru.help.accept.body).toContain('Ваши контакты сотрудники видят всегда')
+    expect(ru.help.accept.body).toContain('вам открываются его контакты')
+  })
+
+  it('сотруднику: контакты коллеги в приложении не открываются — только в Telegram', () => {
+    expect(ru.help.accept.body_employee).toContain('в уведомлениях Telegram')
+    expect(ru.help.accept.body_employee).not.toContain('открываются')
   })
 })

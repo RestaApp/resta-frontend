@@ -2,10 +2,7 @@ import { useCallback, useMemo, type ComponentProps } from 'react'
 import { useGetShiftByIdQuery, type VacancyApiItem } from '@/services/api/shiftsApi'
 import type { Shift } from '@/shared/shifts/types'
 import { FeedCard } from '@/components/ui/shift-card/ShiftCard'
-import {
-  ShiftDetailsScreen,
-  type ShiftDetailsOwnerActions,
-} from '@/shared/ui/shift-details-screen/ShiftDetailsScreen'
+import { ShiftDetailsScreen } from '@/shared/ui/shift-details-screen/ShiftDetailsScreen'
 import { useDetailOverlay } from '@/shared/navigation/overlayContextHooks'
 
 type ShiftDetailsScreenBindings = Omit<
@@ -17,7 +14,6 @@ interface VacancyCardWithDetailsProps {
   vacancy: VacancyApiItem
   mapToShift: (vacancy: VacancyApiItem) => Shift
   detailsProps: ShiftDetailsScreenBindings
-  ownerActions?: ShiftDetailsOwnerActions
 }
 
 const isVacancyDetailOverlay = (
@@ -32,10 +28,9 @@ export const VacancyCardWithDetails = ({
   vacancy,
   mapToShift,
   detailsProps,
-  ownerActions,
 }: VacancyCardWithDetailsProps) => {
-  const { overlay, openShiftDetail, closeOverlay } = useDetailOverlay()
-  const isOpen = isVacancyDetailOverlay(overlay, vacancy.id)
+  const { pageOverlay, openShiftDetail, closeOverlay } = useDetailOverlay()
+  const isOpen = isVacancyDetailOverlay(pageOverlay, vacancy.id)
 
   const { data: detailVacancy } = useGetShiftByIdQuery(String(vacancy.id), {
     skip: !isOpen,
@@ -91,7 +86,6 @@ export const VacancyCardWithDetails = ({
         {...restDetailsProps}
         onApply={handleDetailsApply}
         onCancel={handleDetailsCancel}
-        ownerActions={ownerActions}
       />
     </>
   )

@@ -17,11 +17,21 @@ export interface DetailOverlayContextValue {
 
 export const DetailOverlayContext = createContext<DetailOverlayContextValue | null>(null)
 
-export function useDetailOverlay(): Omit<DetailOverlayContextValue, 'setOverlay'> {
+interface DetailOverlayApi extends Omit<DetailOverlayContextValue, 'setOverlay'> {
+  /**
+   * Детали, которые рисует сама страница. Открытые по ссылке, из уведомления или
+   * переходом по истории рисует общий `DetailOverlayRenderer` — странице они не видны,
+   * иначе одна и та же шторка монтируется дважды.
+   */
+  pageOverlay: DetailOverlay | null
+}
+
+export function useDetailOverlay(): DetailOverlayApi {
   const ctx = useContext(DetailOverlayContext)
   if (!ctx) throw new Error('useDetailOverlay must be used within DetailOverlayProvider')
   return {
     overlay: ctx.overlay,
+    pageOverlay: ctx.isDeepLinked ? null : ctx.overlay,
     isDeepLinked: ctx.isDeepLinked,
     openShiftDetail: ctx.openShiftDetail,
     openGlobalShiftDetail: ctx.openGlobalShiftDetail,

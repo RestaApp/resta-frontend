@@ -1,10 +1,6 @@
 import { useCallback, useMemo, useState } from 'react'
-import { useTranslation } from 'react-i18next'
 import { useGetShiftByIdQuery } from '@/services/api/shiftsApi'
-import { useToast } from '@/shared/lib/hooks/useToast'
-import { useDeleteShift } from '@/shared/lib/hooks/useDeleteShift'
-import { mapOwnerVacancyToCardShiftWithPhoto } from '@/shared/shifts/mapping'
-import { APP_EVENTS, emitAppEvent } from '@/shared/utils/appEvents'
+import { mapOwnerVacancyToCardShift } from '@/shared/shifts/mapping'
 import { useDetailOverlay } from '@/shared/navigation/overlayContextHooks'
 import { normalizeApplicationStatus } from '@/shared/shifts/applicationStatus'
 import { canModerateListingStatus } from '@/shared/shifts/applicationModeration'
@@ -22,33 +18,28 @@ interface UseStaffApplicantOverlaysParams {
   ownerPhotoUrl: string | null
   handleAccept: (applicationId: number, shiftId: number) => Promise<boolean>
   handleReject: (applicationId: number, shiftId: number) => Promise<boolean>
-  refetchApplications: () => void
 }
 
 /**
  * UI-state слой: оверлеи профиля соискателя и деталей смены (выбор, модерация
- * из дровера, открытие/редактирование/удаление смены).
+ * из дровера, открытие смены).
  */
 export const useStaffApplicantOverlays = ({
   staffItems,
   ownerPhotoUrl,
   handleAccept,
   handleReject,
-  refetchApplications,
 }: UseStaffApplicantOverlaysParams) => {
-  const { t } = useTranslation()
-  const { showToast } = useToast()
-  const { deleteShift, isLoading: isDeletingShift } = useDeleteShift()
-  const { openUserProfile, openShiftDetail, closeOverlay, overlay } = useDetailOverlay()
+  const { openUserProfile, openShiftDetail, closeOverlay, pageOverlay } = useDetailOverlay()
 
   const [selectedApplicant, setSelectedApplicant] = useState<SelectedApplicantState | null>(null)
   const [moderatingAction, setModeratingAction] = useState<'accept' | 'reject' | null>(null)
 
   const selectedItem = useMemo(() => {
     if (!selectedApplicant) return null
-    if (overlay?.type !== 'user' || overlay.id !== selectedApplicant.userId) return null
+    if (pageOverlay?.type !== 'user' || pageOverlay.id !== selectedApplicant.userId) return null
     return findStaffItem(staffItems, selectedApplicant)
-  }, [overlay, selectedApplicant, staffItems])
+  }, [pageOverlay, selectedApplicant, staffItems])
 
   const selectedApplicantUserId =
     selectedItem?.person.user_id ?? selectedItem?.person.user?.id ?? null
@@ -102,11 +93,11 @@ export const useStaffApplicantOverlays = ({
   }, [handleCloseApplicantDetails, handleReject, selectedItem])
 
   const openShiftId = useMemo(() => {
-    if (overlay == null) return null
-    if (overlay.type !== 'shift' && overlay.type !== 'vacancy') return null
-    if (!staffItems.some(item => item.shiftId === overlay.id && item.shiftId > 0)) return null
-    return overlay.id
-  }, [overlay, staffItems])
+    if (pageOverlay == null) return null
+    if (pageOverlay.type !== 'shift' && pageOverlay.type !== 'vacancy') return null
+    if (!staffItems.some(item => item.shiftId === pageOverlay.id && item.shiftId > 0)) return null
+    return pageOverlay.id
+  }, [pageOverlay, staffItems])
 
   const isShiftDetailOpen = openShiftId != null
 
@@ -117,7 +108,7 @@ export const useStaffApplicantOverlays = ({
 
   const mappedShift = useMemo(() => {
     if (!detailVacancy) return null
-    return mapOwnerVacancyToCardShiftWithPhoto(detailVacancy, ownerPhotoUrl)
+    return mapOwnerVacancyToCardShift(detailVacancy, { photoUrl: ownerPhotoUrl })
   }, [detailVacancy, ownerPhotoUrl])
 
   const handleOpenShiftDetails = useCallback(
@@ -132,29 +123,6 @@ export const useStaffApplicantOverlays = ({
   const handleCloseShiftDetails = useCallback(() => {
     closeOverlay()
   }, [closeOverlay])
-
-  const handleEditShift = useCallback(
-    (id: number) => {
-      if (detailVacancy?.id === id) {
-        emitAppEvent(APP_EVENTS.OPEN_ACTIVITY_EDIT_SHIFT, { shift: detailVacancy })
-      }
-    },
-    [detailVacancy]
-  )
-
-  const handleDeleteShift = useCallback(
-    async (id: number) => {
-      try {
-        await deleteShift(String(id))
-        showToast(t('shift.deleted'), 'success')
-        closeOverlay()
-        void refetchApplications()
-      } catch {
-        showToast(t('shift.deleteError'), 'error')
-      }
-    },
-    [closeOverlay, deleteShift, refetchApplications, showToast, t]
-  )
 
   return {
     clearSelectedApplicant,
@@ -176,8 +144,5 @@ export const useStaffApplicantOverlays = ({
     mappedShift,
     handleOpenShiftDetails,
     handleCloseShiftDetails,
-    handleEditShift,
-    handleDeleteShift,
-    isDeletingShift,
   }
 }

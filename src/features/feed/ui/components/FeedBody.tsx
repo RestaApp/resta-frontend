@@ -5,7 +5,6 @@ import { FeedList } from '@/features/feed/ui/components/FeedList'
 import { FeedListArea } from '@/features/feed/ui/components/FeedEmpty'
 import { ConfirmDialog } from '@/components/ui/confirm-dialog'
 import { ApplicationSuccessOverlay } from '@/features/feed/ui/components/ApplicationSuccessOverlay'
-import { SuccessOverlay } from '@/components/ui/success-overlay'
 import { PullToRefresh } from '@/components/ui/PullToRefresh'
 import { useRetainedValue } from '@/shared/lib/hooks/useRetainedValue'
 import type { ReactNode } from 'react'
@@ -75,11 +74,6 @@ export function FeedBody({ vm, header }: FeedBodyProps) {
             onClose={vm.closeShiftDetails}
             onApply={vm.applyFromDetails}
             onCancel={vm.handleCancel}
-            ownerActions={{
-              onEdit: vm.handleEdit,
-              onDelete: vm.handleDelete,
-              isDeleting: vm.isDeleting,
-            }}
           />
         </Suspense>
       ) : null}
@@ -111,8 +105,6 @@ export function FeedBody({ vm, header }: FeedBodyProps) {
         initialFilters={vm.advancedFilters ?? undefined}
         isVacancy={vm.isVacancy}
       />
-
-      <SuccessOverlay state={vm.successState} onClose={vm.closeSuccess} />
     </>
   )
 }
