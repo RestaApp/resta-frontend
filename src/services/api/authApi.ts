@@ -89,7 +89,8 @@ export interface UserData {
   /** Server total across completed replacement shifts, not just the loaded page. */
   completed_shifts_count?: number
   updated_at?: string
-  username: string
+  /** Контактный PII — см. комментарий к `email`. Отсутствует вне view :contact. */
+  username?: string | null
   website: string | null
   /** Расписание работы заведения (ключи — дни или служебные поля вроде schedule) */
   business_hours?: Record<string, string> | null
