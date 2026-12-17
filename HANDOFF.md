@@ -38,6 +38,10 @@ GET /api/v1/shifts?user_id=42&shift_type=vacancy
 
 ## Терминология
 
+### Сверенные контракты — 17.12.2026
+
+- Контакт по отклику виден в приложении по тому же правилу, по которому его рассылает бот: автор публикации (заведение или сотрудник — автор замены) получает контактный вид профиля откликнувшегося в `GET /api/v1/users/:id`, пока отклик `pending` или `accepted`; откликнувшийся получает контакт автора после `accepted`. После отклонения или отзыва контактные поля снова не приходят. Для заведения `meta.contact_access.revealed` по откликнувшемуся — `true`, кнопка «Показать контакт» не нужна. Тексты приведены к этому правилу: `shift.applyPrivacyTitle` / `applyPrivacyDescription`, `help.accept.body` / `body_employee`, `onboarding.telegram.copy.employee.phoneHint` и `venue.phoneHint`.
+
 ### Сверенные контракты — 15.12.2026
 
 - `username` — контактное поле наравне с `telegram_id`, `phone`, `email`: приходит только в `UserBlueprint(:contact)` — в своём профиле и там, где контакты открыты (`UserPolicy#show_contacts?`). В `GET /api/v1/users`, в чужом профиле без доступа и во вложенных профилях (автор публикации, соискатель, автор отзыва) поля нет. Тип — `username?: string | null` (`src/services/api/authApi.ts`); шапка профиля печатает ник, только если он пришёл.

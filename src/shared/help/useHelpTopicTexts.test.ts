@@ -73,12 +73,12 @@ describe('useHelpTopicTexts · формулировка по роли', () => {
     expect(body).not.toContain('ваканси')
   })
 
-  it('принятие отклика: заведению — про открытие контактов, сотруднику — про обмен в Telegram', () => {
-    expect(texts('accept').body).toContain('вам открываются его контакты')
+  it('принятие отклика: заведению — его контакты видны всегда, сотруднику — открываются после принятия', () => {
+    expect(texts('accept').body).toContain('Ваши контакты сотрудники видят всегда')
 
     as('employee')
     const { body } = texts('accept')
-    expect(body).toContain('Контактами вы обмениваетесь в уведомлениях Telegram')
+    expect(body).toContain('ваши контакты открываются ему')
     expect(body).not.toContain('заведени')
   })
 

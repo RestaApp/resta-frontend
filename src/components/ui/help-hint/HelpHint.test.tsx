@@ -42,7 +42,9 @@ describe('HelpHint', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Подробнее: Принятие отклика' }))
 
     expect(screen.getByRole('heading', { name: 'Принятие отклика' })).toBeInTheDocument()
-    expect(screen.getByText(/вам открываются его контакты/)).toBeInTheDocument()
+    expect(
+      screen.getByText(/Контакты кандидата доступны вам сразу после отклика/)
+    ).toBeInTheDocument()
     expect(mocks.useMonetization).toHaveBeenCalled()
   })
 })

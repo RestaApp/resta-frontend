@@ -348,7 +348,7 @@
     "completion": "Profile completion",
     "experienceYearsLabel": "Experience (years)",
     "experienceCalculatedHint": "Calculated from the specified employment history",
-    "openToWorkDescription": "When enabled, your profile is visible to venues in the catalog.",
+    "openToWorkDescription": "When enabled, your profile is visible to venues in the catalog, and they can unlock your contacts.",
     "skillsExample": "e.g. knife skills, HACCP knowledge",
     "phoneRequired": "Phone",
     "phoneHint": "International format. Start with +375 or 8",
@@ -514,8 +514,8 @@
     },
     "accept": {
       "title": "Accepting an application",
-      "body": "When you accept a candidate, the listing closes and their contacts become available to you. Employees can always see your contacts. Other applications stay as backups.",
-      "body_employee": "When you accept a candidate, the listing closes. You exchange contacts through Telegram notifications: theirs arrive with the application, yours are sent to them once you accept. Other applications stay as backups."
+      "body": "A candidate's contacts are available to you as soon as they apply — in the bot message and in their profile. When you accept a candidate, the listing closes. Employees can always see your contacts. Other applications stay as backups.",
+      "body_employee": "A candidate's contacts are available to you as soon as they apply — in the bot message and in their profile. When you accept a candidate, the listing closes and your contacts become available to them. Other applications stay as backups."
     },
     "priceList": {
       "title": "Price list",
@@ -675,8 +675,8 @@
     "coverMessagePresetSimilar": "Worked in similar venues",
     "coverMessagePresetCustom": "Custom message",
     "coverMessagePlaceholderShort": "Ready to start by 15:45, grill experience — yes.",
-    "applyPrivacyTitle": "The manager will see the message",
-    "applyPrivacyDescription": "Venue contacts are available in its profile.",
+    "applyPrivacyTitle": "The listing author will get your contacts",
+    "applyPrivacyDescription": "They will see your phone and Telegram username right away, together with your message.",
     "sendApplication": "Send application",
     "sending": "Sending...",
     "workTime": "Work time",
@@ -956,13 +956,13 @@
       "copy": {
         "employee": {
           "subtitle": "Venues can contact you in Telegram",
-          "phoneHint": "Your phone number is hidden until your application is accepted.",
+          "phoneHint": "Your number is shown to those you apply to.",
           "shieldTitle": "No middlemen.",
           "shieldText": "No deposits. Resta only connects you."
         },
         "venue": {
           "subtitle": "Candidates can contact your manager",
-          "phoneHint": "This number will be visible to candidates after you hire them.",
+          "phoneHint": "Employees can see this number in your venue profile.",
           "shieldTitle": "Find staff for your venue.",
           "shieldText": "Complete your profile, publish a vacancy or a shift, and review applications."
         },
