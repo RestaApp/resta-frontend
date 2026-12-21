@@ -793,6 +793,9 @@
     "specializationRequired": "Необходимо выбрать хотя бы одну специализацию.",
     "requiredField": "Обязательное поле.",
     "fillRequired": "Заполните все обязательные поля.",
+    "invalidEmail": "Введите почту в виде name@example.com.",
+    "invalidLink": "Введите ссылку без пробелов, например https://example.by.",
+    "checkContacts": "Проверьте почту и ссылки.",
     "paymentTooHigh": "Сумма оплаты не должна превышать {{max}}."
   },
   "roles": {

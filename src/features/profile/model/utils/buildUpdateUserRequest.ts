@@ -1,5 +1,6 @@
 import type { ApiRole } from '@/shared/types/roles.types'
 import type { UpdateUserRequest } from '@/services/api/usersApi'
+import { normalizeExternalUrl } from '@/shared/utils/externalUrl'
 import { toE164 } from '@/shared/utils/phone'
 import { sanitizeLocations } from '@/shared/utils/location'
 import { isBusinessApiRole } from '@/shared/utils/roles'
@@ -107,8 +108,11 @@ export const buildUpdateUserRequest = (
   const initialCity = normalizeStringOrNull(source.city)
   const currentLocation = sanitizeLocations(formData.location)
   const initialLocation = sanitizeLocations(source.location)
-  const currentWebsite = normalizeStringOrNull(formData.website)
-  const initialWebsite = normalizeStringOrNull(source.website)
+  // Сервер принимает только абсолютную ссылку http(s): адрес без схемы дополняем до https.
+  // Исходное значение приводим так же — иначе нетронутая ссылка, сохранённая без схемы,
+  // выглядела бы изменённой и уходила на сервер при каждом сохранении.
+  const currentWebsite = normalizeExternalUrl(formData.website) || null
+  const initialWebsite = normalizeExternalUrl(source.website) || null
   const currentBusinessHours = formValueToBusinessHoursRecord(formData.businessHours) ?? null
   const initialBusinessHours = formValueToBusinessHoursRecord(source.businessHours) ?? null
   const currentEmail = normalizeStringOrNull(formData.email)
@@ -129,8 +133,8 @@ export const buildUpdateUserRequest = (
   const initialSupplierCategory = source.supplierCategory.trim()
   const currentSupplierTypes = uniqueStrings(formData.supplierTypes)
   const initialSupplierTypes = uniqueStrings(source.supplierTypes)
-  const currentPriceListUrl = normalizeStringOrNull(formData.priceListUrl)
-  const initialPriceListUrl = normalizeStringOrNull(source.priceListUrl)
+  const currentPriceListUrl = normalizeExternalUrl(formData.priceListUrl) || null
+  const initialPriceListUrl = normalizeExternalUrl(source.priceListUrl) || null
   const currentRestaurantFormat = formData.restaurantFormat.trim()
   const initialRestaurantFormat = source.restaurantFormat.trim()
   const currentCuisineTypes = uniqueStrings(formData.cuisineTypes)

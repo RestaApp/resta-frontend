@@ -22,6 +22,7 @@ import { SupplierTypesField } from './SupplierTypesField'
 interface EditProfileStepSupplierInfoProps {
   formData: ProfileFormData
   bioSuffix: string
+  fieldErrors: Partial<Record<keyof ProfileFormData, string>>
   isLoading: boolean
   supplierTypeOptions: string[]
   isSupplierTypesLoading: boolean
@@ -33,6 +34,7 @@ interface EditProfileStepSupplierInfoProps {
 export const EditProfileStepSupplierInfo = memo(function EditProfileStepSupplierInfo({
   formData,
   bioSuffix,
+  fieldErrors,
   isLoading,
   supplierTypeOptions,
   isSupplierTypesLoading,
@@ -78,7 +80,11 @@ export const EditProfileStepSupplierInfo = memo(function EditProfileStepSupplier
         onChange={next => updateField('location', next)}
       />
 
-      <FormField label={t('profile.venueWebsite')} hint={t('profile.venueWebsiteHint')}>
+      <FormField
+        label={t('profile.venueWebsite')}
+        hint={t('profile.venueWebsiteHint')}
+        error={fieldErrors.website}
+      >
         <Input
           type="url"
           inputMode="url"
@@ -87,12 +93,14 @@ export const EditProfileStepSupplierInfo = memo(function EditProfileStepSupplier
           onChange={e => updateField('website', e.target.value)}
           placeholder={t('profile.form.websitePlaceholder')}
           disabled={isLoading}
+          aria-invalid={fieldErrors.website ? true : undefined}
         />
       </FormField>
 
       <FormField
         label={t('profile.priceListUrl')}
         hint={t('profile.priceListUrlHint')}
+        error={fieldErrors.priceListUrl}
         labelAdornment={<HelpHint topic="priceList" />}
       >
         {priceListLocked ? (
@@ -114,6 +122,7 @@ export const EditProfileStepSupplierInfo = memo(function EditProfileStepSupplier
             onChange={e => updateField('priceListUrl', e.target.value)}
             placeholder={t('profile.form.websitePlaceholder')}
             disabled={isLoading}
+            aria-invalid={fieldErrors.priceListUrl ? true : undefined}
           />
         )}
       </FormField>
@@ -125,6 +134,7 @@ export const EditProfileStepSupplierInfo = memo(function EditProfileStepSupplier
       <EditProfileStepAbout
         formData={formData}
         bioSuffix={bioSuffix}
+        fieldErrors={fieldErrors}
         isLoading={isLoading}
         updateField={updateField}
       />

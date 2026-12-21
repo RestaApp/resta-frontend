@@ -97,6 +97,16 @@ describe('useEditProfileFormController — навигация по шагам', 
     expect(result.current.fieldErrors.lastName).toBeUndefined()
   })
 
+  it('неверная почта с последнего шага не мешает переходить между шагами', () => {
+    const { result } = setup()
+
+    act(() => result.current.updateField('email', 'нет почты'))
+    act(() => result.current.handleNext())
+
+    expect(result.current.step).toBe(1)
+    expect(result.current.fieldErrors).toEqual({})
+  })
+
   it('handleBack уменьшает шаг и сбрасывает ошибки', () => {
     const { result } = setup({ initialStep: 1 })
 
@@ -165,6 +175,93 @@ describe('useEditProfileFormController — валидация и сохране�
 
     expect(updateUser).not.toHaveBeenCalled()
     expect(onSuccess).toHaveBeenCalled()
+  })
+
+  it('handleSave не сохраняет профиль с почтой, которая не похожа на адрес', async () => {
+    const { result } = setup()
+
+    act(() => result.current.updateField('email', 'нет почты'))
+    await act(async () => {
+      await result.current.handleSave()
+    })
+
+    expect(result.current.fieldErrors.email).toBe('validation.invalidEmail')
+    expect(showToast).toHaveBeenCalledWith('validation.checkContacts', 'warning')
+    expect(updateUser).not.toHaveBeenCalled()
+  })
+
+  it('handleSave не сохраняет профиль со ссылкой с пробелом', async () => {
+    const { result } = setup()
+
+    act(() => result.current.updateField('website', 'veranda by'))
+    act(() => result.current.updateField('priceListUrl', 'https://veranda.by/прайс лист'))
+    await act(async () => {
+      await result.current.handleSave()
+    })
+
+    expect(result.current.fieldErrors.website).toBe('validation.invalidLink')
+    expect(result.current.fieldErrors.priceListUrl).toBe('validation.invalidLink')
+    expect(showToast).toHaveBeenCalledWith('validation.checkContacts', 'warning')
+    expect(updateUser).not.toHaveBeenCalled()
+  })
+
+  it('вместе с пустым обязательным полем просит заполнить обязательные поля', async () => {
+    const { result } = setup({ baseFormData: baseEmployee({ name: '  ' }) })
+
+    act(() => result.current.updateField('email', 'нет почты'))
+    await act(async () => {
+      await result.current.handleSave()
+    })
+
+    expect(result.current.fieldErrors.email).toBe('validation.invalidEmail')
+    expect(showToast).toHaveBeenCalledWith('validation.fillRequired', 'warning')
+  })
+
+  it('ошибка телефона снимается, как только номер исправлен', async () => {
+    const { result } = setup({ baseFormData: baseEmployee({ phone: 'abc' }) })
+
+    await act(async () => {
+      await result.current.handleSave()
+    })
+    act(() => result.current.updateField('phone', '+375291234567'))
+
+    expect(result.current.fieldErrors.phone).toBeUndefined()
+  })
+
+  it('ошибка почты снимается, как только адрес исправлен', async () => {
+    const { result } = setup()
+
+    act(() => result.current.updateField('email', 'нет почты'))
+    await act(async () => {
+      await result.current.handleSave()
+    })
+    act(() => result.current.updateField('email', 'chef@example.by'))
+
+    expect(result.current.fieldErrors.email).toBeUndefined()
+  })
+
+  it('сохранение без города тоже останавливается на неверной ссылке', async () => {
+    const { result } = setup({ baseFormData: baseEmployee({ city: '' }) })
+
+    act(() => result.current.updateField('website', 'veranda by'))
+    await act(async () => {
+      await result.current.handleSaveWithoutCity()
+    })
+
+    expect(result.current.fieldErrors.website).toBe('validation.invalidLink')
+    expect(showToast).toHaveBeenCalledWith('validation.checkContacts', 'warning')
+    expect(updateUser).not.toHaveBeenCalled()
+  })
+
+  it('нетронутая почта старого вида сохранению не мешает', async () => {
+    const { result } = setup({ baseFormData: baseEmployee({ email: 'нет почты' }) })
+
+    await act(async () => {
+      await result.current.handleSave()
+    })
+
+    expect(result.current.fieldErrors.email).toBeUndefined()
+    expect(updateUser).toHaveBeenCalledTimes(1)
   })
 
   it('маппит серверную ошибку "phone has already been taken" в fieldErrors.phone', async () => {

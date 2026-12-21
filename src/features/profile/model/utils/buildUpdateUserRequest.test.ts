@@ -143,6 +143,69 @@ describe('buildUpdateUserRequest', () => {
     expect(req.supplier_profile_attributes?.price_list_url).toBe('https://x.by/price.pdf')
   })
 
+  it('restaurant: сайт без схемы уходит на сервер как https-ссылка', () => {
+    const base = baseForm({ website: '' })
+    const req = buildUpdateUserRequest(
+      baseForm({ website: ' example.by ' }),
+      'restaurant',
+      base
+    ).user
+    expect(req.website).toBe('https://example.by')
+  })
+
+  it('restaurant: сайт со схемой уходит как введён, очищенный — как null', () => {
+    const base = baseForm({ website: 'https://example.by' })
+    const changed = buildUpdateUserRequest(
+      baseForm({ website: 'http://example.by/menu' }),
+      'restaurant',
+      base
+    ).user
+    const cleared = buildUpdateUserRequest(baseForm({ website: '  ' }), 'restaurant', base).user
+    expect(changed.website).toBe('http://example.by/menu')
+    expect(cleared.website).toBeNull()
+  })
+
+  it('restaurant: сохранённый сайт со схемой повторно не шлётся', () => {
+    const base = baseForm({ website: 'https://example.by' })
+    const req = buildUpdateUserRequest(
+      baseForm({ website: 'https://example.by' }),
+      'restaurant',
+      base
+    ).user
+    expect('website' in req).toBe(false)
+  })
+
+  it('restaurant: нетронутый сайт, сохранённый без схемы, повторно не шлётся', () => {
+    const base = baseForm({ website: 'example.by', bio: '' })
+    const req = buildUpdateUserRequest(
+      baseForm({ website: 'example.by', bio: 'Новое описание' }),
+      'restaurant',
+      base
+    ).user
+    expect('website' in req).toBe(false)
+    expect(req.bio).toBe('Новое описание')
+  })
+
+  it('supplier: нетронутый прайс-лист со старым значением повторно не шлётся', () => {
+    const base = baseForm({ priceListUrl: 'см. http://example.by', deliveryAvailable: false })
+    const req = buildUpdateUserRequest(
+      baseForm({ priceListUrl: 'см. http://example.by', deliveryAvailable: true }),
+      'supplier',
+      base
+    ).user
+    expect(req.supplier_profile_attributes).toEqual({ delivery_available: true })
+  })
+
+  it('supplier: прайс-лист без схемы уходит на сервер как https-ссылка', () => {
+    const base = baseForm({ priceListUrl: '' })
+    const req = buildUpdateUserRequest(
+      baseForm({ priceListUrl: 'example.by/price.pdf' }),
+      'supplier',
+      base
+    ).user
+    expect(req.supplier_profile_attributes?.price_list_url).toBe('https://example.by/price.pdf')
+  })
+
   it('employee не шлёт бизнес-поля (website/location)', () => {
     const base = baseForm()
     const req = buildUpdateUserRequest(baseForm({ website: 'https://x.by' }), 'employee', base).user

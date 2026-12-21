@@ -16,6 +16,7 @@ interface EditProfileStepVenueInfoProps {
   apiRole: ApiRole | null
   formData: ProfileFormData
   bioSuffix: string
+  fieldErrors: Partial<Record<keyof ProfileFormData, string>>
   isLoading: boolean
   updateField: <K extends keyof ProfileFormData>(field: K, value: ProfileFormData[K]) => void
 }
@@ -25,6 +26,7 @@ export const EditProfileStepVenueInfo = memo(function EditProfileStepVenueInfo({
   apiRole,
   formData,
   bioSuffix,
+  fieldErrors,
   isLoading,
   updateField,
 }: EditProfileStepVenueInfoProps) {
@@ -80,7 +82,11 @@ export const EditProfileStepVenueInfo = memo(function EditProfileStepVenueInfo({
         onChange={next => updateField('location', next)}
       />
 
-      <FormField label={t('profile.venueWebsite')} hint={t('profile.venueWebsiteHint')}>
+      <FormField
+        label={t('profile.venueWebsite')}
+        hint={t('profile.venueWebsiteHint')}
+        error={fieldErrors.website}
+      >
         <Input
           type="url"
           inputMode="url"
@@ -89,12 +95,14 @@ export const EditProfileStepVenueInfo = memo(function EditProfileStepVenueInfo({
           onChange={e => updateField('website', e.target.value)}
           placeholder={t('profile.form.websitePlaceholder')}
           disabled={isLoading}
+          aria-invalid={fieldErrors.website ? true : undefined}
         />
       </FormField>
 
       <EditProfileStepAbout
         formData={formData}
         bioSuffix={bioSuffix}
+        fieldErrors={fieldErrors}
         isLoading={isLoading}
         updateField={updateField}
       />

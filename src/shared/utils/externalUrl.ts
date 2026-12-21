@@ -7,3 +7,11 @@ export function normalizeExternalUrl(raw: string): string {
   if (/^https?:\/\//i.test(t)) return t
   return `https://${t}`
 }
+
+/**
+ * Абсолютная ссылка http(s) без пробельных и управляющих символов — то же правило, что у
+ * сервера (HttpUrlValidator): всё остальное он отклоняет с 422.
+ */
+export function isHttpUrl(value: string): boolean {
+  return /^https?:\/\/[^\s\p{Cc}/?#][^\s\p{Cc}]*$/iu.test(value)
+}

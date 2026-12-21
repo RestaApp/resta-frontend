@@ -93,6 +93,7 @@ export const EditProfileStepContent = memo(function EditProfileStepContent({
       <EditProfileStepAbout
         formData={formData}
         bioSuffix={bioSuffix}
+        fieldErrors={fieldErrors}
         isLoading={isLoading}
         updateField={updateField}
       />
@@ -130,6 +131,7 @@ export const EditProfileStepContent = memo(function EditProfileStepContent({
           apiRole={apiRole}
           formData={formData}
           bioSuffix={bioSuffix}
+          fieldErrors={fieldErrors}
           isLoading={isLoading}
           updateField={updateField}
         />
@@ -140,6 +142,7 @@ export const EditProfileStepContent = memo(function EditProfileStepContent({
       <EditProfileStepSupplierInfo
         formData={formData}
         bioSuffix={bioSuffix}
+        fieldErrors={fieldErrors}
         isLoading={isLoading}
         supplierTypeOptions={supplierTypeOptions}
         isSupplierTypesLoading={isSupplierTypesLoading}
@@ -167,6 +170,7 @@ export const EditProfileStepContent = memo(function EditProfileStepContent({
     <EditProfileStepAbout
       formData={formData}
       bioSuffix={bioSuffix}
+      fieldErrors={fieldErrors}
       isLoading={isLoading}
       updateField={updateField}
     />

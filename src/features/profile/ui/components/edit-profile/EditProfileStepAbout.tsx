@@ -8,6 +8,7 @@ import type { ProfileFormData } from '../../../model/utils/buildUpdateUserReques
 interface EditProfileStepAboutProps {
   formData: ProfileFormData
   bioSuffix: string
+  fieldErrors: Partial<Record<keyof ProfileFormData, string>>
   isLoading: boolean
   updateField: <K extends keyof ProfileFormData>(field: K, value: ProfileFormData[K]) => void
 }
@@ -15,6 +16,7 @@ interface EditProfileStepAboutProps {
 export const EditProfileStepAbout = memo(function EditProfileStepAbout({
   formData,
   bioSuffix,
+  fieldErrors,
   isLoading,
   updateField,
 }: EditProfileStepAboutProps) {
@@ -33,13 +35,14 @@ export const EditProfileStepAbout = memo(function EditProfileStepAbout({
         />
       </FormField>
 
-      <FormField label={t('profile.email')}>
+      <FormField label={t('profile.email')} error={fieldErrors.email}>
         <Input
           type="email"
           value={formData.email}
           onChange={e => updateField('email', e.target.value)}
           placeholder={t('profile.form.emailPlaceholder')}
           disabled={isLoading}
+          aria-invalid={fieldErrors.email ? true : undefined}
         />
       </FormField>
     </>

@@ -8,6 +8,10 @@ import {
   sortWorkHistoryByStartDate,
 } from '@/shared/utils/workHistory'
 import { buildUpdateUserRequest, type ProfileFormData } from '../utils/buildUpdateUserRequest'
+import {
+  findInvalidContactFields,
+  type ProfileContactField,
+} from '../utils/findInvalidContactFields'
 import type { ApiRole } from '@/shared/types/roles.types'
 
 export type EditProfileField =
@@ -17,6 +21,7 @@ export type EditProfileField =
   | 'city'
   | 'position'
   | 'specializations'
+  | ProfileContactField
 
 export type EditProfileErrors = Partial<Record<EditProfileField, string>>
 export type EditProfileStep = 0 | 1 | 2
@@ -33,6 +38,42 @@ interface UseEditProfileFormControllerParams {
   ) => Promise<{ success: boolean; errors?: string[] }>
   showToast: (message: string, variant?: 'success' | 'error' | 'warning' | 'info') => void
   t: (key: string, options?: { defaultValue?: string }) => string
+}
+
+const CONTACT_ERROR_KEYS: Record<ProfileContactField, string> = {
+  email: 'validation.invalidEmail',
+  website: 'validation.invalidLink',
+  priceListUrl: 'validation.invalidLink',
+}
+
+/**
+ * Сообщение, с которым сохранение останавливается: «заполните обязательные поля» не подходит,
+ * когда неверно заполнены только необязательные почта и ссылки.
+ */
+const saveBlockedMessageKey = (fields: string[]) =>
+  fields.every(field => Object.hasOwn(CONTACT_ERROR_KEYS, field))
+    ? 'validation.checkContacts'
+    : 'validation.fillRequired'
+
+/** Данные формы после изменения поля — вместе с тем, что это изменение тянет за собой. */
+const applyFieldChange = <K extends keyof ProfileFormData>(
+  base: ProfileFormData,
+  field: K,
+  value: ProfileFormData[K]
+): ProfileFormData => {
+  const next: ProfileFormData = { ...base, [field]: value }
+  if (field === 'phone' && typeof value === 'string') {
+    next.phone = formatPhoneInput(value)
+  }
+  if (field === 'position' && value !== base.position) {
+    next.specializations = []
+  }
+  if (field === 'workHistory' && Array.isArray(value)) {
+    next.workHistory = sortWorkHistoryByStartDate(value)
+    const calculatedExperience = calculateExperienceYears(next.workHistory)
+    if (calculatedExperience !== null) next.experienceYears = calculatedExperience
+  }
+  return next
 }
 
 const getTotalSteps = (apiRole: ApiRole | null) => {
@@ -112,6 +153,21 @@ export const useEditProfileFormController = ({
     [apiRole, t]
   )
 
+  // Ошибки, с которыми профиль не сохранить: обязательные поля и формат почты и ссылок.
+  // Почта и ссылки стоят на последнем шаге, поэтому переходу между шагами не мешают.
+  const buildSaveErrors = useCallback(
+    (data: ProfileFormData, allowEmptyCity: boolean): EditProfileErrors => {
+      const nextErrors = buildValidationErrors(data, allowEmptyCity)
+
+      findInvalidContactFields(data, baseFormData).forEach(field => {
+        nextErrors[field] = t(CONTACT_ERROR_KEYS[field])
+      })
+
+      return nextErrors
+    },
+    [baseFormData, buildValidationErrors, t]
+  )
+
   const buildStepValidationErrors = useCallback(
     (targetStep: EditProfileStep, data: ProfileFormData): EditProfileErrors => {
       if (targetStep === 0) {
@@ -140,10 +196,10 @@ export const useEditProfileFormController = ({
       return
     }
 
-    const nextErrors = buildValidationErrors(formData, true)
+    const nextErrors = buildSaveErrors(formData, true)
     setFieldErrors(nextErrors)
     if (Object.keys(nextErrors).length > 0) {
-      showToast(t('validation.fillRequired'), 'warning')
+      showToast(t(saveBlockedMessageKey(Object.keys(nextErrors))), 'warning')
       return
     }
 
@@ -184,7 +240,7 @@ export const useEditProfileFormController = ({
   }, [
     apiRole,
     baseFormData,
-    buildValidationErrors,
+    buildSaveErrors,
     formData,
     mapApiErrorsToFieldErrors,
     onSuccess,
@@ -196,12 +252,12 @@ export const useEditProfileFormController = ({
 
   const handleSave = useCallback(async () => {
     setHasAttemptedSave(true)
-    const nextErrors = buildValidationErrors(formData, false)
+    const nextErrors = buildSaveErrors(formData, false)
     setFieldErrors(nextErrors)
 
-    const hasNonCityErrors = Object.entries(nextErrors).some(([key]) => key !== 'city')
-    if (hasNonCityErrors) {
-      showToast(t('validation.fillRequired'), 'warning')
+    const fieldsExceptCity = Object.keys(nextErrors).filter(key => key !== 'city')
+    if (fieldsExceptCity.length > 0) {
+      showToast(t(saveBlockedMessageKey(fieldsExceptCity)), 'warning')
       return
     }
 
@@ -212,7 +268,7 @@ export const useEditProfileFormController = ({
     }
 
     await performSave()
-  }, [buildValidationErrors, formData, performSave, showToast, t])
+  }, [buildSaveErrors, formData, performSave, showToast, t])
 
   const handleNext = useCallback(() => {
     const nextErrors = buildStepValidationErrors(step, formData)
@@ -239,29 +295,15 @@ export const useEditProfileFormController = ({
 
   const updateField = useCallback(
     <K extends keyof ProfileFormData>(field: K, value: ProfileFormData[K]) => {
-      let nextFormData: ProfileFormData | null = null
-      setDraftFormData(prev => {
-        const base = prev ?? baseFormData
-        const next: ProfileFormData = { ...base, [field]: value }
-        if (field === 'phone' && typeof value === 'string') {
-          next.phone = formatPhoneInput(value)
-        }
-        if (field === 'position' && value !== base.position) {
-          next.specializations = []
-        }
-        if (field === 'workHistory' && Array.isArray(value)) {
-          next.workHistory = sortWorkHistoryByStartDate(value)
-          const calculatedExperience = calculateExperienceYears(next.workHistory)
-          if (calculatedExperience !== null) next.experienceYears = calculatedExperience
-        }
-        nextFormData = next
-        return next
-      })
+      setDraftFormData(prev => applyFieldChange(prev ?? baseFormData, field, value))
 
-      if (!hasAttemptedSave || !nextFormData) return
-      setFieldErrors(buildValidationErrors(nextFormData, false))
+      // После попытки сохранить ошибки пересчитываются на каждое изменение. Считаем их от
+      // данных формы, а не из функции обновления состояния: React вызывает её позже.
+      if (hasAttemptedSave) {
+        setFieldErrors(buildSaveErrors(applyFieldChange(formData, field, value), false))
+      }
     },
-    [baseFormData, buildValidationErrors, hasAttemptedSave]
+    [baseFormData, buildSaveErrors, formData, hasAttemptedSave]
   )
 
   const handleSaveWithoutCity = useCallback(async () => {

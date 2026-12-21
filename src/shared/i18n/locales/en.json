@@ -781,6 +781,9 @@
     "specializationRequired": "Select at least one specialization.",
     "requiredField": "Required field.",
     "fillRequired": "Fill in all required fields.",
+    "invalidEmail": "Enter an email like name@example.com.",
+    "invalidLink": "Enter a link without spaces, like https://example.by.",
+    "checkContacts": "Check the email and links.",
     "paymentTooHigh": "Payment must be less than {{max}}."
   },
   "roles": {
