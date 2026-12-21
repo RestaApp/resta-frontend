@@ -67,5 +67,9 @@ export const purchasesApi = api.injectEndpoints({
   }),
 })
 
-export const { useGetPurchasesQuery, usePurchaseCheckoutMutation, useBoostShiftMutation } =
-  purchasesApi
+export const {
+  useGetPurchasesQuery,
+  useLazyGetPurchasesQuery,
+  usePurchaseCheckoutMutation,
+  useBoostShiftMutation,
+} = purchasesApi

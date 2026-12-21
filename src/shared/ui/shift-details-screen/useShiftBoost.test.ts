@@ -209,6 +209,37 @@ describe('useShiftBoost · запрос', () => {
     )
   })
 
+  it('пока открыто окно покупки, буст занят и повторный запуск ничего не делает', async () => {
+    let finishPurchase: (paid: boolean) => void = () => {}
+    mocks.boostShift
+      .mockReturnValueOnce(rejected(PAYMENT_REQUIRED))
+      .mockReturnValueOnce(resolved({}))
+    mocks.requestPurchase.mockReturnValue(
+      new Promise<boolean>(resolve => (finishPurchase = resolve))
+    )
+    const { result } = renderBoost()
+
+    let first: Promise<void> = Promise.resolve()
+    await act(async () => {
+      first = result.current.run()
+      await Promise.resolve()
+    })
+    expect(result.current.isBoosting).toBe(true)
+
+    act(() => {
+      void result.current.run()
+    })
+    expect(mocks.boostShift).toHaveBeenCalledTimes(1)
+    expect(mocks.requestPurchase).toHaveBeenCalledTimes(1)
+
+    await act(async () => {
+      finishPurchase(true)
+      await first
+    })
+    expect(result.current.isBoosting).toBe(false)
+    expect(mocks.boostShift).toHaveBeenCalledTimes(2)
+  })
+
   it('ошибка, не связанная с оплатой, покупку не открывает', async () => {
     mocks.boostShift.mockReturnValue(rejected({ status: 500 }))
     const { result } = renderBoost()

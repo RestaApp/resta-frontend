@@ -4,11 +4,10 @@ import { useBoostShiftMutation } from '@/services/api/purchasesApi'
 import type { VacancyApiItem } from '@/services/api/shiftsApi'
 import { formatBoostDeadline, getOwnerShiftListingStatus } from '@/shared/shifts/ownerShiftDisplay'
 import type { Shift } from '@/shared/shifts/types'
+import { useSingleFlight } from '@/shared/lib/hooks/useSingleFlight'
 import { useToast } from '@/shared/lib/hooks/useToast'
-import { parsePaymentRequired } from '@/shared/lib/monetization/paymentRequired'
-import { usePurchaseFlow } from '@/shared/lib/monetization/purchaseFlowContext'
 import { useMonetization } from '@/shared/lib/monetization/useMonetization'
-import { waitWithBackoff } from '@/shared/lib/monetization/waitWithBackoff'
+import { usePaidAction, type PaidActionOutcome } from '@/shared/lib/monetization/usePaidAction'
 import { triggerHapticFeedback } from '@/shared/utils/haptics'
 
 interface UseShiftBoostParams {
@@ -27,8 +26,8 @@ interface UseShiftBoostParams {
 export const useShiftBoost = ({ shift, vacancyData, isOwner }: UseShiftBoostParams) => {
   const { t } = useTranslation()
   const { showToast } = useToast()
-  const { requestPurchase } = usePurchaseFlow()
-  const [boostShift, { isLoading: isBoosting }] = useBoostShiftMutation()
+  const runPaid = usePaidAction()
+  const [boostShift] = useBoostShiftMutation()
 
   // Остаток бесплатных бустов (`monthly_boosts`). Виден только владельцу, пока бэкенд
   // отдаёт usage (фаза бесплатных лимитов).
@@ -40,32 +39,27 @@ export const useShiftBoost = ({ shift, vacancyData, isOwner }: UseShiftBoostPara
   const isUnavailable = terms?.boost?.price === null && !freeBoosts
 
   // PATCH /boost; при 402 → покупка urgent_boost → повтор.
-  const run = useCallback(async () => {
-    const boostOnce = () => boostShift(shift.id).unwrap()
+  const boost = useCallback(async () => {
+    let outcome: PaidActionOutcome<unknown>
     try {
-      await boostOnce()
-    } catch (error: unknown) {
-      const info = parsePaymentRequired(error)
-      if (!info) return
-      const paid = await requestPurchase(info)
-      if (!paid) return
-      const ok = await waitWithBackoff(async () => {
-        try {
-          await boostOnce()
-          return true
-        } catch (retryError: unknown) {
-          if (parsePaymentRequired(retryError)) return null
-          throw retryError
-        }
-      })
-      if (!ok) {
-        showToast(t('monetization.purchase.processing'), 'error')
-        return
-      }
+      outcome = await runPaid(() => boostShift(shift.id).unwrap())
+    } catch {
+      // Ошибку, не связанную с оплатой, экран не показывает — как и раньше.
+      return
+    }
+
+    if (outcome.status === 'declined') return
+    if (outcome.status === 'processing') {
+      showToast(t('monetization.purchase.processing'), 'error')
+      return
     }
     triggerHapticFeedback('success')
     showToast(t('monetization.boost.success'), 'success')
-  }, [shift.id, boostShift, requestPurchase, showToast, t])
+  }, [shift.id, boostShift, runPaid, showToast, t])
+
+  // Буст занят на весь сценарий — с окном покупки и ожиданием платежа, — иначе повторное
+  // нажатие открыло бы покупку второй раз.
+  const { isRunning: isBoosting, run } = useSingleFlight(boost)
 
   // Продвигать есть смысл, пока публикация ищет кандидата. Статус считаем по ответу API:
   // `shift.listingStatus` заполняет только список владельца, а детали открываются ещё

@@ -8,8 +8,9 @@ import { ICON_MD_CLASS } from '@/shared/constants/role-icons'
 import { useToast } from '@/shared/lib/hooks/useToast'
 import { openTelegramInvoice } from '@/shared/utils/telegram'
 import { triggerHapticFeedback } from '@/shared/utils/haptics'
-import { usePurchaseCheckoutMutation } from '@/services/api/purchasesApi'
-import type { PaymentRequiredInfo } from '@/shared/lib/monetization/paymentRequired'
+import { useLazyGetPurchasesQuery, usePurchaseCheckoutMutation } from '@/services/api/purchasesApi'
+import type { PaymentRequiredInfo, PurchaseType } from '@/shared/lib/monetization/paymentRequired'
+import { earlierPaymentState } from '../model/earlierPayment'
 import { getReplacementSlotKey } from '@/shared/shifts/replacementWording'
 import { useAppSelector } from '@/store/hooks'
 import { selectSelectedRole } from '@/store/slices/userSlice'
@@ -21,6 +22,10 @@ import {
 /**
  * Глобальный flow разовой покупки слота (Telegram Stars). Срабатывает по 402:
  * вызывающий код делает `await requestPurchase(info)`; при `true` повторяет действие.
+ *
+ * Помнит оплаты, которые сервер ещё не применил (webhook Telegram приходит с задержкой):
+ * за такую покупку второй раз платить не предлагает, а сверяется со списком покупок.
+ * Память живёт, пока открыто приложение.
  */
 export const PurchaseFlowProvider = memo(function PurchaseFlowProvider({
   children,
@@ -31,9 +36,13 @@ export const PurchaseFlowProvider = memo(function PurchaseFlowProvider({
   const { showToast } = useToast()
   const selectedRole = useAppSelector(selectSelectedRole)
   const [checkout] = usePurchaseCheckoutMutation()
+  const [fetchPurchases] = useLazyGetPurchasesQuery()
   const [info, setInfo] = useState<PaymentRequiredInfo | null>(null)
   const [isPaying, setIsPaying] = useState(false)
   const resolverRef = useRef<((ok: boolean) => void) | null>(null)
+  // Оплаты этого сеанса, ещё не сверенные с сервером: тип покупки → id самой новой
+  // покупки, известной до оплаты.
+  const unverifiedPaymentsRef = useRef(new Map<PurchaseType, number>())
 
   // Завершает текущий запрос покупки и закрывает drawer.
   const settle = useCallback((ok: boolean) => {
@@ -44,7 +53,7 @@ export const PurchaseFlowProvider = memo(function PurchaseFlowProvider({
     resolve?.(ok)
   }, [])
 
-  const requestPurchase = useCallback((next: PaymentRequiredInfo): Promise<boolean> => {
+  const openPurchase = useCallback((next: PaymentRequiredInfo): Promise<boolean> => {
     // Если предыдущий запрос ещё висит — закрываем его как невыполненный.
     resolverRef.current?.(false)
     return new Promise<boolean>(resolve => {
@@ -53,13 +62,35 @@ export const PurchaseFlowProvider = memo(function PurchaseFlowProvider({
     })
   }, [])
 
+  const requestPurchase = useCallback(
+    async (next: PaymentRequiredInfo): Promise<boolean> => {
+      const lastKnownId = unverifiedPaymentsRef.current.get(next.purchaseType)
+      if (lastKnownId === undefined) return openPurchase(next)
+
+      // Эту покупку уже оплатили. Пока сервер платёж не показал, окно не открываем:
+      // вызывающий код подождёт и повторит действие.
+      const { data: purchases } = await fetchPurchases().unwrap()
+      const state = earlierPaymentState(purchases, next.purchaseType, lastKnownId)
+      if (state === 'pending') return true
+
+      unverifiedPaymentsRef.current.delete(next.purchaseType)
+      // Платёж дошёл: покупка либо ждёт применения, либо уже потрачена — тогда нужна новая.
+      if (state === 'available') return true
+      return openPurchase(next)
+    },
+    [fetchPurchases, openPurchase]
+  )
+
   const handlePay = useCallback(async () => {
     if (!info) return
     setIsPaying(true)
     try {
+      const { data: purchases } = await fetchPurchases().unwrap()
+      const lastKnownId = Math.max(0, ...purchases.map(purchase => purchase.id))
       const { data } = await checkout({ purchase_type: info.purchaseType }).unwrap()
       const status = await openTelegramInvoice(data.invoice_url)
       if (status === 'paid') {
+        unverifiedPaymentsRef.current.set(info.purchaseType, lastKnownId)
         triggerHapticFeedback('success')
         settle(true)
         return
@@ -77,7 +108,7 @@ export const PurchaseFlowProvider = memo(function PurchaseFlowProvider({
       showToast(t('monetization.purchase.error'), 'error')
       setIsPaying(false)
     }
-  }, [info, checkout, settle, showToast, t])
+  }, [info, fetchPurchases, checkout, settle, showToast, t])
 
   const value = useMemo<PurchaseFlowContextValue>(() => ({ requestPurchase }), [requestPurchase])
 

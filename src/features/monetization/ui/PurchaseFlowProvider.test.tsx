@@ -4,12 +4,14 @@ import { useEffect, type ReactNode } from 'react'
 import { PurchaseFlowProvider } from './PurchaseFlowProvider'
 import { usePurchaseFlow } from '@/shared/lib/monetization/purchaseFlowContext'
 import type { PaymentRequiredInfo } from '@/shared/lib/monetization/paymentRequired'
+import type { Purchase } from '@/services/api/purchasesApi'
 
 // vi.mock хойстится выше импортов — спаи создаём через vi.hoisted.
 const mocks = vi.hoisted(() => ({
   showToast: vi.fn(),
   triggerHapticFeedback: vi.fn(),
   checkout: vi.fn(),
+  fetchPurchases: vi.fn(),
   openTelegramInvoice: vi.fn(),
 }))
 
@@ -20,6 +22,7 @@ vi.mock('@/shared/utils/haptics', () => ({ triggerHapticFeedback: mocks.triggerH
 vi.mock('@/shared/utils/telegram', () => ({ openTelegramInvoice: mocks.openTelegramInvoice }))
 vi.mock('@/services/api/purchasesApi', () => ({
   usePurchaseCheckoutMutation: () => [mocks.checkout],
+  useLazyGetPurchasesQuery: () => [mocks.fetchPurchases],
 }))
 
 // Лёгкие заглушки UI: drawer рендерит контент только когда открыт.
@@ -59,6 +62,22 @@ const INFO: PaymentRequiredInfo = {
   upgradeAvailable: true,
 }
 
+// Покупка, которая была у пользователя до оплаты, и та, что появляется после неё.
+const OLD_SLOT: Purchase = {
+  id: 10,
+  purchase_type: 'vacancy_slot',
+  status: 'succeeded',
+  stars_paid: 50,
+  consumed: true,
+  consumed_at: '2026-12-01T10:00:00Z',
+  created_at: '2026-12-01T09:00:00Z',
+}
+const NEW_SLOT: Purchase = { ...OLD_SLOT, id: 11, consumed: false, consumed_at: null }
+
+const purchasesAre = (purchases: Purchase[]) => ({
+  unwrap: () => Promise.resolve({ success: true, data: purchases }),
+})
+
 // Захватываем requestPurchase из контекста провайдера (в эффекте, не в render).
 const flow: { requestPurchase: (info: PaymentRequiredInfo) => Promise<boolean> } = {
   requestPurchase: () => Promise.resolve(false),
@@ -81,6 +100,7 @@ const renderProvider = () =>
 beforeEach(() => {
   vi.clearAllMocks()
   mocks.openTelegramInvoice.mockResolvedValue('paid')
+  mocks.fetchPurchases.mockReturnValue(purchasesAre([OLD_SLOT]))
   mocks.checkout.mockImplementation(() => ({
     unwrap: () => Promise.resolve({ data: { invoice_url: 'tg://invoice' } }),
   }))
@@ -185,5 +205,86 @@ describe('PurchaseFlowProvider', () => {
     expect(mocks.openTelegramInvoice).not.toHaveBeenCalled()
     expect(screen.getByTestId('drawer')).toBeInTheDocument()
     void result
+  })
+
+  it('список покупок перед оплатой не получен — оплата не начинается', async () => {
+    renderProvider()
+    mocks.fetchPurchases.mockReturnValue({ unwrap: () => Promise.reject(new Error('сеть')) })
+
+    act(() => {
+      void flow.requestPurchase(INFO)
+    })
+    await act(async () => {
+      fireEvent.click(screen.getByTestId('pay'))
+      await Promise.resolve()
+    })
+
+    expect(mocks.showToast).toHaveBeenCalledWith('monetization.purchase.error', 'error')
+    expect(mocks.checkout).not.toHaveBeenCalled()
+  })
+})
+
+describe('PurchaseFlowProvider · покупка оплачена, но сервер её ещё не применил', () => {
+  // Слот оплачен: окно открыто, «Купить», Telegram отвечает `paid`.
+  beforeEach(async () => {
+    renderProvider()
+    let paid!: Promise<boolean>
+    act(() => {
+      paid = flow.requestPurchase(INFO)
+    })
+    await act(async () => {
+      fireEvent.click(screen.getByTestId('pay'))
+      await paid
+    })
+  })
+
+  it('платёж до сервера не дошёл — окно второй раз не открывается, действие можно повторять', async () => {
+    let again!: Promise<boolean>
+    await act(async () => {
+      again = flow.requestPurchase(INFO)
+      await again
+    })
+
+    await expect(again).resolves.toBe(true)
+    expect(screen.queryByTestId('drawer')).not.toBeInTheDocument()
+    expect(mocks.checkout).toHaveBeenCalledTimes(1)
+  })
+
+  it('платёж дошёл, покупка ждёт применения — окно не открывается', async () => {
+    mocks.fetchPurchases.mockReturnValue(purchasesAre([NEW_SLOT, OLD_SLOT]))
+
+    let again!: Promise<boolean>
+    await act(async () => {
+      again = flow.requestPurchase(INFO)
+      await again
+    })
+
+    await expect(again).resolves.toBe(true)
+    expect(screen.queryByTestId('drawer')).not.toBeInTheDocument()
+  })
+
+  it('оплаченная покупка уже потрачена — за следующую окно открывается снова', async () => {
+    mocks.fetchPurchases.mockReturnValue(
+      purchasesAre([{ ...NEW_SLOT, consumed: true, consumed_at: '2026-12-02T10:00:00Z' }, OLD_SLOT])
+    )
+
+    await act(async () => {
+      void flow.requestPurchase(INFO)
+      await Promise.resolve()
+    })
+
+    expect(screen.getByTestId('drawer')).toBeInTheDocument()
+  })
+
+  it('оплата одной покупки не отменяет окно для другой', async () => {
+    act(() => {
+      void flow.requestPurchase({
+        purchaseType: 'urgent_boost',
+        price: 100,
+        upgradeAvailable: true,
+      })
+    })
+
+    expect(screen.getByTestId('drawer')).toBeInTheDocument()
   })
 })

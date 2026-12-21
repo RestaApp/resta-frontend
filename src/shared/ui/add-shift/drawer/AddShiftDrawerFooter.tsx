@@ -6,19 +6,25 @@ export const AddShiftDrawerFooter = ({
   onBackOrCancel,
   onContinue,
   onSubmit,
-  isCreating,
+  isSaving,
 }: {
   step: number
   onBackOrCancel: () => void
   onContinue: () => void
   onSubmit: () => void
-  isCreating: boolean
+  isSaving: boolean
 }) => {
   const { t } = useTranslation()
 
   return (
     <div className="grid grid-cols-2 gap-3 w-full">
-      <Button variant="outline" size="md" className="w-full" onClick={onBackOrCancel}>
+      <Button
+        variant="outline"
+        size="md"
+        className="w-full"
+        onClick={onBackOrCancel}
+        disabled={isSaving}
+      >
         {step > 0 ? t('common.back') : t('common.cancel')}
       </Button>
       {step === 2 ? (
@@ -27,7 +33,7 @@ export const AddShiftDrawerFooter = ({
           size="md"
           className="w-full"
           onClick={onSubmit}
-          loading={isCreating}
+          loading={isSaving}
         >
           {t('common.save')}
         </Button>

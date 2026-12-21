@@ -93,7 +93,7 @@ export const useAddShiftForm = ({
 
   const canSubmit = useCallback(() => !isFormInvalid, [isFormInvalid])
 
-  const { handleSave, isCreating } = useAddShiftFormSubmission({
+  const { handleSave, isSaving } = useAddShiftFormSubmission({
     state,
     initialValues,
     onSave,
@@ -128,7 +128,7 @@ export const useAddShiftForm = ({
     setSpecializations: state.setSpecializations,
     submitError: state.submitError,
     clearSubmitError: state.clearSubmitError,
-    isCreating,
+    isSaving,
     isFormInvalid,
     timeRangeError,
     dateError,

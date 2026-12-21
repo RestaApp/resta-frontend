@@ -322,7 +322,7 @@ const AddShiftDrawerKeyed = ({
               onBackOrCancel={controller.actions.handleBackOrCancel}
               onContinue={controller.actions.handleContinue}
               onSubmit={controller.actions.requestSubmit}
-              isCreating={form.isCreating}
+              isSaving={form.isSaving}
             />
           </DrawerFooter>
         </DrawerFrame>

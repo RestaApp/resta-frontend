@@ -16,9 +16,8 @@ import { useUpdateUser } from '@/shared/lib/hooks/useUsers'
 import { useAppSelector } from '@/store/hooks'
 import { mapServerErrorsToFields, translateServerError } from './addShiftValidation'
 import { selectUserData } from '@/store/slices/userSlice'
-import { usePurchaseFlow } from '@/shared/lib/monetization/purchaseFlowContext'
-import { parsePaymentRequired } from '@/shared/lib/monetization/paymentRequired'
-import { waitWithBackoff } from '@/shared/lib/monetization/waitWithBackoff'
+import { useSingleFlight } from '@/shared/lib/hooks/useSingleFlight'
+import { usePaidAction } from '@/shared/lib/monetization/usePaidAction'
 import { extractServerErrors, hasInlineErrors, inlineErrorMessages } from './addShiftServerErrors'
 import type { AddShiftFormState } from './useAddShiftFormState'
 
@@ -39,8 +38,11 @@ interface UseAddShiftFormSubmissionOptions {
  *  • маппинг серверных ошибок в field errors / general message;
  *  • toast + reset form при успехе.
  *
- * Public surface — `{ handleSave, isCreating }`. Любые derived валидации,
+ * Public surface — `{ handleSave, isSaving }`. Любые derived валидации,
  * которые блокируют submit, передаются через `canSubmit()` колбэк.
+ *
+ * `isSaving` держится весь сценарий: предварительное обновление города, сам запрос, окно
+ * покупки и ожидание платежа. Повторное нажатие в это время получает результат идущего сохранения.
  */
 export const useAddShiftFormSubmission = ({
   state,
@@ -51,10 +53,10 @@ export const useAddShiftFormSubmission = ({
 }: UseAddShiftFormSubmissionOptions) => {
   const { t } = useTranslation()
   const { showToast } = useToast()
-  const [createShift, { isLoading: isCreating }] = useCreateShiftMutation()
+  const [createShift] = useCreateShiftMutation()
   const [updateShiftMutation] = useUpdateShiftMutation()
   const { updateUser } = useUpdateUser()
-  const { requestPurchase } = usePurchaseFlow()
+  const runPaid = usePaidAction()
   const currentUser = useAppSelector(selectUserData)
 
   const applyServerErrors = useCallback(
@@ -70,7 +72,7 @@ export const useAddShiftFormSubmission = ({
     [state, t]
   )
 
-  const handleSave = useCallback(async (): Promise<boolean> => {
+  const save = useCallback(async (): Promise<boolean> => {
     state.setSubmitError(null)
     state.setFieldErrors({})
     if (!canSubmit()) {
@@ -135,54 +137,36 @@ export const useAddShiftFormSubmission = ({
         response = null
       } else {
         try {
-          const createResult = await createShift(payload).unwrap()
-          if (hasInlineErrors(createResult)) {
-            const { hasFieldErrors, message } = applyServerErrors(inlineErrorMessages(createResult))
+          // 402 Payment Required → покупка слота, затем повтор создания.
+          const outcome = await runPaid(() => createShift(payload).unwrap())
+          if (outcome.status === 'declined') return false
+          if (outcome.status === 'processing') {
+            const message = t('monetization.purchase.processing')
+            state.setSubmitError(message)
+            showToast?.(message, 'error')
+            return false
+          }
+          if (hasInlineErrors(outcome.value)) {
+            const { message } = applyServerErrors(inlineErrorMessages(outcome.value))
             if (message) showToast?.(message, 'error')
             else triggerHapticFeedback('warning')
-            if (hasFieldErrors) return false
             return false
           }
-          response = createResult
+          response = outcome.value
           triggerHapticFeedback('success')
         } catch (error: unknown) {
-          // 402 Payment Required → flow покупки слота, затем повтор создания.
-          const paymentInfo = parsePaymentRequired(error)
-          if (paymentInfo) {
-            const paid = await requestPurchase(paymentInfo)
-            if (!paid) return false
-            // Webhook Telegram может прийти с задержкой — ретраим с backoff,
-            // повторный 402 трактуем как «ещё не обработано».
-            const retried = await waitWithBackoff(async () => {
-              try {
-                return await createShift(payload).unwrap()
-              } catch (retryError: unknown) {
-                if (parsePaymentRequired(retryError)) return null
-                throw retryError
-              }
-            })
-            if (!retried || hasInlineErrors(retried)) {
-              const message = t('monetization.purchase.processing')
-              state.setSubmitError(message)
-              showToast?.(message, 'error')
-              return false
-            }
-            response = retried
-            triggerHapticFeedback('success')
-          } else {
-            const { messages, single } = extractServerErrors(error)
-            const serverMessages = messages ?? (single ? [single] : [])
-            if (serverMessages.length > 0) {
-              const { message } = applyServerErrors(serverMessages)
-              if (message) showToast?.(message, 'error')
-              else triggerHapticFeedback('warning')
-              return false
-            }
-            const errorMessage = translateServerError(t('shift.createError'), t)
-            state.setSubmitError(errorMessage)
-            showToast?.(errorMessage, 'error')
+          const { messages, single } = extractServerErrors(error)
+          const serverMessages = messages ?? (single ? [single] : [])
+          if (serverMessages.length > 0) {
+            const { message } = applyServerErrors(serverMessages)
+            if (message) showToast?.(message, 'error')
+            else triggerHapticFeedback('warning')
             return false
           }
+          const errorMessage = translateServerError(t('shift.createError'), t)
+          state.setSubmitError(errorMessage)
+          showToast?.(errorMessage, 'error')
+          return false
         }
       }
 
@@ -216,8 +200,10 @@ export const useAddShiftFormSubmission = ({
     userCity,
     currentUser,
     updateUser,
-    requestPurchase,
+    runPaid,
   ])
 
-  return { handleSave, isCreating }
+  const { isRunning: isSaving, run: handleSave } = useSingleFlight(save)
+
+  return { handleSave, isSaving }
 }

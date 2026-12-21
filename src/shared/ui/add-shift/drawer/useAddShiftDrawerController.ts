@@ -48,7 +48,7 @@ type UseAddShiftDrawerControllerParams = {
     setSpecializations: (value: string[]) => void
     submitError: string | null
     clearSubmitError: () => void
-    isCreating: boolean
+    isSaving: boolean
     payError: string | null
     timeRangeError: string | null
     dateError: string | null
