@@ -1,8 +1,7 @@
 import { useTranslation } from 'react-i18next'
-import { SupplierCard } from '@/components/ui/shift-card/SupplierCard'
+import { SupplierCard, type SupplierCardData } from '@/components/ui/shift-card/SupplierCard'
 import { CatalogListShell } from '@/shared/ui/CatalogListShell'
 import type { ActiveFilterItem } from '@/shared/types/active-filters'
-import type { SupplierItem } from './types'
 
 interface VenueSuppliersListProps {
   mode?: 'suppliers' | 'restaurants'
@@ -12,7 +11,7 @@ interface VenueSuppliersListProps {
   activeFilters: ActiveFilterItem[]
   onResetFilters: () => void
   onRemoveFilter: (id: string) => void
-  list: SupplierItem[]
+  list: SupplierCardData[]
   hasMore: boolean
   onLoadMore: () => void
   onOpenDetails: (id: number) => void

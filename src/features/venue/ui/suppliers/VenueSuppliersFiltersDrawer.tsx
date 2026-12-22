@@ -6,6 +6,7 @@ import { formatServiceCategory } from '@/shared/utils/formatServiceCategory'
 import { ExpandableTagList } from '@/shared/ui/ExpandableTagList'
 import { CatalogFiltersDrawerShell } from '@/shared/ui/CatalogFiltersDrawerShell'
 import { PROFILE_SECTION_LABEL_CLASS } from '@/components/ui/ui-patterns'
+import { RestaurantFilterSections } from './RestaurantFilterSections'
 import { getValidSupplierTypesForCategory, type SupplierFilters } from './types'
 
 interface VenueSuppliersFiltersDrawerProps {
@@ -16,13 +17,9 @@ interface VenueSuppliersFiltersDrawerProps {
   setDraftFilters: Dispatch<SetStateAction<SupplierFilters>>
   supplierTypeOptions?: string[]
   serviceCategoryOptions?: string[]
-  restaurantFormatOptions?: string[]
-  cuisineTypeOptions?: string[]
   cities: string[]
   isCitiesLoading: boolean
   getSupplierTypeLabel: (value: string) => string
-  getRestaurantFormatLabel?: (value: string) => string
-  getCuisineTypeLabel?: (value: string) => string
   onApply: () => void
   onReset: () => void
 }
@@ -35,13 +32,9 @@ export const VenueSuppliersFiltersDrawer = ({
   setDraftFilters,
   supplierTypeOptions = [],
   serviceCategoryOptions = [],
-  restaurantFormatOptions = [],
-  cuisineTypeOptions = [],
   cities,
   isCitiesLoading,
   getSupplierTypeLabel,
-  getRestaurantFormatLabel,
-  getCuisineTypeLabel,
   onApply,
   onReset,
 }: VenueSuppliersFiltersDrawerProps) => {
@@ -56,30 +49,6 @@ export const VenueSuppliersFiltersDrawer = ({
         serviceCategories: exists
           ? prev.serviceCategories.filter(item => item !== value)
           : [...prev.serviceCategories, value],
-      }
-    })
-  }
-
-  const toggleDraftRestaurantFormat = (value: string) => {
-    setDraftFilters(prev => {
-      const exists = prev.restaurantFormats.includes(value)
-      return {
-        ...prev,
-        restaurantFormats: exists
-          ? prev.restaurantFormats.filter(item => item !== value)
-          : [...prev.restaurantFormats, value],
-      }
-    })
-  }
-
-  const toggleDraftCuisineType = (value: string) => {
-    setDraftFilters(prev => {
-      const exists = prev.cuisineTypes.includes(value)
-      return {
-        ...prev,
-        cuisineTypes: exists
-          ? prev.cuisineTypes.filter(item => item !== value)
-          : [...prev.cuisineTypes, value],
       }
     })
   }
@@ -157,28 +126,6 @@ export const VenueSuppliersFiltersDrawer = ({
       {!isRestaurantsMode && (
         <div className="ui-density-stack">
           <p className={PROFILE_SECTION_LABEL_CLASS}>
-            {t('venueUi.suppliers.showActive', { defaultValue: 'Только активные' })}
-          </p>
-          <div className="flex flex-wrap gap-2">
-            <SelectableTagButton
-              value="all"
-              label={t('common.all', { defaultValue: 'Все' })}
-              isSelected={!draftFilters.onlyActive}
-              onClick={() => setDraftFilters(prev => ({ ...prev, onlyActive: false }))}
-            />
-            <SelectableTagButton
-              value="active"
-              label={t('venueUi.suppliers.showActive', { defaultValue: 'Только активные' })}
-              isSelected={draftFilters.onlyActive}
-              onClick={() => setDraftFilters(prev => ({ ...prev, onlyActive: true }))}
-            />
-          </div>
-        </div>
-      )}
-
-      {!isRestaurantsMode && (
-        <div className="ui-density-stack">
-          <p className={PROFILE_SECTION_LABEL_CLASS}>
             {t('venueUi.suppliers.filters.delivery', { defaultValue: 'Доставка' })}
           </p>
           <div className="flex flex-wrap gap-2">
@@ -205,45 +152,7 @@ export const VenueSuppliersFiltersDrawer = ({
       )}
 
       {isRestaurantsMode && (
-        <div className="ui-density-stack">
-          <p className={PROFILE_SECTION_LABEL_CLASS}>
-            {t('supplierUi.restaurants.filters.format', { defaultValue: 'Формат заведения' })}
-          </p>
-          <ExpandableTagList
-            items={restaurantFormatOptions}
-            getKey={value => value}
-            priorityKeys={draftFilters.restaurantFormats}
-            renderItem={value => (
-              <SelectableTagButton
-                value={value}
-                label={getRestaurantFormatLabel?.(value) ?? value}
-                isSelected={draftFilters.restaurantFormats.includes(value)}
-                onClick={() => toggleDraftRestaurantFormat(value)}
-              />
-            )}
-          />
-        </div>
-      )}
-
-      {isRestaurantsMode && (
-        <div className="ui-density-stack">
-          <p className={PROFILE_SECTION_LABEL_CLASS}>
-            {t('supplierUi.restaurants.filters.cuisines', { defaultValue: 'Кухни' })}
-          </p>
-          <ExpandableTagList
-            items={cuisineTypeOptions}
-            getKey={value => value}
-            priorityKeys={draftFilters.cuisineTypes}
-            renderItem={value => (
-              <SelectableTagButton
-                value={value}
-                label={getCuisineTypeLabel?.(value) ?? value}
-                isSelected={draftFilters.cuisineTypes.includes(value)}
-                onClick={() => toggleDraftCuisineType(value)}
-              />
-            )}
-          />
-        </div>
+        <RestaurantFilterSections draftFilters={draftFilters} setDraftFilters={setDraftFilters} />
       )}
 
       <CityAutocompleteField

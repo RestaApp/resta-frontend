@@ -1,4 +1,5 @@
-import { CheckCircle2, Package, Store, Truck, UtensilsCrossed } from 'lucide-react'
+import { Package, Store, Truck, UtensilsCrossed } from 'lucide-react'
+import type { GetUsersParams } from '@/services/api/usersApi'
 import type { ActiveFilterItem } from '@/shared/types/active-filters'
 import { getSupplierCategoryIcon } from '@/shared/constants/role-icons'
 import { buildCityFilterChip, resolveFilterCity } from '@/shared/utils/filterChips'
@@ -9,13 +10,52 @@ import { getValidSupplierTypesForCategory } from './types'
 export const resolveAppliedCity = (filters: SupplierFilters): string =>
   resolveFilterCity(filters.city)
 
+/**
+ * Параметры `GET /api/v1/users` для каталога: поставщик смотрит заведения, заведение —
+ * поставщиков. Все выбранные значения уходят на сервер — он фильтрует всю выборку, а не
+ * только загруженную порцию. Догрузка — рост `per_page` первой страницы.
+ */
+export const buildUsersQueryParams = (
+  filters: SupplierFilters,
+  isSupplierRole: boolean,
+  perPage: number
+): GetUsersParams => {
+  const city = resolveAppliedCity(filters) || undefined
+
+  if (isSupplierRole) {
+    return {
+      user_type: 'restaurant',
+      city,
+      restaurant_formats: filters.restaurantFormats.join(',') || undefined,
+      cuisine_types: filters.cuisineTypes.join(',') || undefined,
+      page: 1,
+      per_page: perPage,
+    }
+  }
+
+  const supplierCategory = filters.supplierType || undefined
+  const supplierTypes = getValidSupplierTypesForCategory(
+    filters.supplierType,
+    filters.serviceCategories
+  )
+
+  return {
+    user_type: 'supplier',
+    city,
+    supplier_category: supplierCategory,
+    supplier_types: supplierTypes.join(',') || undefined,
+    delivery_available: filters.delivery === 'all' ? undefined : filters.delivery === 'yes',
+    page: 1,
+    per_page: perPage,
+  }
+}
+
 interface SupplierFilterLabels {
   getRestaurantFormatLabel: (value: string) => string
   getCuisineTypeLabel: (value: string) => string
   getSupplierTypeLabel: (value: string) => string
   deliveryYes: string
   deliveryNo: string
-  onlyActive: string
 }
 
 export const formatSupplierFiltersForDisplay = (
@@ -82,14 +122,6 @@ export const formatSupplierFiltersForDisplay = (
     })
   }
 
-  if (filters.onlyActive) {
-    result.push({
-      id: 'onlyActive',
-      label: labels.onlyActive,
-      icon: CheckCircle2,
-    })
-  }
-
   return result
 }
 
@@ -120,8 +152,6 @@ export const removeSupplierFilter = (
     next.cuisineTypes = next.cuisineTypes.filter(item => item !== cuisine)
   } else if (filterId === 'delivery') {
     next.delivery = 'all'
-  } else if (filterId === 'onlyActive') {
-    next.onlyActive = false
   }
 
   return next

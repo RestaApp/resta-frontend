@@ -1,5 +1,6 @@
 import type { TFunction } from 'i18next'
-import type { RestaurantApiUser, SupplierApiUser, SupplierItem } from './types'
+import type { SupplierCardData } from '@/components/ui/shift-card/SupplierCard'
+import type { RestaurantApiUser, SupplierApiUser } from './types'
 import { formatServiceCategory } from '@/shared/utils/formatServiceCategory'
 import { toLocationArray } from '@/shared/utils/location'
 import { getSupplierProfile, getSupplierTypes } from '@/shared/utils/supplierProfile'
@@ -25,7 +26,7 @@ export const mapRestaurantUsersToItems = (
   users: RestaurantApiUser[],
   t: TFunction,
   getRestaurantFormatLabel: (value: string) => string
-): SupplierItem[] => {
+): SupplierCardData[] => {
   return users.map(item => {
     const profile = getRestaurantProfile(item)
     const restaurantFormatCode = profile?.restaurant_format ?? profile?.format ?? null
@@ -54,7 +55,6 @@ export const mapRestaurantUsersToItems = (
       supplierCategory: formatLabel,
       serviceCategories: cuisines,
       deliveryAvailable: null,
-      status: item.active ? 'active' : 'paused',
     }
   })
 }
@@ -63,7 +63,7 @@ export const mapSupplierUsersToItems = (
   users: SupplierApiUser[],
   t: TFunction,
   getSupplierTypeLabel: (value: string) => string
-): SupplierItem[] => {
+): SupplierCardData[] => {
   return users.map(item => {
     const profile = getSupplierProfile(item)
     const categories = getSupplierCategories(item)
@@ -98,7 +98,6 @@ export const mapSupplierUsersToItems = (
       deliveryAvailable:
         typeof profile?.delivery_available === 'boolean' ? profile.delivery_available : null,
       name: getSupplierName(item, t('common.user', { defaultValue: `Поставщик #${item.id}` })),
-      status: item.active ? 'active' : 'paused',
     }
   })
 }

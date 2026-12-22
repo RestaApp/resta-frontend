@@ -1,6 +1,6 @@
 import { useCallback, useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
-import { useGetUsersQuery, type GetUsersParams } from '@/services/api/usersApi'
+import { useGetUsersQuery } from '@/services/api/usersApi'
 import { useLabels } from '@/shared/i18n/hooks'
 import { useCities } from '@/shared/lib/hooks/useCities'
 import { computeHasMore, usePaginatedFilterState } from '@/shared/lib/hooks/usePaginatedFilterState'
@@ -9,15 +9,14 @@ import { selectSelectedRole, selectUserCity } from '@/store/slices/userSlice'
 import { APP_EVENTS } from '@/shared/utils/appEvents'
 import { useDetailOverlay } from '@/shared/navigation/overlayContextHooks'
 import {
+  buildUsersQueryParams,
   formatSupplierFiltersForDisplay,
   removeSupplierFilter,
-  resolveAppliedCity,
 } from './filtersUtils'
 import { mapRestaurantUsersToItems, mapSupplierUsersToItems } from './mappers'
 import {
   DEFAULT_SUPPLIER_FILTERS,
   SUPPLIERS_PER_PAGE,
-  getValidSupplierTypesForCategory,
   type RestaurantApiUser,
   type SupplierApiUser,
   type SupplierFilters,
@@ -70,34 +69,10 @@ export const useVenueSuppliersPageModel = () => {
     openFiltersOnAppEvent: true,
   })
 
-  const queryParams = useMemo<GetUsersParams>(() => {
-    if (isSupplierRole) {
-      const city = resolveAppliedCity(appliedFilters)
-      return {
-        user_type: 'restaurant',
-        city: city || undefined,
-        page: 1,
-        per_page: visibleCount,
-      }
-    }
-
-    const city = resolveAppliedCity(appliedFilters)
-    const supplierType = appliedFilters.supplierType || undefined
-    const supplierTypes = supplierType
-      ? getValidSupplierTypesForCategory(supplierType, appliedFilters.serviceCategories)
-      : []
-
-    return {
-      user_type: 'supplier',
-      city: city || undefined,
-      supplier_category: supplierType,
-      supplier_types: supplierTypes.length > 0 ? supplierTypes.join(',') : undefined,
-      delivery_available:
-        appliedFilters.delivery === 'all' ? undefined : appliedFilters.delivery === 'yes',
-      page: 1,
-      per_page: visibleCount,
-    }
-  }, [appliedFilters, isSupplierRole, visibleCount])
+  const queryParams = useMemo(
+    () => buildUsersQueryParams(appliedFilters, isSupplierRole, visibleCount),
+    [appliedFilters, isSupplierRole, visibleCount]
+  )
 
   const { data, isLoading, isFetching, isError, refetch } = useGetUsersQuery(queryParams)
 
@@ -136,51 +111,12 @@ export const useVenueSuppliersPageModel = () => {
     ]
   )
 
-  const list = useMemo(() => {
-    if (isSupplierRole) {
-      return suppliers.filter(item => {
-        if (appliedFilters.restaurantFormats.length > 0) {
-          const normalizedCategory = item.supplierCategory.toLowerCase()
-          const byFormat = appliedFilters.restaurantFormats.some(format => {
-            const label = getRestaurantFormatLabel(format).toLowerCase()
-            return normalizedCategory === label
-          })
-          if (!byFormat) return false
-        }
-        if (appliedFilters.cuisineTypes.length > 0) {
-          const selected = new Set(appliedFilters.cuisineTypes.map(value => value.toLowerCase()))
-          const hasCuisine = item.serviceCategories.some(category =>
-            selected.has(category.toLowerCase())
-          )
-          if (!hasCuisine) return false
-        }
-        return true
-      })
-    }
-    return appliedFilters.onlyActive
-      ? suppliers.filter(item => item.status === 'active')
-      : suppliers
-  }, [
-    appliedFilters.cuisineTypes,
-    appliedFilters.onlyActive,
-    appliedFilters.restaurantFormats,
-    getRestaurantFormatLabel,
-    isSupplierRole,
-    suppliers,
-  ])
-
   const pagination = data?.pagination || data?.meta
   const hasMore = computeHasMore(pagination, suppliers.length)
 
-  const {
-    supplierTypeOptions,
-    serviceCategoryOptions,
-    restaurantFormatOptions,
-    cuisineTypeOptions,
-  } = useSuppliersFilterOptions({
+  const { supplierTypeOptions, serviceCategoryOptions } = useSuppliersFilterOptions({
     isSupplierRole,
     supplierUsers,
-    restaurantUsers,
     draftFilters,
   })
 
@@ -194,7 +130,6 @@ export const useVenueSuppliersPageModel = () => {
           getSupplierTypeLabel,
           deliveryYes: t('venueUi.suppliers.filters.deliveryYes', { defaultValue: 'С доставкой' }),
           deliveryNo: t('venueUi.suppliers.filters.deliveryNo', { defaultValue: 'Без доставки' }),
-          onlyActive: t('venueUi.suppliers.showActive', { defaultValue: 'Только активные' }),
         },
         isSupplierRole
       ),
@@ -227,17 +162,14 @@ export const useVenueSuppliersPageModel = () => {
   return {
     isSupplierRole,
     getSupplierTypeLabel,
-    getRestaurantFormatLabel,
-    getCuisineTypeLabel,
     cities,
     isCitiesLoading,
     isLoading,
     isFetching,
     isError,
     refetch,
-    list,
-    suppliers,
-    suppliersCount: list.length,
+    list: suppliers,
+    suppliersCount: suppliers.length,
     hasMore,
     activeFilters,
     handleLoadMore,
@@ -254,7 +186,5 @@ export const useVenueSuppliersPageModel = () => {
     handleResetDraftFilters,
     supplierTypeOptions,
     serviceCategoryOptions,
-    restaurantFormatOptions,
-    cuisineTypeOptions,
   }
 }

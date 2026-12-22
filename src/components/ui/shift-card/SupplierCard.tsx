@@ -33,7 +33,6 @@ export interface SupplierCardData {
   supplierCategory: string
   serviceCategories: string[]
   deliveryAvailable: boolean | null
-  status: 'active' | 'paused'
 }
 
 interface SupplierCardProps {

@@ -226,7 +226,6 @@
     },
     "suppliers": {
       "shownCount": "Showing {{shown}} of {{total}}",
-      "showActive": "Only active",
       "emptyTitle": "No suppliers found",
       "emptyDescription": "Disable the filter or add a new supplier",
       "loadError": "Failed to load suppliers",
@@ -253,7 +252,8 @@
       "filters": {
         "title": "Venue filters",
         "format": "Venue format",
-        "cuisines": "Cuisines"
+        "cuisines": "Cuisines",
+        "optionsLoadError": "Failed to load options"
       }
     }
   },
@@ -1175,6 +1175,7 @@
       "ukrainian": "Ukrainian",
       "chinese": "Chinese",
       "pan_asian": "Pan-Asian",
+      "home_style": "Home-style",
       "thai": "Thai",
       "indian": "Indian",
       "middle_eastern": "Middle Eastern",
@@ -1188,7 +1189,8 @@
       "steakhouse": "Steakhouse",
       "coffee_shop": "Coffee shop",
       "bakery": "Bakery",
-      "desserts": "Desserts"
+      "desserts": "Desserts",
+      "barbecue": "Barbecue"
     },
     "position": {
       "Chef": "Chef",

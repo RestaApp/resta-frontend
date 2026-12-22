@@ -1,11 +1,4 @@
 import type { UserData } from '@/services/api/usersApi'
-import type { SupplierCardData } from '@/components/ui/shift-card/SupplierCard'
-
-export type SupplierStatus = 'active' | 'paused'
-
-export interface SupplierItem extends SupplierCardData {
-  status: SupplierStatus
-}
 
 export type DeliveryFilter = 'all' | 'yes' | 'no'
 
@@ -14,7 +7,6 @@ export interface SupplierFilters {
   supplierType: string | null
   serviceCategories: string[]
   delivery: DeliveryFilter
-  onlyActive: boolean
   restaurantFormats: string[]
   cuisineTypes: string[]
 }
@@ -51,7 +43,6 @@ export const DEFAULT_SUPPLIER_FILTERS: SupplierFilters = {
   supplierType: null,
   serviceCategories: [],
   delivery: 'all',
-  onlyActive: false,
   restaurantFormats: [],
   cuisineTypes: [],
 }

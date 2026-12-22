@@ -89,7 +89,6 @@ const renderOptions = (supplierUsers: SupplierApiUser[], supplierType: string | 
     useSuppliersFilterOptions({
       isSupplierRole: false,
       supplierUsers,
-      restaurantUsers: [],
       draftFilters: { ...DEFAULT_SUPPLIER_FILTERS, supplierType },
     })
   ).result.current

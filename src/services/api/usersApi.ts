@@ -169,6 +169,10 @@ export interface GetUsersParams {
   /** Через запятую, при необходимости; требует `supplier_category` */
   supplier_types?: string
   delivery_available?: boolean
+  /** Форматы заведения через запятую: подходит заведение любого из них */
+  restaurant_formats?: string
+  /** Кухни заведения через запятую: подходит заведение хотя бы с одной из них */
+  cuisine_types?: string
   page?: number
   per_page?: number
 }

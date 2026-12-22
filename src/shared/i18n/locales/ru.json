@@ -228,7 +228,6 @@
     },
     "suppliers": {
       "shownCount": "Показано {{shown}} из {{total}}",
-      "showActive": "Только активные",
       "emptyTitle": "Поставщики не найдены",
       "emptyDescription": "Отключите фильтр или добавьте нового поставщика",
       "loadError": "Не удалось загрузить поставщиков",
@@ -255,7 +254,8 @@
       "filters": {
         "title": "Фильтры заведений",
         "format": "Формат заведения",
-        "cuisines": "Кухни"
+        "cuisines": "Кухни",
+        "optionsLoadError": "Не удалось загрузить варианты"
       }
     }
   },
@@ -1187,6 +1187,7 @@
       "ukrainian": "Украинская",
       "chinese": "Китайская",
       "pan_asian": "Паназиатская",
+      "home_style": "Домашняя",
       "thai": "Тайская",
       "indian": "Индийская",
       "middle_eastern": "Ближневосточная",
@@ -1200,7 +1201,8 @@
       "steakhouse": "Стейкхаус",
       "coffee_shop": "Кофейня",
       "bakery": "Пекарня",
-      "desserts": "Десерты"
+      "desserts": "Десерты",
+      "barbecue": "Барбекю"
     },
     "position": {
       "Chef": "Повар",

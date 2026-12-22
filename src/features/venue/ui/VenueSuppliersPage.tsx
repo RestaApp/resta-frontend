@@ -61,13 +61,9 @@ export function VenueSuppliersPage() {
         setDraftFilters={m.setDraftFilters}
         supplierTypeOptions={m.supplierTypeOptions}
         serviceCategoryOptions={m.serviceCategoryOptions}
-        restaurantFormatOptions={m.restaurantFormatOptions}
-        cuisineTypeOptions={m.cuisineTypeOptions}
         cities={m.cities}
         isCitiesLoading={m.isCitiesLoading}
         getSupplierTypeLabel={m.getSupplierTypeLabel}
-        getRestaurantFormatLabel={m.getRestaurantFormatLabel}
-        getCuisineTypeLabel={m.getCuisineTypeLabel}
         onApply={m.handleApplyFilters}
         onReset={m.handleResetDraftFilters}
       />
