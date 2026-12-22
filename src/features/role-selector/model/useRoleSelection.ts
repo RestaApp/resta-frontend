@@ -30,7 +30,13 @@ export const useRoleSelection = ({ onSelectRole }: UseRoleSelectionProps) => {
     return !isVerifiedRole(apiRole)
   }, [userData?.role])
 
-  const { roles, isLoading, isFetching, error } = useRoles({ skip: !isUnverified })
+  const {
+    roles,
+    isLoading,
+    isFetching,
+    error,
+    refetch: refetchRoles,
+  } = useRoles({ skip: !isUnverified })
 
   const shouldLoadPositions = showEmployeeSubRoles && isUnverified
 
@@ -146,6 +152,7 @@ export const useRoleSelection = ({ onSelectRole }: UseRoleSelectionProps) => {
     isLoading,
     isFetching,
     error,
+    refetchRoles,
     employeeSubRoles,
     isLoadingPositions,
     isFetchingPositions,

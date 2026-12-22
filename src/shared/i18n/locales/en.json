@@ -792,7 +792,6 @@
     "roleChoiceHint": "We'll customize the app for you",
     "mostPopularBadge": "Most popular",
     "loadRolesError": "Failed to load roles",
-    "noRoles": "No roles found",
     "positionsError": "Failed to load positions",
     "supplierTypesError": "Failed to load supplier types",
     "categoriesError": "Failed to load supplier categories",
@@ -1052,6 +1051,12 @@
   "loadingPage": {
     "subtitle": "Connecting to Telegram...",
     "country": "BELARUS"
+  },
+  "authFailed": {
+    "signInTitle": "Couldn't sign in",
+    "signInDescription": "Check your connection and try again. If that doesn't help, close the app and open it again.",
+    "outsideTelegramTitle": "Open Resta in Telegram",
+    "outsideTelegramDescription": "The app works only inside Telegram."
   },
   "shiftDetails": {
     "openTimeAria": "Open time picker for {{label}}"

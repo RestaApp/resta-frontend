@@ -4,6 +4,7 @@ import { useAppBootstrap } from '@/app/hooks/useAppBootstrap'
 import { TelegramMiniAppShell } from '@/components/ui/TelegramMiniAppShell'
 import { SwipeBackGesture } from '@/app/SwipeBackGesture'
 import { ErrorBoundary } from '@/app/ErrorBoundary'
+import { AuthFailedScreen } from '@/app/AuthFailedScreen'
 import { RoleSelector } from '@/features/role-selector/ui/RoleSelector'
 import { DetailOverlayProvider } from '@/shared/navigation/DetailOverlayContext'
 import { ToastProvider } from '@/shared/lib/toast/ToastProvider'
@@ -16,17 +17,21 @@ const Dashboard = lazy(() =>
 /**
  * Маршрутизация bootstrap:
  *   loading  → LoadingPage (Telegram-init, auth)
+ *   authFailure → AuthFailedScreen (вход не состоялся: причина и повтор)
  *   role     → RoleSelector  (он же «role pending / unverified»: пользователь
  *              авторизован в TG, но роль ещё не выбрана — CTA «Выбрать роль»
  *              ведёт по веткам онбординга)
  *   dashboard → role-specific Dashboard
  */
 const AppBootstrapRoutes = () => {
-  const { screen, role, currentScreen, navigate, onSelectRole } = useAppBootstrap()
+  const { authFailure, retryAuth, screen, role, currentScreen, navigate, onSelectRole } =
+    useAppBootstrap()
 
   let content: ReactNode
 
-  if (screen === 'loading') {
+  if (authFailure) {
+    content = <AuthFailedScreen failure={authFailure} onRetry={retryAuth} />
+  } else if (screen === 'loading') {
     content = <LoadingPage />
   } else if (screen === 'role') {
     content = <RoleSelector onSelectRole={onSelectRole} />

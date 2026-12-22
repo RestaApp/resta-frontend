@@ -3,11 +3,11 @@ import { useTranslation } from 'react-i18next'
 import { OnboardingStepLayout } from './components/OnboardingStepLayout'
 import { RoleCard } from './components/RoleCard'
 import { ErrorModal } from '@/components/ui/error-modal'
+import { ErrorState } from '@/components/ui/states'
 
 import { EmployeeSubRoleSelector } from './components/subroles/EmployeeSubRoleSelector'
 import { SupplierCategorySelector } from './components/subroles/SupplierCategorySelector'
 import { RestaurantFormatSelector } from './components/subroles/RestaurantFormatSelector'
-import { LoadingState } from './components/subroles/shared/LoadingState'
 import { LoadingPage } from '@/components/ui/LoadingPage'
 import { TelegramConfirmStep } from './components/TelegramConfirmStep'
 import { OnboardingBottomCta, ONBOARDING_BOTTOM_CTA_SPACE } from './components/OnboardingBottomCta'
@@ -97,10 +97,17 @@ export const RoleSelector = memo(function RoleSelector({ onSelectRole }: RoleSel
     )
   }
 
-  // Loading / Error / Empty
-  if (vm.isLoading && vm.mainRoles.length === 0) return <LoadingPage />
-  if (vm.error) return <LoadingState message={t('roles.loadRolesError')} />
-  if (vm.mainRoles.length === 0) return <LoadingState message={t('roles.noRoles')} />
+  // Loading / Error / Empty. Пустой каталог — тоже сбой: без ролей регистрацию не пройти.
+  if ((vm.isLoading || vm.isFetching) && vm.mainRoles.length === 0) return <LoadingPage />
+  if (vm.error || vm.mainRoles.length === 0) {
+    return (
+      <ErrorState
+        className="min-h-screen"
+        title={t('roles.loadRolesError')}
+        onRetry={vm.refetchRoles}
+      />
+    )
+  }
 
   return (
     <>

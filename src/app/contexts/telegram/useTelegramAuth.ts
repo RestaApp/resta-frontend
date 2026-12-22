@@ -6,11 +6,7 @@ import { authService } from '@/services/auth'
 import { usersApi } from '@/services/api/usersApi'
 import { useAuthActions } from '@/shared/lib/hooks/useAuth'
 import { updateUserDataInStore } from '@/shared/utils/userData'
-import {
-  getTelegramWebApp,
-  getTelegramLanguageCode,
-  isTelegramWebApp,
-} from '@/shared/utils/telegram'
+import { getTelegramWebApp, getTelegramLanguageCode } from '@/shared/utils/telegram'
 import { telegramCodeToLocale, setAppLanguage, type Locale } from '@/shared/i18n/config'
 import { STORAGE_KEYS } from '@/shared/constants/storage'
 import { getLocalStorageItem } from '@/shared/utils/localStorage'
@@ -53,16 +49,29 @@ const getInitData = async (): Promise<string | null> => {
   return null
 }
 
+/**
+ * Почему вход не состоялся:
+ *  • `outside_telegram` — приложение открыто не в Telegram, initData взять неоткуда;
+ *  • `sign_in_failed`   — initData есть, но обмен на сессию не прошёл (сеть, 5xx, 422).
+ */
+export type TelegramAuthFailure = 'outside_telegram' | 'sign_in_failed'
+
+class OutsideTelegramError extends Error {}
+
 interface UseTelegramAuthResult {
   isReady: boolean
   telegram: TelegramWebApp | null
+  /** Причина, по которой вход не состоялся; `null`, пока вход идёт или уже прошёл. */
+  failure: TelegramAuthFailure | null
+  /** Повторить вход после сбоя. */
+  retry: () => void
 }
 
 /**
  * Lifecycle инициализации Telegram WebApp + sign‑in:
  *  • fast‑path — есть валидный токен и userData → ready без sign_in;
  *  • init     — sign_in через initData (или мок в dev), затем `configureTelegram`;
- *  • в браузере без TG (prod) — приложение всё равно поднимается;
+ *  • вход не состоялся — `failure` с причиной; `retry()` запускает init заново;
  *  • сессия истекла (AUTH_UNAUTHORIZED) — init повторяется, если сессия не была
  *    получена из initData этого запуска (иначе повторный обмен даст тот же результат).
  *
@@ -75,6 +84,7 @@ export const useTelegramAuth = (): UseTelegramAuthResult => {
 
   const [isReady, setIsReady] = useState(false)
   const [telegram, setTelegram] = useState<TelegramWebApp | null>(null)
+  const [failure, setFailure] = useState<TelegramAuthFailure | null>(null)
 
   // Держим актуальную ссылку на authTelegram, чтобы effect ниже не перезапускался.
   const authTelegramRef = useRef(authTelegram)
@@ -105,9 +115,7 @@ export const useTelegramAuth = (): UseTelegramAuthResult => {
   const performLogin = useCallback(async (): Promise<TelegramWebApp | null> => {
     const webApp = getTelegramWebApp()
 
-    if (!import.meta.env.DEV && !webApp) {
-      throw new Error('Telegram WebApp not found')
-    }
+    if (!import.meta.env.DEV && !webApp) throw new OutsideTelegramError()
 
     // 1) Если токен валиден — пробуем подтянуть пользователя.
     const token = authService.getToken()
@@ -128,7 +136,7 @@ export const useTelegramAuth = (): UseTelegramAuthResult => {
 
     // 2) sign_in через initData.
     const initData = await getInitData()
-    if (!initData) throw new Error('initData not found')
+    if (!initData) throw new OutsideTelegramError()
 
     dispatch(setInitData(initData))
     await authTelegramRef.current({ initData })
@@ -171,21 +179,13 @@ export const useTelegramAuth = (): UseTelegramAuthResult => {
     [dispatch]
   )
 
-  /** Init/login: при старте и повторно после истечения сессии. */
+  /** Init/login: при старте, после истечения сессии и по `retry()` после сбоя. */
   useEffect(() => {
-    if (isReady) return
+    if (isReady || failure) return
     let mounted = true
 
     const init = async () => {
       try {
-        // Не Telegram (prod) → просто помечаем ready (приложение должно жить в браузере).
-        if (!import.meta.env.DEV && !isTelegramWebApp()) {
-          if (!mounted) return
-          setIsReady(true)
-          dispatch(setReady(true))
-          return
-        }
-
         const webApp = await loginOnce()
         if (!mounted) return
 
@@ -193,12 +193,9 @@ export const useTelegramAuth = (): UseTelegramAuthResult => {
         setTelegram(webApp ?? null)
         setIsReady(true)
         dispatch(setReady(true))
-      } catch {
+      } catch (error: unknown) {
         if (!mounted) return
-        if (import.meta.env.DEV) {
-          setIsReady(true)
-          dispatch(setReady(true))
-        }
+        setFailure(error instanceof OutsideTelegramError ? 'outside_telegram' : 'sign_in_failed')
       }
     }
 
@@ -207,7 +204,9 @@ export const useTelegramAuth = (): UseTelegramAuthResult => {
     return () => {
       mounted = false
     }
-  }, [dispatch, isReady, loginOnce])
+  }, [dispatch, isReady, failure, loginOnce])
 
-  return { isReady, telegram }
+  const retry = useCallback(() => setFailure(null), [])
+
+  return { isReady, telegram, failure, retry }
 }

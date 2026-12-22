@@ -804,7 +804,6 @@
     "roleChoiceHint": "Настроим приложение под тебя",
     "mostPopularBadge": "Популярно",
     "loadRolesError": "Не удалось загрузить роли",
-    "noRoles": "Роли не найдены",
     "positionsError": "Не удалось загрузить позиции",
     "supplierTypesError": "Не удалось загрузить типы поставщиков",
     "categoriesError": "Не удалось загрузить категории поставщиков",
@@ -1064,6 +1063,12 @@
   "loadingPage": {
     "subtitle": "Подключаемся к Telegram...",
     "country": "BELARUS"
+  },
+  "authFailed": {
+    "signInTitle": "Не удалось войти",
+    "signInDescription": "Проверьте соединение и повторите. Если не поможет — закройте приложение и откройте его заново.",
+    "outsideTelegramTitle": "Откройте Resta в Telegram",
+    "outsideTelegramDescription": "Приложение работает только внутри Telegram."
   },
   "shiftDetails": {
     "openTimeAria": "Открыть выбор времени для {{label}}"

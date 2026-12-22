@@ -5,8 +5,8 @@ import { test, expect } from '@playwright/test'
  *
  * Окружение:
  *  • dev‑сервер через `webServer` в playwright.config.ts;
- *  • Telegram WebApp недоступен → приложение поднимается через DEV fallback
- *    («Роли не найдены» при отсутствии MOCK_INIT_DATA сессии).
+ *  • Telegram WebApp недоступен и MOCK_INIT_DATA не задан → вход не состоится,
+ *    на снимке экран «Откройте Resta в Telegram».
  *
  * Если в будущем нужен живой mock авторизации — добавить fixture с подменой
  * `localStorage` (token, user data) перед `page.goto`.
@@ -48,7 +48,7 @@ for (const theme of THEMES) {
     test('boot screen', async ({ page }) => {
       await page.goto('/')
       // Ждём пока spinner исчезнет или таймаут — в любом случае получим
-      // стабильную картинку «Роли не найдены» / loading state.
+      // стабильную картинку: экран сбоя входа / loading state.
       await page.waitForLoadState('networkidle').catch(() => {})
       // Дополнительный wait, чтобы layout успел стабилизироваться.
       await page.waitForTimeout(500)

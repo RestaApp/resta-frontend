@@ -1,5 +1,5 @@
 import { createContext, useContext, useMemo, type ReactNode } from 'react'
-import { useTelegramAuth } from './telegram/useTelegramAuth'
+import { useTelegramAuth, type TelegramAuthFailure } from './telegram/useTelegramAuth'
 import { useTelegramFullscreen } from './telegram/useTelegramFullscreen'
 import { useTelegramScrollLock } from './telegram/useTelegramScrollLock'
 import { useTelegramAutoLocale } from './telegram/useTelegramAutoLocale'
@@ -7,6 +7,10 @@ import type { TelegramWebApp } from './telegram/utils'
 
 interface TelegramContextValue {
   isReady: boolean
+  /** Причина, по которой вход не состоялся; `null`, пока вход идёт или уже прошёл. */
+  authFailure: TelegramAuthFailure | null
+  /** Повторить вход после сбоя. */
+  retryAuth: () => void
   telegram: TelegramWebApp | null
   isVerticalSwipesEnabled: boolean
   isFullscreen: boolean
@@ -22,16 +26,14 @@ interface TelegramProviderProps {
 
 /**
  * Provider оркестрирует subsystem hooks:
- *  • `useTelegramAuth`        — login lifecycle, `isReady`, инстанс WebApp;
+ *  • `useTelegramAuth`        — login lifecycle, `isReady`, сбой входа и его повтор, инстанс WebApp;
  *  • `useTelegramFullscreen`  — fullscreen state + `requestFullscreen` API;
  *  • `useTelegramScrollLock`  — блокировка scroll body/html в fullscreen;
  *  • `useTelegramAutoLocale`  — автоопределение языка для неавторизованных.
  *
- * Public API контекста (TelegramContextValue) сохранён 1:1 — потребители
- * `useTelegram` не меняются.
  */
 export const TelegramProvider = ({ children }: TelegramProviderProps) => {
-  const { isReady, telegram } = useTelegramAuth()
+  const { isReady, telegram, failure: authFailure, retry: retryAuth } = useTelegramAuth()
   const { isFullscreen, requestFullscreen } = useTelegramFullscreen(telegram)
 
   useTelegramScrollLock(isFullscreen)
@@ -43,6 +45,8 @@ export const TelegramProvider = ({ children }: TelegramProviderProps) => {
   const value = useMemo<TelegramContextValue>(
     () => ({
       isReady,
+      authFailure,
+      retryAuth,
       telegram,
       isVerticalSwipesEnabled,
       isFullscreen,
@@ -51,6 +55,8 @@ export const TelegramProvider = ({ children }: TelegramProviderProps) => {
     }),
     [
       isReady,
+      authFailure,
+      retryAuth,
       telegram,
       isVerticalSwipesEnabled,
       isFullscreen,

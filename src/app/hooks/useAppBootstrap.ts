@@ -1,11 +1,12 @@
 /**
- * Единая точка решения: что показывать (loading / role / dashboard).
+ * Единая точка решения: что показывать (сбой входа / loading / role / dashboard).
  * Один источник истины: userData + selectedRole из Redux.
  */
 
 import { useState, useCallback, useRef, useEffect } from 'react'
 import { useAppSelector, useAppDispatch } from '@/store/hooks'
 import { useAuth } from '@/app/contexts/auth'
+import { useTelegram } from '@/app/contexts/TelegramContext'
 import { ROUTES } from '@/shared/constants/routes'
 import { selectSelectedRole, selectUserData, setSelectedRole } from '@/store/slices/userSlice'
 import type { Screen } from '@/shared/types/navigation.types'
@@ -29,6 +30,7 @@ function resolveAppScreen(params: {
 
 export function useAppBootstrap() {
   const { isLoading } = useAuth()
+  const { authFailure, retryAuth } = useTelegram()
   const userData = useAppSelector(selectUserData)
   const selectedRole = useAppSelector(selectSelectedRole)
   const dispatch = useAppDispatch()
@@ -119,6 +121,10 @@ export function useAppBootstrap() {
   )
 
   return {
+    // Вход не состоялся — показывается вместо `screen`: готовности не будет, пока
+    // пользователь не повторит вход.
+    authFailure,
+    retryAuth,
     screen,
     role: selectedRole,
     currentScreen,

@@ -1,10 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, cleanup, renderHook, waitFor } from '@testing-library/react'
 
-const { dispatch, authTelegram, getUser } = vi.hoisted(() => ({
+const { dispatch, authTelegram, getUser, webApp } = vi.hoisted(() => ({
   dispatch: vi.fn((action: unknown) => action),
   authTelegram: vi.fn(),
   getUser: vi.fn(),
+  webApp: { initData: 'init-data' },
 }))
 
 vi.mock('@/store/hooks', () => ({
@@ -21,10 +22,11 @@ vi.mock('@/services/auth', () => ({
   authService: { getToken: vi.fn(), isTokenValid: vi.fn(), getUserIdFromToken: vi.fn() },
 }))
 vi.mock('@/shared/utils/telegram', () => ({
-  getTelegramWebApp: () => ({ initData: 'init-data' }),
+  getTelegramWebApp: () => webApp,
   getTelegramLanguageCode: () => 'ru',
-  isTelegramWebApp: () => true,
 }))
+// В тестах сборка — dev: без initData от Telegram хук взял бы мок из окружения.
+vi.mock('@/app/config/telegram', () => ({ MOCK_INIT_DATA: '' }))
 vi.mock('@/shared/i18n/config', () => ({
   setAppLanguage: vi.fn(),
   telegramCodeToLocale: () => 'ru',
@@ -53,6 +55,7 @@ const expireSession = () => {
 
 beforeEach(() => {
   vi.clearAllMocks()
+  webApp.initData = 'init-data'
   authTelegram.mockResolvedValue(undefined)
   getUser.mockImplementation(userSubscription)
 })
@@ -89,5 +92,51 @@ describe('useTelegramAuth — истечение сессии', () => {
     expect(result.current.isReady).toBe(true)
     expect(dispatch).not.toHaveBeenCalledWith(setReady(false))
     expect(authTelegram).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('useTelegramAuth — сбой входа', () => {
+  beforeEach(() => {
+    auth.getToken.mockReturnValue(null)
+    auth.isTokenValid.mockReturnValue(false)
+  })
+
+  it('sign_in отклонён — вход не готов, причина «не удалось войти»', async () => {
+    authTelegram.mockRejectedValue({ status: 500 })
+
+    const { result } = renderHook(() => useTelegramAuth())
+
+    await waitFor(() => expect(result.current.failure).toBe('sign_in_failed'))
+    expect(result.current.isReady).toBe(false)
+  })
+
+  it('повтор после сбоя входит заново', async () => {
+    authTelegram.mockRejectedValueOnce({ status: 500 }).mockResolvedValueOnce(undefined)
+    const { result } = renderHook(() => useTelegramAuth())
+    await waitFor(() => expect(result.current.failure).toBe('sign_in_failed'))
+
+    act(() => result.current.retry())
+
+    await waitFor(() => expect(result.current.isReady).toBe(true))
+    expect(result.current.failure).toBeNull()
+    expect(authTelegram).toHaveBeenCalledTimes(2)
+  })
+
+  it('без повтора вход сам заново не запускается', async () => {
+    authTelegram.mockRejectedValue({ status: 500 })
+    const { result } = renderHook(() => useTelegramAuth())
+    await waitFor(() => expect(result.current.failure).toBe('sign_in_failed'))
+
+    expect(authTelegram).toHaveBeenCalledTimes(1)
+  })
+
+  it('Telegram не передал initData — причина «открыто вне Telegram», sign_in не вызывается', async () => {
+    webApp.initData = ''
+
+    const { result } = renderHook(() => useTelegramAuth())
+
+    await waitFor(() => expect(result.current.failure).toBe('outside_telegram'))
+    expect(result.current.isReady).toBe(false)
+    expect(authTelegram).not.toHaveBeenCalled()
   })
 })

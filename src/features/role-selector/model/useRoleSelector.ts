@@ -57,6 +57,7 @@ export const useRoleSelector = ({ onSelectRole }: UseRoleSelectorProps) => {
     isLoading: roleSelection.isLoading,
     isFetching: roleSelection.isFetching,
     error: roleSelection.error,
+    refetchRoles: roleSelection.refetchRoles,
 
     employeeSubRoles: roleSelection.employeeSubRoles,
     isLoadingPositions: roleSelection.isLoadingPositions,
