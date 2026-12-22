@@ -29,7 +29,7 @@ interface TelegramProviderProps {
  *  • `useTelegramAuth`        — login lifecycle, `isReady`, сбой входа и его повтор, инстанс WebApp;
  *  • `useTelegramFullscreen`  — fullscreen state + `requestFullscreen` API;
  *  • `useTelegramScrollLock`  — блокировка scroll body/html в fullscreen;
- *  • `useTelegramAutoLocale`  — автоопределение языка для неавторизованных.
+ *  • `useTelegramAutoLocale`  — язык устройства Telegram для того, кто не смог войти.
  *
  */
 export const TelegramProvider = ({ children }: TelegramProviderProps) => {
@@ -37,7 +37,7 @@ export const TelegramProvider = ({ children }: TelegramProviderProps) => {
   const { isFullscreen, requestFullscreen } = useTelegramFullscreen(telegram)
 
   useTelegramScrollLock(isFullscreen)
-  useTelegramAutoLocale(isReady)
+  useTelegramAutoLocale(authFailure !== null)
 
   const isVerticalSwipesEnabled = telegram?.isVerticalSwipesEnabled ?? true
   const isOrientationLocked = telegram?.isOrientationLocked ?? false

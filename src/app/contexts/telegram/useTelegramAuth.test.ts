@@ -1,16 +1,18 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, cleanup, renderHook, waitFor } from '@testing-library/react'
 
-const { dispatch, authTelegram, getUser, webApp } = vi.hoisted(() => ({
+const { dispatch, authTelegram, getUser, setAppLanguage, webApp, store } = vi.hoisted(() => ({
   dispatch: vi.fn((action: unknown) => action),
   authTelegram: vi.fn(),
   getUser: vi.fn(),
+  setAppLanguage: vi.fn(),
   webApp: { initData: 'init-data' },
+  store: { user: null as { id: number } | null },
 }))
 
 vi.mock('@/store/hooks', () => ({
   useAppDispatch: () => dispatch,
-  useAppSelector: () => null,
+  useAppSelector: () => store.user,
 }))
 vi.mock('@/shared/lib/hooks/useAuth', () => ({
   useAuthActions: () => ({ authTelegram }),
@@ -28,7 +30,7 @@ vi.mock('@/shared/utils/telegram', () => ({
 // В тестах сборка — dev: без initData от Telegram хук взял бы мок из окружения.
 vi.mock('@/app/config/telegram', () => ({ MOCK_INIT_DATA: '' }))
 vi.mock('@/shared/i18n/config', () => ({
-  setAppLanguage: vi.fn(),
+  setAppLanguage,
   telegramCodeToLocale: () => 'ru',
 }))
 vi.mock('./utils', () => ({ configureTelegram: vi.fn() }))
@@ -56,6 +58,8 @@ const expireSession = () => {
 beforeEach(() => {
   vi.clearAllMocks()
   webApp.initData = 'init-data'
+  store.user = null
+  setAppLanguage.mockResolvedValue(undefined)
   authTelegram.mockResolvedValue(undefined)
   getUser.mockImplementation(userSubscription)
 })
@@ -138,5 +142,32 @@ describe('useTelegramAuth — сбой входа', () => {
     await waitFor(() => expect(result.current.failure).toBe('outside_telegram'))
     expect(result.current.isReady).toBe(false)
     expect(authTelegram).not.toHaveBeenCalled()
+  })
+})
+
+describe('useTelegramAuth — сохранённая сессия при сбое входа', () => {
+  it('приложение поднялось по сохранённой сессии позже сбоя входа — сбой снят', async () => {
+    // Токен и пользователь сохранены с прошлого запуска, сеть плохая: профиль и sign_in
+    // падают раньше, чем догружается словарь языка, после которого приложение готово.
+    store.user = { id: 7 }
+    auth.getToken.mockReturnValue('stored-token')
+    auth.isTokenValid.mockReturnValue(true)
+    auth.getUserIdFromToken.mockReturnValue(7)
+    getUser.mockReturnValue({ unwrap: () => Promise.reject({ status: 500 }), unsubscribe: vi.fn() })
+    authTelegram.mockRejectedValue({ status: 500 })
+    let finishLanguageLoad = () => {}
+    setAppLanguage.mockReturnValue(
+      new Promise<void>(resolve => {
+        finishLanguageLoad = resolve
+      })
+    )
+
+    const { result } = renderHook(() => useTelegramAuth())
+    await waitFor(() => expect(result.current.failure).toBe('sign_in_failed'))
+
+    act(() => finishLanguageLoad())
+
+    await waitFor(() => expect(result.current.isReady).toBe(true))
+    expect(result.current.failure).toBeNull()
   })
 })

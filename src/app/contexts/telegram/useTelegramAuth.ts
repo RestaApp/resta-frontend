@@ -56,6 +56,9 @@ const getInitData = async (): Promise<string | null> => {
  */
 export type TelegramAuthFailure = 'outside_telegram' | 'sign_in_failed'
 
+/** Вход идёт, состоялся или не состоялся: одно значение, чтобы состояния не пересекались. */
+type AuthStatus = 'pending' | 'ready' | TelegramAuthFailure
+
 class OutsideTelegramError extends Error {}
 
 interface UseTelegramAuthResult {
@@ -82,9 +85,10 @@ export const useTelegramAuth = (): UseTelegramAuthResult => {
   const userDataFromStore = useAppSelector(selectUserData)
   const { authTelegram } = useAuthActions()
 
-  const [isReady, setIsReady] = useState(false)
+  const [status, setStatus] = useState<AuthStatus>('pending')
   const [telegram, setTelegram] = useState<TelegramWebApp | null>(null)
-  const [failure, setFailure] = useState<TelegramAuthFailure | null>(null)
+  const isReady = status === 'ready'
+  const failure = status === 'pending' || status === 'ready' ? null : status
 
   // Держим актуальную ссылку на authTelegram, чтобы effect ниже не перезапускался.
   const authTelegramRef = useRef(authTelegram)
@@ -163,7 +167,7 @@ export const useTelegramAuth = (): UseTelegramAuthResult => {
       const webApp = getTelegramWebApp()
       configureTelegram(webApp)
       setTelegram(webApp ?? null)
-      setIsReady(true)
+      setStatus('ready')
       dispatch(setReady(true))
     })()
   }, [dispatch, isReady, userDataFromStore])
@@ -173,7 +177,7 @@ export const useTelegramAuth = (): UseTelegramAuthResult => {
     () =>
       onAppEvent(APP_EVENTS.AUTH_UNAUTHORIZED, () => {
         if (isSignedInWithInitDataRef.current) return
-        setIsReady(false)
+        setStatus('pending')
         dispatch(setReady(false))
       }),
     [dispatch]
@@ -181,7 +185,7 @@ export const useTelegramAuth = (): UseTelegramAuthResult => {
 
   /** Init/login: при старте, после истечения сессии и по `retry()` после сбоя. */
   useEffect(() => {
-    if (isReady || failure) return
+    if (status !== 'pending') return
     let mounted = true
 
     const init = async () => {
@@ -191,11 +195,11 @@ export const useTelegramAuth = (): UseTelegramAuthResult => {
 
         configureTelegram(webApp)
         setTelegram(webApp ?? null)
-        setIsReady(true)
+        setStatus('ready')
         dispatch(setReady(true))
       } catch (error: unknown) {
         if (!mounted) return
-        setFailure(error instanceof OutsideTelegramError ? 'outside_telegram' : 'sign_in_failed')
+        setStatus(error instanceof OutsideTelegramError ? 'outside_telegram' : 'sign_in_failed')
       }
     }
 
@@ -204,9 +208,9 @@ export const useTelegramAuth = (): UseTelegramAuthResult => {
     return () => {
       mounted = false
     }
-  }, [dispatch, isReady, failure, loginOnce])
+  }, [dispatch, status, loginOnce])
 
-  const retry = useCallback(() => setFailure(null), [])
+  const retry = useCallback(() => setStatus('pending'), [])
 
   return { isReady, telegram, failure, retry }
 }

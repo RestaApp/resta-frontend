@@ -1,28 +1,19 @@
 import { useEffect } from 'react'
-import { useAppSelector } from '@/store/hooks'
-import { selectUserData } from '@/store/slices/userSlice'
 import { getTelegramLanguageCode } from '@/shared/utils/telegram'
 import { telegramCodeToLocale, setAppLanguage } from '@/shared/i18n/config'
 import { STORAGE_KEYS } from '@/shared/constants/storage'
 import { getLocalStorageItem } from '@/shared/utils/localStorage'
 
 /**
- * Автоопределение локали для **неавторизованного** пользователя:
- * если язык не зафиксирован в `localStorage` — берём язык устройства Telegram.
+ * Язык для того, кто не смог войти: профиля с языком нет, поэтому, если язык не
+ * зафиксирован в `localStorage`, берём язык устройства Telegram. Пока вход идёт или
+ * состоялся, язык задаёт `useTelegramAuth` по профилю.
  */
-export const useTelegramAutoLocale = (isReady: boolean): void => {
-  const userDataFromStore = useAppSelector(selectUserData)
-  const userId = userDataFromStore?.id
-
+export const useTelegramAutoLocale = (hasAuthFailed: boolean): void => {
   useEffect(() => {
-    if (!isReady) return
-    if (userId) return
+    if (!hasAuthFailed) return
+    if (getLocalStorageItem(STORAGE_KEYS.LOCALE)) return
 
-    void (async () => {
-      if (!getLocalStorageItem(STORAGE_KEYS.LOCALE)) {
-        const code = getTelegramLanguageCode()
-        await setAppLanguage(telegramCodeToLocale(code))
-      }
-    })()
-  }, [isReady, userId])
+    void setAppLanguage(telegramCodeToLocale(getTelegramLanguageCode()))
+  }, [hasAuthFailed])
 }
