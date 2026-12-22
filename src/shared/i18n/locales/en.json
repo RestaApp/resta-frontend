@@ -780,11 +780,13 @@
     "duplicatePosition": "You already have an active vacancy or shift with this position.",
     "duplicateVacancy": "A vacancy with this position and overlapping specializations already exists.",
     "specializationRequired": "Select at least one specialization.",
+    "supplierTypeRequired": "Select at least one type.",
     "requiredField": "Required field.",
     "fillRequired": "Fill in all required fields.",
     "invalidEmail": "Enter an email like name@example.com.",
     "invalidLink": "Enter a link without spaces, like https://example.by.",
     "checkContacts": "Check the email and links.",
+    "checkFields": "Check the fields with errors.",
     "paymentTooHigh": "Payment must be less than {{max}}."
   },
   "roles": {
@@ -826,6 +828,7 @@
     "supplierInfoTitle": "Supplier info",
     "employeeInfoTitle": "Employee info",
     "supplierTypeLabel": "Supplier types",
+    "supplierTypeRequiredHint": "select at least one",
     "continuePosition": "Find vacancies and shifts",
     "continueAsRole": "Continue as {{role}}",
     "specializationsMain": "Specializations",
@@ -987,7 +990,6 @@
     "default": "Profile setup"
   },
   "errors": {
-    "saveError": "Save error",
     "saveErrorDescription": "An error occurred while saving",
     "profileIncomplete": "To apply, please fill in your profile: {{fields}}.",
     "applyError": "Failed to send application. Please try again.",
@@ -1045,8 +1047,7 @@
     "byFormat": "For Belarus: +375 and 9 digits. Example: +375-29-123-45-67",
     "invalidOperator": "Invalid operator code. Allowed: 29, 33, 44, 25",
     "ruFormat": "For Russia: +7 and 10 digits",
-    "invalidFormat": "Invalid phone format",
-    "alreadyTaken": "This phone number is already in use"
+    "invalidFormat": "Invalid phone format"
   },
   "loadingPage": {
     "subtitle": "Connecting to Telegram...",

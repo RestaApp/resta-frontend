@@ -78,6 +78,7 @@ export const EditProfileStepVenueInfo = memo(function EditProfileStepVenueInfo({
       <BusinessAddressesField
         value={formData.location}
         disabled={isLoading}
+        error={fieldErrors.location}
         isRestaurant={apiRole === 'restaurant'}
         onChange={next => updateField('location', next)}
       />

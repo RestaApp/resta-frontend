@@ -7,6 +7,7 @@ interface BusinessAddressesFieldProps {
   value: string[]
   disabled: boolean
   isRestaurant: boolean
+  error?: string
   onChange: (next: string[]) => void
 }
 
@@ -18,6 +19,7 @@ export const BusinessAddressesField = ({
   value,
   disabled,
   isRestaurant,
+  error,
   onChange,
 }: BusinessAddressesFieldProps) => {
   const { t } = useTranslation()
@@ -50,6 +52,8 @@ export const BusinessAddressesField = ({
             })
           : undefined
       }
+      required
+      error={error}
     >
       <div className="flex flex-col gap-2">
         {addresses.map((address, index) => (

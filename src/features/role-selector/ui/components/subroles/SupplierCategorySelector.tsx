@@ -39,6 +39,8 @@ export const SupplierCategorySelector = memo(function SupplierCategorySelector({
     supplierTypes,
     isLoading: isLoadingTypes,
     isFetching: isFetchingTypes,
+    error: typesError,
+    refetch: refetchTypes,
   } = useSupplierTypes({
     enabled: selected !== null,
     supplierCategory: selected ?? 'products',
@@ -85,7 +87,14 @@ export const SupplierCategorySelector = memo(function SupplierCategorySelector({
   }
 
   const hasLoadedTypes = selected !== null && !isLoadingTypes && !isFetchingTypes
-  const canContinue = selected !== null && !isSubmitting
+
+  // Без типов шаг не пройти, поэтому сбой их загрузки — ошибка с повтором, а не пустой список.
+  if (typesError && hasLoadedTypes) {
+    return <ErrorState title={t('roles.supplierTypesError')} onRetry={refetchTypes} />
+  }
+
+  // Сервер не примет профиль поставщика без типов: кнопка ждёт хотя бы одного.
+  const canContinue = selected !== null && selectedTypes.length > 0 && !isSubmitting
 
   return (
     <RoleDetailsStep
@@ -108,7 +117,7 @@ export const SupplierCategorySelector = memo(function SupplierCategorySelector({
               {
                 id: 'types',
                 label: t('roles.supplierTypeLabel'),
-                hint: supplierTypes.length > 1 ? t('roles.specializationMultiHint') : undefined,
+                hint: supplierTypes.length > 0 ? t('roles.supplierTypeRequiredHint') : undefined,
                 values: supplierTypes,
                 selectedValues: selectedTypes,
                 onToggle: handleTypeToggle,

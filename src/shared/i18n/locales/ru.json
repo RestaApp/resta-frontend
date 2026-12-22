@@ -792,11 +792,13 @@
     "duplicatePosition": "У вас уже есть активная вакансия или смена с такой позицией.",
     "duplicateVacancy": "Вакансия с такой позицией и пересекающимися специализациями уже существует.",
     "specializationRequired": "Необходимо выбрать хотя бы одну специализацию.",
+    "supplierTypeRequired": "Необходимо выбрать хотя бы один тип.",
     "requiredField": "Обязательное поле.",
     "fillRequired": "Заполните все обязательные поля.",
     "invalidEmail": "Введите почту в виде name@example.com.",
     "invalidLink": "Введите ссылку без пробелов, например https://example.by.",
     "checkContacts": "Проверьте почту и ссылки.",
+    "checkFields": "Проверьте поля с ошибками.",
     "paymentTooHigh": "Сумма оплаты не должна превышать {{max}}."
   },
   "roles": {
@@ -838,6 +840,7 @@
     "supplierInfoTitle": "Информация о поставщике",
     "employeeInfoTitle": "Информация о сотруднике",
     "supplierTypeLabel": "Типы поставщика",
+    "supplierTypeRequiredHint": "выберите хотя бы один",
     "continuePosition": "Найти вакансии и смены",
     "continueAsRole": "Продолжить как {{role}}",
     "specializationsMain": "Направления",
@@ -999,7 +1002,6 @@
     "default": "Настройка профиля"
   },
   "errors": {
-    "saveError": "Ошибка сохранения",
     "saveErrorDescription": "Произошла ошибка при сохранении данных",
     "profileIncomplete": "Чтобы отправить заявку, укажите в профиле: {{fields}}.",
     "applyError": "Не удалось отправить заявку. Попробуйте позже.",
@@ -1057,8 +1059,7 @@
     "byFormat": "Для Беларуси: +375 и 9 цифр. Пример: +375-29-123-45-67",
     "invalidOperator": "Неверный код оператора. Допустимы: 29, 33, 44, 25",
     "ruFormat": "Для России: +7 и 10 цифр",
-    "invalidFormat": "Неверный формат телефона",
-    "alreadyTaken": "Этот номер телефона уже используется"
+    "invalidFormat": "Неверный формат телефона"
   },
   "loadingPage": {
     "subtitle": "Подключаемся к Telegram...",

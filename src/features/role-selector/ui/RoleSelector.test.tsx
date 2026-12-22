@@ -14,7 +14,6 @@ const mocks = vi.hoisted(() => ({
     isFetching: false,
     error: undefined as unknown,
     refetchRoles: vi.fn(),
-    errorDialogOpen: false,
   },
 }))
 

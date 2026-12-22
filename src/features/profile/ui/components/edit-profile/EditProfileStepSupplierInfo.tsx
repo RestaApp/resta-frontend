@@ -56,6 +56,7 @@ export const EditProfileStepSupplierInfo = memo(function EditProfileStepSupplier
         isLoading={isSupplierTypesLoading}
         selected={formData.supplierTypes}
         disabled={isLoading}
+        error={fieldErrors.supplierTypes}
         containerRef={supplierTypesRef}
         onChange={next => updateField('supplierTypes', next)}
       />
@@ -76,6 +77,7 @@ export const EditProfileStepSupplierInfo = memo(function EditProfileStepSupplier
       <BusinessAddressesField
         value={formData.location}
         disabled={isLoading}
+        error={fieldErrors.location}
         isRestaurant={false}
         onChange={next => updateField('location', next)}
       />

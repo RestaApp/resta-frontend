@@ -191,10 +191,10 @@ export const TelegramConfirmStep = memo(function TelegramConfirmStep({
             }}
             onLocationRequest={handleLocationShare}
             isLocationLoading={isRequestingLocation}
+            error={cityError ?? undefined}
             hideLabel
           />
         </div>
-        {cityError ? <p className="text-xs text-destructive">{cityError}</p> : null}
       </OnboardingSection>
 
       {requiresAddress ? (

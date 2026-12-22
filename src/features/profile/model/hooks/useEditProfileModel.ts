@@ -151,6 +151,7 @@ export const useEditProfileModel = (
     apiRole,
     userId: userProfile?.id,
     baseFormData,
+    cities,
     initialStep,
     onSuccess,
     updateUser,

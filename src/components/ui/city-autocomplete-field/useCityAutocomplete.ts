@@ -11,12 +11,6 @@ interface UseCityAutocompleteProps {
   disabled?: boolean
 }
 
-interface ValidationResult {
-  isValid: boolean
-  errorMessage: string | null
-  normalizedValue?: string
-}
-
 export const useCityAutocomplete = ({
   value,
   onChange,
@@ -58,53 +52,17 @@ export const useCityAutocomplete = ({
     return cities.filter(city => city.toLowerCase().includes(searchTerm))
   }, [cities, value])
 
-  const validateCity = useCallback(
-    (cityValue: string): ValidationResult => {
-      if (!validateOnBlur || !cityValue.trim()) {
-        return {
-          isValid: true,
-          errorMessage: null,
-        }
-      }
+  // Город справочника, на который однозначно указывает ввод: совпадает с ним без учёта регистра
+  // либо остался единственным подходящим.
+  const resolvedCity = useMemo(() => {
+    const typed = value.trim().toLowerCase()
+    if (!typed) return null
 
-      const trimmedValue = cityValue.trim()
-      const exactMatch = cities.find(city => city.toLowerCase() === trimmedValue.toLowerCase())
+    const exactMatch = cities.find(city => city.toLowerCase() === typed)
+    if (exactMatch) return exactMatch
 
-      if (exactMatch) {
-        if (exactMatch !== trimmedValue) {
-          onChange(exactMatch)
-        }
-        return {
-          isValid: true,
-          errorMessage: null,
-          normalizedValue: exactMatch,
-        }
-      }
-
-      const singleCity = filteredCities.length === 1 ? filteredCities[0] : undefined
-      if (singleCity) {
-        onChange(singleCity)
-        return {
-          isValid: true,
-          errorMessage: null,
-          normalizedValue: singleCity,
-        }
-      }
-
-      if (filteredCities.length > 0) {
-        return {
-          isValid: false,
-          errorMessage: t('selectCityFromList'),
-        }
-      }
-
-      return {
-        isValid: false,
-        errorMessage: t('cityNotFound'),
-      }
-    },
-    [cities, filteredCities, onChange, t, validateOnBlur]
-  )
+    return filteredCities.length === 1 ? filteredCities[0] : null
+  }, [cities, filteredCities, value])
 
   const handleInputChange = useCallback(
     (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -130,27 +88,27 @@ export const useCityAutocomplete = ({
 
   const handleInputBlur = useCallback(() => {
     clearBlurTimer()
+
+    const typed = value.trim()
+    // Подставляем город справочника сразу, а не по таймеру ниже: форма читает значение в момент
+    // нажатия «Далее», а оно приходит раньше, чем таймер сработает.
+    if (validateOnBlur && resolvedCity && resolvedCity !== value) {
+      onChange(resolvedCity)
+    }
+
+    const isUnknownCity = validateOnBlur && typed !== '' && !resolvedCity
+    const blurError = isUnknownCity
+      ? t(filteredCities.length > 0 ? 'selectCityFromList' : 'cityNotFound')
+      : null
+
     blurTimer.current = setTimeout(() => {
       blurTimer.current = null
       setShowSuggestions(false)
       setIsFocused(false)
-
-      if (!validateOnBlur) {
-        setIsValid(true)
-        setErrorMessage(null)
-        return
-      }
-
-      if (value.trim()) {
-        const validation = validateCity(value)
-        setIsValid(validation.isValid)
-        setErrorMessage(validation.errorMessage)
-      } else {
-        setIsValid(true)
-        setErrorMessage(null)
-      }
+      setIsValid(blurError === null)
+      setErrorMessage(blurError)
     }, 200)
-  }, [clearBlurTimer, validateCity, validateOnBlur, value])
+  }, [clearBlurTimer, filteredCities.length, onChange, resolvedCity, t, validateOnBlur, value])
 
   const handleCitySelect = useCallback(
     (city: string) => {

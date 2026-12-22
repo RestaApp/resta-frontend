@@ -10,6 +10,11 @@ import type { TFunction } from 'i18next'
 export type ApiErrorData = {
   code?: string
   errors?: string[]
+  /**
+   * Поля, которые сервер не принял (`['city', 'supplier_profile.supplier_types']`). По ним приложение
+   * находит поле формы и показывает свой текст: английский текст из `errors` для экрана не годится.
+   */
+  invalid_fields?: string[]
   missing_fields?: string[]
   /** Спецслучай монетизации отдаёт одиночный текст в `error` (не массив). */
   error?: string
@@ -40,6 +45,13 @@ export const getApiErrorCode = (error: unknown): string | undefined => {
   if (!isObject(error) || !('data' in error) || !isObject(error.data)) return undefined
   const code = (error.data as ApiErrorData).code
   return typeof code === 'string' ? code : undefined
+}
+
+/** `invalid_fields` из тела ошибки RTK Query; пусто, если отказ к полям не привязан или ответа не было. */
+export const getApiInvalidFields = (error: unknown): string[] => {
+  if (!isObject(error) || !('data' in error) || !isObject(error.data)) return []
+  const invalidFields = (error.data as ApiErrorData).invalid_fields
+  return Array.isArray(invalidFields) ? invalidFields : []
 }
 
 const isNormalizedApiError = (v: unknown): v is NormalizedApiError =>

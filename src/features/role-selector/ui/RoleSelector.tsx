@@ -2,7 +2,6 @@ import { memo, useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
 import { OnboardingStepLayout } from './components/OnboardingStepLayout'
 import { RoleCard } from './components/RoleCard'
-import { ErrorModal } from '@/components/ui/error-modal'
 import { ErrorState } from '@/components/ui/states'
 
 import { EmployeeSubRoleSelector } from './components/subroles/EmployeeSubRoleSelector'
@@ -135,12 +134,6 @@ export const RoleSelector = memo(function RoleSelector({ onSelectRole }: RoleSel
           {t('common.continue')}
         </OnboardingBottomCta>
       ) : null}
-
-      <ErrorModal
-        isOpen={vm.errorDialogOpen}
-        onClose={vm.closeErrorDialog}
-        message={vm.errorMessage}
-      />
     </>
   )
 })

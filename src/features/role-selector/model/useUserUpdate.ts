@@ -1,98 +1,41 @@
 /**
- * Хук для общей логики обновления пользователя
- * Инкапсулирует повторяющуюся логику проверки авторизации и получения userId
+ * Сохранение данных пользователя на шагах регистрации.
+ * Инкапсулирует проверку авторизации, получение userId и защиту от двойной отправки.
  */
 
 import { useCallback, useRef } from 'react'
-import { useTranslation } from 'react-i18next'
 import { useUpdateUser } from '@/shared/lib/hooks/useUsers'
 import { getCurrentUserId } from '@/shared/utils/user'
-import { getErrorMessage } from '@/shared/utils/getErrorMessage'
 import { logger } from '@/shared/utils/logger'
 import type { UpdateUserRequest } from '@/services/api/usersApi'
-import type { UiRole } from '@/shared/types/roles.types'
-import { mapUiRoleToApiRole } from '@/shared/utils/roles'
 import { useAuth } from '@/app/contexts/auth'
 
+/** Почему сохранение не удалось. Что показать пользователю, решает шаг: тексты сервера — английские. */
+export interface UserSaveFailure {
+  /** Поля, которые сервер не принял. Пусто при сбое сети и при отказе, не привязанном к полю. */
+  invalidFields: string[]
+  /** Тексты сервера — для журнала, не для экрана. Пусто, если ответа не было. */
+  serverMessages: string[]
+}
+
 interface UseUserUpdateResult {
-  updateUiRole: (
-    role: UiRole,
-    onSelectRole: (role: UiRole) => void,
-    onError?: (error: string) => void
-  ) => Promise<boolean>
   updateUserWithData: (
     updateData: UpdateUserRequest,
     onSuccess: () => void,
-    onError?: (error: string) => void
+    onError?: (failure: UserSaveFailure) => void
   ) => Promise<boolean>
 }
 
 export const useUserUpdate = (): UseUserUpdateResult => {
-  const { t } = useTranslation()
   const { isAuthenticated } = useAuth()
   const { updateUser } = useUpdateUser()
   const isSubmittingRef = useRef(false)
-  const saveErrorFallback = t('errors.saveErrorDescription')
-  const saveErrorRetry = t('saveErrorRetry')
 
-  /**
-   * Обновляет роль пользователя
-   * Строгий контракт: onSelectRole вызывается только при успехе
-   */
-  const updateUiRole = useCallback(
-    async (
-      role: UiRole,
-      onSelectRole: (role: UiRole) => void,
-      onError?: (error: string) => void
-    ): Promise<boolean> => {
-      if (!isAuthenticated) {
-        onSelectRole(role)
-        return true
-      }
-
-      const userId = getCurrentUserId()
-      if (!userId) {
-        onSelectRole(role)
-        return true
-      }
-
-      try {
-        const updateData: UpdateUserRequest = {
-          user: { role: mapUiRoleToApiRole(role) },
-        }
-
-        const result = await updateUser(userId, updateData, { preserveSelectedRole: true })
-
-        // если updateUser возвращает success/errors — проверяем
-        if (
-          result &&
-          typeof result === 'object' &&
-          'success' in result &&
-          result.success === false
-        ) {
-          const msg = (result.errors || [saveErrorFallback]).join('\n')
-          onError?.(msg)
-          return false
-        }
-
-        onSelectRole(role)
-        return true
-      } catch (error) {
-        onError?.(getErrorMessage(error) ?? saveErrorFallback)
-        return false
-      }
-    },
-    [isAuthenticated, updateUser, saveErrorFallback]
-  )
-
-  /**
-   * Обновляет пользователя с произвольными данными
-   */
   const updateUserWithData = useCallback(
     async (
       updateData: UpdateUserRequest,
       onSuccess: () => void,
-      onError?: (error: string) => void
+      onError?: (failure: UserSaveFailure) => void
     ): Promise<boolean> => {
       // Защита от двойного вызова
       if (isSubmittingRef.current) {
@@ -113,37 +56,30 @@ export const useUserUpdate = (): UseUserUpdateResult => {
       isSubmittingRef.current = true
 
       try {
-        if (!updateUser) {
-          throw new Error(saveErrorFallback)
-        }
-
         const result = await updateUser(userId, updateData, { preserveSelectedRole: true })
 
         if (!result.success) {
-          const errors = result.errors || [saveErrorFallback]
-          const errorMessage = errors.join('\n')
-          if (onError) {
-            onError(errorMessage)
-          }
-          isSubmittingRef.current = false
+          onError?.({
+            invalidFields: result.invalid_fields ?? [],
+            serverMessages: result.errors ?? [],
+          })
           return false
         }
 
         onSuccess()
         return true
       } catch (error) {
+        // Отказы сервера приходят результатом, а не исключением: сюда попадает только сбой самого
+        // приложения, и его текст пользователю ничего не скажет.
         logger.error('Ошибка обновления данных пользователя:', error)
-        onError?.(getErrorMessage(error) ?? saveErrorRetry)
+        onError?.({ invalidFields: [], serverMessages: [] })
         return false
       } finally {
         isSubmittingRef.current = false
       }
     },
-    [isAuthenticated, updateUser, saveErrorFallback, saveErrorRetry]
+    [isAuthenticated, updateUser]
   )
 
-  return {
-    updateUiRole,
-    updateUserWithData,
-  }
+  return { updateUserWithData }
 }

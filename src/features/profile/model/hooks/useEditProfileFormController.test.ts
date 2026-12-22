@@ -47,12 +47,20 @@ const showToast = vi.fn()
 const onSuccess = vi.fn()
 const t = (key: string) => key
 
-const setup = (over: { baseFormData?: ProfileFormData; initialStep?: 0 | 1 | 2 | null } = {}) =>
+const setup = (
+  over: {
+    apiRole?: 'employee' | 'restaurant' | 'supplier'
+    baseFormData?: ProfileFormData
+    cities?: string[]
+    initialStep?: 0 | 1 | 2 | null
+  } = {}
+) =>
   renderHook(() =>
     useEditProfileFormController({
-      apiRole: 'employee',
+      apiRole: over.apiRole ?? 'employee',
       userId: 1,
       baseFormData: over.baseFormData ?? baseEmployee(),
+      cities: over.cities ?? ['Минск', 'Гродно'],
       initialStep: over.initialStep ?? null,
       onSuccess,
       updateUser,
@@ -88,6 +96,31 @@ describe('useEditProfileFormController — навигация по шагам', 
     expect(result.current.fieldErrors).toEqual({})
   })
 
+  it('сотрудник без специализаций уходит с шага «Основное» — о них скажет шаг «Профессия»', () => {
+    const { result } = setup({ baseFormData: baseEmployee({ specializations: [] }) })
+
+    act(() => result.current.handleNext())
+
+    expect(result.current.step).toBe(1)
+    expect(result.current.fieldErrors).toEqual({})
+    expect(showToast).not.toHaveBeenCalled()
+  })
+
+  it('шаг «Профессия» без специализаций не пройти: ошибка под специализациями', () => {
+    const { result } = setup({
+      baseFormData: baseEmployee({ specializations: [] }),
+      initialStep: 1,
+    })
+
+    act(() => result.current.handleNext())
+
+    expect(result.current.step).toBe(1)
+    expect(result.current.fieldErrors).toEqual({
+      specializations: 'validation.specializationRequired',
+    })
+    expect(showToast).toHaveBeenCalledExactlyOnceWith('validation.fillRequired', 'warning')
+  })
+
   it('пустая фамилия не блокирует переход на следующий шаг', () => {
     const { result } = setup({ baseFormData: baseEmployee({ lastName: '' }) })
 
@@ -118,15 +151,27 @@ describe('useEditProfileFormController — навигация по шагам', 
 })
 
 describe('useEditProfileFormController — валидация и сохранение', () => {
-  it('handleSave блокирует при пустом обязательном поле (не city)', async () => {
+  it('пустое обязательное поле: профиль не сохраняется, просим заполнить обязательные поля', async () => {
+    const { result } = setup({ baseFormData: baseEmployee({ name: '' }) })
+
+    await act(async () => {
+      await result.current.handleSave()
+    })
+
+    expect(result.current.fieldErrors.name).toBe('validation.requiredField')
+    expect(showToast).toHaveBeenCalledExactlyOnceWith('validation.fillRequired', 'warning')
+    expect(updateUser).not.toHaveBeenCalled()
+  })
+
+  it('телефон заполнен неверно: профиль не сохраняется, просим проверить поля с ошибками', async () => {
     const { result } = setup({ baseFormData: baseEmployee({ phone: 'abc' }) })
 
     await act(async () => {
       await result.current.handleSave()
     })
 
-    expect(result.current.fieldErrors.phone).toBeTruthy()
-    expect(showToast).toHaveBeenCalledWith('validation.fillRequired', 'warning')
+    expect(result.current.fieldErrors.phone).toBe('invalid phone')
+    expect(showToast).toHaveBeenCalledExactlyOnceWith('validation.checkFields', 'warning')
     expect(updateUser).not.toHaveBeenCalled()
   })
 
@@ -263,17 +308,250 @@ describe('useEditProfileFormController — валидация и сохране�
     expect(result.current.fieldErrors.email).toBeUndefined()
     expect(updateUser).toHaveBeenCalledTimes(1)
   })
+})
 
-  it('маппит серверную ошибку "phone has already been taken" в fieldErrors.phone', async () => {
-    updateUser.mockResolvedValue({ success: false, errors: ['Phone has already been taken'] })
+describe('useEditProfileFormController — город из справочника', () => {
+  it('город не из списка: «Далее» не пускает, под полем — просьба выбрать из списка', () => {
+    const { result } = setup({ baseFormData: baseEmployee({ city: 'Атлантида' }) })
+
+    act(() => result.current.handleNext())
+
+    expect(result.current.step).toBe(0)
+    expect(result.current.fieldErrors.city).toBe('selectCityFromList')
+    expect(showToast).toHaveBeenCalledExactlyOnceWith('validation.checkFields', 'warning')
+  })
+
+  it('ошибка под городом снимается, как только город выбран из списка', () => {
+    const { result } = setup({ baseFormData: baseEmployee({ city: 'Атлантида' }) })
+    act(() => result.current.handleNext())
+
+    act(() => result.current.updateField('city', 'Гродно'))
+
+    expect(result.current.fieldErrors.city).toBeUndefined()
+  })
+
+  it('правка одного поля не снимает ошибку другого', () => {
+    const { result } = setup({ baseFormData: baseEmployee({ name: '', city: 'Атлантида' }) })
+    act(() => result.current.handleNext())
+
+    act(() => result.current.updateField('city', 'Гродно'))
+
+    expect(result.current.fieldErrors).toEqual({ name: 'validation.requiredField' })
+  })
+
+  it('город не из списка при сохранении: запрос не уходит, о сохранении без города не спрашиваем', async () => {
+    const { result } = setup({
+      baseFormData: baseEmployee({ city: 'Атлантида' }),
+      initialStep: 2,
+    })
+
+    await act(async () => {
+      await result.current.handleSave()
+    })
+
+    expect(updateUser).not.toHaveBeenCalled()
+    expect(result.current.showCityWarning).toBe(false)
+    expect(result.current.fieldErrors.city).toBe('selectCityFromList')
+    expect(showToast).toHaveBeenCalledExactlyOnceWith('validation.checkFields', 'warning')
+  })
+
+  it('справочник не загрузился: сверять не с чем, город проверит сервер', async () => {
+    const { result } = setup({ baseFormData: baseEmployee({ city: 'Атлантида' }), cities: [] })
+
+    await act(async () => {
+      await result.current.handleSave()
+    })
+
+    expect(result.current.fieldErrors.city).toBeUndefined()
+    expect(updateUser).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('useEditProfileFormController — типы поставщика', () => {
+  const supplierWithoutTypes = baseEmployee({
+    position: '',
+    specializations: [],
+    location: ['Минск, ул. Немига, 5'],
+    supplierCategory: 'products',
+    supplierTypes: [],
+  })
+
+  it('поставщик без типов не сохраняется: ошибка под типами, запрос не уходит', async () => {
+    const { result } = setup({
+      apiRole: 'supplier',
+      baseFormData: supplierWithoutTypes,
+      initialStep: 2,
+    })
+
+    await act(async () => {
+      await result.current.handleSave()
+    })
+
+    expect(result.current.fieldErrors.supplierTypes).toBe('validation.supplierTypeRequired')
+    expect(showToast).toHaveBeenCalledWith('validation.fillRequired', 'warning')
+    expect(updateUser).not.toHaveBeenCalled()
+  })
+
+  it('типы стоят на последнем шаге и перейти к нему не мешают', () => {
+    const { result } = setup({ apiRole: 'supplier', baseFormData: supplierWithoutTypes })
+
+    act(() => result.current.handleNext())
+
+    expect(result.current.step).toBe(1)
+    expect(result.current.fieldErrors.supplierTypes).toBeUndefined()
+  })
+
+  it('с выбранным типом профиль сохраняется', async () => {
+    const { result } = setup({
+      apiRole: 'supplier',
+      baseFormData: { ...supplierWithoutTypes, supplierTypes: ['meat'] },
+      initialStep: 2,
+    })
+
+    await act(async () => {
+      await result.current.handleSave()
+    })
+
+    expect(updateUser).toHaveBeenCalledTimes(1)
+    expect(onSuccess).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('useEditProfileFormController — адрес заведения и поставщика', () => {
+  const venue = baseEmployee({
+    position: '',
+    specializations: [],
+    location: ['Минск, ул. Немига, 5'],
+    restaurantFormat: 'cafe',
+  })
+
+  it('заведение стёрло единственный адрес: профиль не сохраняется, ошибка под адресом', async () => {
+    const { result } = setup({
+      apiRole: 'restaurant',
+      baseFormData: { ...venue, location: ['  '] },
+      initialStep: 2,
+    })
+
+    await act(async () => {
+      await result.current.handleSave()
+    })
+
+    expect(result.current.fieldErrors).toEqual({ location: 'validation.requiredField' })
+    expect(showToast).toHaveBeenCalledExactlyOnceWith('validation.fillRequired', 'warning')
+    expect(updateUser).not.toHaveBeenCalled()
+  })
+
+  it('адрес стоит на последнем шаге и перейти к нему не мешает', () => {
+    const { result } = setup({
+      apiRole: 'restaurant',
+      baseFormData: { ...venue, location: [] },
+    })
+
+    act(() => result.current.handleNext())
+
+    expect(result.current.step).toBe(1)
+    expect(result.current.fieldErrors).toEqual({})
+  })
+
+  it('с адресом заведение сохраняется', async () => {
+    const { result } = setup({ apiRole: 'restaurant', baseFormData: venue, initialStep: 2 })
+
+    await act(async () => {
+      await result.current.handleSave()
+    })
+
+    expect(updateUser).toHaveBeenCalledTimes(1)
+  })
+
+  it('сотруднику адрес не нужен', async () => {
+    const { result } = setup({ baseFormData: baseEmployee({ location: [] }) })
+
+    await act(async () => {
+      await result.current.handleSave()
+    })
+
+    expect(result.current.fieldErrors).toEqual({})
+    expect(updateUser).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('useEditProfileFormController — сервер отклонил сохранение', () => {
+  it('сервер не принял город: текст приложения под полем и в уведомлении, английского текста нет', async () => {
+    updateUser.mockResolvedValue({
+      success: false,
+      errors: ['City is not included in the list'],
+      invalid_fields: ['city'],
+    })
+    const { result } = setup({ cities: [] })
+
+    await act(async () => {
+      await result.current.handleSave()
+    })
+
+    expect(result.current.fieldErrors.city).toBe('selectCityFromList')
+    expect(showToast).toHaveBeenCalledExactlyOnceWith('selectCityFromList', 'error')
+    expect(onSuccess).not.toHaveBeenCalled()
+  })
+
+  it('сервер не принял телефон и город: текст под каждым полем, в уведомлении оба', async () => {
+    updateUser.mockResolvedValue({
+      success: false,
+      errors: ['Phone is invalid', 'City is not included in the list'],
+      invalid_fields: ['phone', 'city'],
+    })
+    const { result } = setup({ cities: [] })
+
+    await act(async () => {
+      await result.current.handleSave()
+    })
+
+    expect(result.current.fieldErrors.phone).toBe('phone.invalidFormat')
+    expect(result.current.fieldErrors.city).toBe('selectCityFromList')
+    expect(showToast).toHaveBeenCalledExactlyOnceWith(
+      'phone.invalidFormat. selectCityFromList',
+      'error'
+    )
+  })
+
+  it('отказ по полю без своего текста: общее сообщение, английского текста нет', async () => {
+    updateUser.mockResolvedValue({
+      success: false,
+      errors: ['Supplier profile supplier types не соответствуют категории products: wine'],
+      invalid_fields: ['supplier_profile.supplier_types'],
+    })
     const { result } = setup()
 
     await act(async () => {
       await result.current.handleSave()
     })
 
-    expect(result.current.fieldErrors.phone).toBe('phone.alreadyTaken')
-    expect(updateUser).toHaveBeenCalled()
+    expect(showToast).toHaveBeenCalledExactlyOnceWith('errors.profileUpdateError', 'error')
+    expect(result.current.fieldErrors).toEqual({})
+  })
+
+  it('сбой сети: ответа нет — общее сообщение', async () => {
+    updateUser.mockResolvedValue({ success: false, errors: [], invalid_fields: [] })
+    const { result } = setup()
+
+    await act(async () => {
+      await result.current.handleSave()
+    })
+
+    expect(showToast).toHaveBeenCalledExactlyOnceWith('errors.profileUpdateError', 'error')
+  })
+
+  it('сбой самого приложения: общее сообщение, текст исключения на экран не попадает', async () => {
+    built.buildUpdateUserRequest.mockImplementation(() => {
+      throw new TypeError("Cannot read properties of undefined (reading 'trim')")
+    })
+    const { result } = setup()
+
+    await act(async () => {
+      await result.current.handleSave()
+    })
+
+    expect(showToast).toHaveBeenCalledExactlyOnceWith('errors.profileUpdateError', 'error')
+    expect(updateUser).not.toHaveBeenCalled()
   })
 })
 

@@ -1,6 +1,6 @@
 import type { TFunction } from 'i18next'
 import { describe, expect, it } from 'vitest'
-import { normalizeApiError } from './apiErrors'
+import { getApiInvalidFields, normalizeApiError } from './apiErrors'
 
 // Простой мок i18next: возвращает ключ (или подставляет fields для profileIncomplete).
 const t = ((key: string, opts?: { fields?: string }) =>
@@ -52,5 +52,32 @@ describe('normalizeApiError · контракт ошибок (code-based)', () =
   it('уже нормализованная ошибка возвращается как есть', () => {
     const already = { kind: 'generic', message: 'm' } as const
     expect(normalizeApiError(already, fallback, t)).toBe(already)
+  })
+})
+
+describe('getApiInvalidFields · поля, которые сервер не принял', () => {
+  it('отдаёт список полей из тела ответа', () => {
+    const error = {
+      status: 422,
+      data: {
+        success: false,
+        errors: ['City is not included in the list'],
+        invalid_fields: ['city', 'supplier_profile.supplier_types'],
+      },
+    }
+
+    expect(getApiInvalidFields(error)).toEqual(['city', 'supplier_profile.supplier_types'])
+  })
+
+  it('отказ без полей — пусто', () => {
+    const error = { status: 422, data: { success: false, errors: ['Role cannot be changed'] } }
+
+    expect(getApiInvalidFields(error)).toEqual([])
+  })
+
+  it('сбой сети: ответа нет — пусто', () => {
+    expect(
+      getApiInvalidFields({ status: 'FETCH_ERROR', error: 'TypeError: Failed to fetch' })
+    ).toEqual([])
   })
 })

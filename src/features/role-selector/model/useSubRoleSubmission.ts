@@ -4,11 +4,13 @@
  */
 
 import { useState, useCallback } from 'react'
-import { useUserUpdate } from './useUserUpdate'
+import { useTranslation } from 'react-i18next'
+import { useUserUpdate, type UserSaveFailure } from './useUserUpdate'
 import type { UiRole, EmployeeRole } from '@/shared/types/roles.types'
 import type { EmployeeFormData } from './useEmployeeSubRoleSelector'
 import { buildRegistrationUpdateUserRequest } from '@/shared/utils/buildRegistrationRequest'
 import { triggerHapticFeedback } from '@/shared/utils/haptics'
+import { useToast } from '@/shared/lib/hooks/useToast'
 
 export interface SupplierOnboardingData {
   category: string
@@ -28,10 +30,21 @@ export const useSubRoleSubmission = ({ onSelectRole, onError }: UseSubRoleSubmis
   const [selectedSubRole, setSelectedSubRole] = useState<EmployeeRole | null>(null)
   const [selectedPositionValue, setSelectedPositionValue] = useState<string | null>(null)
   const [completedRole, setCompletedRole] = useState<UiRole | null>(null)
-  const [errorDialogOpen, setErrorDialogOpen] = useState(false)
-  const [errorMessage, setErrorMessage] = useState<string | null>(null)
 
+  const { t } = useTranslation()
   const { updateUserWithData } = useUserUpdate()
+  const { showToast } = useToast()
+
+  // Уведомление рисуется поверх любого шага, поэтому сбой виден там, где нажали кнопку.
+  // На этом шаге всё выбирается из списков — исправить причину сервера пользователю нечем, поэтому
+  // текст общий и на его языке; английский текст сервера уходит в журнал.
+  const handleSaveError = useCallback(
+    ({ serverMessages }: UserSaveFailure) => {
+      showToast(t('saveErrorRetry'), 'error')
+      onError(serverMessages.join(', '))
+    },
+    [showToast, t, onError]
+  )
 
   const handleSubRoleSelect = useCallback((subRole: EmployeeRole, positionValue: string) => {
     setSelectedSubRole(subRole)
@@ -56,17 +69,12 @@ export const useSubRoleSubmission = ({ onSelectRole, onError }: UseSubRoleSubmis
           triggerHapticFeedback('success')
           setCompletedRole(selectedSubRole)
         },
-        error => {
-          triggerHapticFeedback('error')
-          setErrorMessage(error)
-          setErrorDialogOpen(true)
-          onError(error)
-        }
+        handleSaveError
       )
 
       return success
     },
-    [selectedSubRole, selectedPositionValue, updateUserWithData, onError]
+    [selectedSubRole, selectedPositionValue, updateUserWithData, handleSaveError]
   )
 
   const handleSupplierContinue = useCallback(
@@ -87,17 +95,12 @@ export const useSubRoleSubmission = ({ onSelectRole, onError }: UseSubRoleSubmis
           triggerHapticFeedback('success')
           setCompletedRole('supplier')
         },
-        error => {
-          triggerHapticFeedback('error')
-          setErrorMessage(error)
-          setErrorDialogOpen(true)
-          onError(error)
-        }
+        handleSaveError
       )
 
       return success
     },
-    [updateUserWithData, onError]
+    [updateUserWithData, handleSaveError]
   )
 
   const handleRestaurantFormatContinue = useCallback(
@@ -117,22 +120,13 @@ export const useSubRoleSubmission = ({ onSelectRole, onError }: UseSubRoleSubmis
           triggerHapticFeedback('success')
           setCompletedRole('venue')
         },
-        error => {
-          triggerHapticFeedback('error')
-          setErrorMessage(error)
-          setErrorDialogOpen(true)
-          onError(error)
-        }
+        handleSaveError
       )
 
       return success
     },
-    [updateUserWithData, onError]
+    [updateUserWithData, handleSaveError]
   )
-
-  const handleCloseError = useCallback(() => {
-    setErrorDialogOpen(false)
-  }, [])
 
   const resetSubRoleSelection = useCallback(() => {
     setSelectedSubRole(null)
@@ -153,9 +147,6 @@ export const useSubRoleSubmission = ({ onSelectRole, onError }: UseSubRoleSubmis
     handleRestaurantFormatContinue,
     completedRole,
     handleRegistrationComplete,
-    errorDialogOpen,
-    errorMessage,
-    handleCloseError,
     resetSubRoleSelection,
   }
 }

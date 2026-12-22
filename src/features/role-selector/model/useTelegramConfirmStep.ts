@@ -9,6 +9,7 @@ import { formatPhoneInput, toE164, validatePhone } from '@/shared/utils/phone'
 import { useGetUserQuery } from '@/services/api/usersApi'
 import { setupTelegramBackButton } from '@/shared/utils/telegram'
 import { triggerHapticFeedback } from '@/shared/utils/haptics'
+import { useToast } from '@/shared/lib/hooks/useToast'
 import type { UiRole } from '@/shared/types/roles.types'
 import { firstLocation, sanitizeLocations } from '@/shared/utils/location'
 import { getConfirmedSharedPhone, resolvePreferredPhone } from './telegramConfirmStep.utils'
@@ -22,22 +23,6 @@ interface UseTelegramConfirmStepProps {
 const isBusinessRole = (role: UiRole | null): role is 'venue' | 'supplier' =>
   role === 'venue' || role === 'supplier'
 
-const mapServerErrorToField = (
-  error: string,
-  isBusiness: boolean
-): 'phone' | 'city' | 'address' | 'general' => {
-  const lower = error.toLowerCase()
-  if (lower.includes('phone') || lower.includes('телефон')) return 'phone'
-  if (lower.includes('city') || lower.includes('город')) return 'city'
-  if (
-    isBusiness &&
-    (lower.includes('location') || lower.includes('локац') || lower.includes('адрес'))
-  ) {
-    return 'address'
-  }
-  return 'general'
-}
-
 export const useTelegramConfirmStep = ({
   onContinue,
   onBack,
@@ -47,6 +32,7 @@ export const useTelegramConfirmStep = ({
   const user = useAppSelector(selectUserData)
   const { updateUserWithData } = useUserUpdate()
   const { getLocation } = useGeolocation()
+  const { showToast } = useToast()
 
   const [isRequestingPhone, setIsRequestingPhone] = useState(false)
   const [isRequestingLocation, setIsRequestingLocation] = useState(false)
@@ -220,28 +206,20 @@ export const useTelegramConfirmStep = ({
           triggerHapticFeedback('success')
           onContinue()
         },
-        error => {
-          triggerHapticFeedback('error')
-          const lines = error
-            .split('\n')
-            .map(line => line.trim())
-            .filter(Boolean)
-          let hasFieldError = false
-          for (const line of lines) {
-            const field = mapServerErrorToField(line, requiresAddress)
-            if (field === 'phone') {
-              setPhoneError(line)
-              hasFieldError = true
-            } else if (field === 'city') {
-              setCityError(line)
-              hasFieldError = true
-            } else if (field === 'address') {
-              setAddressError(line)
-              hasFieldError = true
-            }
-          }
-          if (!hasFieldError) {
-            setPhoneError(error)
+        ({ invalidFields }) => {
+          // На этом шаге сервер проверяет формат телефона и город по справочнику; адрес он
+          // потребует только вместе с ролью, на последнем шаге.
+          if (invalidFields.includes('phone')) setPhoneError(t('phone.invalidFormat'))
+          if (invalidFields.includes('city')) setCityError(t('selectCityFromList'))
+
+          // Всё, что не легло под поле (сбой сети, отказ без поля), — в уведомление, а не под телефон.
+          // Уведомление вибрирует само; без него вибрацию даём здесь.
+          const withoutInput = invalidFields.filter(field => field !== 'phone' && field !== 'city')
+          const isShownUnderInput = withoutInput.length < invalidFields.length
+          if (!isShownUnderInput || withoutInput.length > 0) {
+            showToast(t('saveErrorRetry'), 'error')
+          } else {
+            triggerHapticFeedback('error')
           }
         }
       )
@@ -258,6 +236,7 @@ export const useTelegramConfirmStep = ({
     requiresAddress,
     resolvedPhone,
     selectedCity,
+    showToast,
     t,
     tgName,
     updateUserWithData,

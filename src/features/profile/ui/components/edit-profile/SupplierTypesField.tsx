@@ -9,6 +9,7 @@ interface SupplierTypesFieldProps {
   isLoading: boolean
   selected: string[]
   disabled: boolean
+  error?: string
   containerRef?: RefObject<HTMLDivElement | null>
   onChange: (next: string[]) => void
 }
@@ -19,6 +20,7 @@ export const SupplierTypesField = memo(function SupplierTypesField({
   isLoading,
   selected,
   disabled,
+  error,
   containerRef,
   onChange,
 }: SupplierTypesFieldProps) {
@@ -40,6 +42,8 @@ export const SupplierTypesField = memo(function SupplierTypesField({
       hint={t('profile.supplierTypesHint', {
         defaultValue: 'Можно выбрать несколько направлений',
       })}
+      required
+      error={error}
       className="scroll-mt-4"
     >
       <div ref={containerRef} />

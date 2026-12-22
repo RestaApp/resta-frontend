@@ -80,6 +80,8 @@ export interface UpdateUserResponse {
   success: boolean
   data?: UserData
   errors?: string[]
+  /** Только при отказе проверки полей (422): поля, которые сервер не принял. */
+  invalid_fields?: string[]
 }
 
 /**

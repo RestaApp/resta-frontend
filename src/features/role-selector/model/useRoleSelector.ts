@@ -91,9 +91,5 @@ export const useRoleSelector = ({ onSelectRole }: UseRoleSelectorProps) => {
     handleRegistrationComplete: subRoleSubmission.handleRegistrationComplete,
 
     handleBack,
-
-    errorDialogOpen: subRoleSubmission.errorDialogOpen,
-    errorMessage: subRoleSubmission.errorMessage,
-    closeErrorDialog: subRoleSubmission.handleCloseError,
   }
 }

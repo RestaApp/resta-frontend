@@ -12,6 +12,7 @@ import {
 } from '@/services/api/usersApi'
 import { updateUserDataInStore } from '@/shared/utils/userData'
 import { getErrorMessages } from '@/shared/utils/getErrorMessage'
+import { getApiInvalidFields } from '@/shared/utils/apiErrors'
 
 /**
  * Хук для обновления данных пользователя
@@ -29,6 +30,7 @@ export const useUpdateUser = () => {
         return {
           success: false,
           errors: getErrorMessages(requestError),
+          invalid_fields: getApiInvalidFields(requestError),
         }
       }
 

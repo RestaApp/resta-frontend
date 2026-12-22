@@ -1,7 +1,9 @@
 import { useCallback, useState } from 'react'
 import { triggerHapticFeedback } from '@/shared/utils/haptics'
 import { formatPhoneInput, validatePhone } from '@/shared/utils/phone'
-import { getErrorMessage } from '@/shared/utils/getErrorMessage'
+import { logger } from '@/shared/utils/logger'
+import { sanitizeLocations } from '@/shared/utils/location'
+import { isBusinessApiRole } from '@/shared/utils/roles'
 import {
   calculateExperienceYears,
   hasInvalidWorkHistory,
@@ -21,6 +23,8 @@ export type EditProfileField =
   | 'city'
   | 'position'
   | 'specializations'
+  | 'supplierTypes'
+  | 'location'
   | ProfileContactField
 
 export type EditProfileErrors = Partial<Record<EditProfileField, string>>
@@ -30,12 +34,14 @@ interface UseEditProfileFormControllerParams {
   apiRole: ApiRole | null
   userId: number | undefined
   baseFormData: ProfileFormData
+  /** Справочник городов. Пуст, пока не загружен: тогда город проверит сервер. */
+  cities: string[]
   initialStep: EditProfileStep | null
   onSuccess?: () => void
   updateUser: (
     id: number,
     data: ReturnType<typeof buildUpdateUserRequest>
-  ) => Promise<{ success: boolean; errors?: string[] }>
+  ) => Promise<{ success: boolean; invalid_fields?: string[] }>
   showToast: (message: string, variant?: 'success' | 'error' | 'warning' | 'info') => void
   t: (key: string, options?: { defaultValue?: string }) => string
 }
@@ -47,13 +53,33 @@ const CONTACT_ERROR_KEYS: Record<ProfileContactField, string> = {
 }
 
 /**
- * Сообщение, с которым сохранение останавливается: «заполните обязательные поля» не подходит,
- * когда неверно заполнены только необязательные почта и ссылки.
+ * Обязательные поля и признак того, что поле пусто. Ошибка пустого обязательного поля — «не
+ * заполнено», любая другая ошибка — «заполнено неверно».
  */
-const saveBlockedMessageKey = (fields: string[]) =>
-  fields.every(field => Object.hasOwn(CONTACT_ERROR_KEYS, field))
+const REQUIRED_FIELD_IS_EMPTY = {
+  name: (data: ProfileFormData) => !data.name.trim(),
+  city: (data: ProfileFormData) => !data.city.trim(),
+  position: (data: ProfileFormData) => !data.position.trim(),
+  specializations: (data: ProfileFormData) => data.specializations.length === 0,
+  supplierTypes: (data: ProfileFormData) => data.supplierTypes.length === 0,
+  location: (data: ProfileFormData) => sanitizeLocations(data.location).length === 0,
+}
+
+const isRequiredFieldEmpty = (field: string, data: ProfileFormData) =>
+  Object.hasOwn(REQUIRED_FIELD_IS_EMPTY, field) &&
+  REQUIRED_FIELD_IS_EMPTY[field as keyof typeof REQUIRED_FIELD_IS_EMPTY](data)
+
+/**
+ * Сообщение, с которым форма не пускает дальше. «Заполните обязательные поля» верно, только когда
+ * обязательное поле пусто; иначе поля заполнены неверно — отдельно для почты и ссылок.
+ */
+const blockedMessageKey = (fields: string[], data: ProfileFormData) => {
+  if (fields.some(field => isRequiredFieldEmpty(field, data))) return 'validation.fillRequired'
+
+  return fields.every(field => Object.hasOwn(CONTACT_ERROR_KEYS, field))
     ? 'validation.checkContacts'
-    : 'validation.fillRequired'
+    : 'validation.checkFields'
+}
 
 /** Данные формы после изменения поля — вместе с тем, что это изменение тянет за собой. */
 const applyFieldChange = <K extends keyof ProfileFormData>(
@@ -85,6 +111,7 @@ export const useEditProfileFormController = ({
   apiRole,
   userId,
   baseFormData,
+  cities,
   initialStep,
   onSuccess,
   updateUser,
@@ -100,27 +127,12 @@ export const useEditProfileFormController = ({
   const formData = draftFormData ?? baseFormData
   const totalSteps = getTotalSteps(apiRole)
 
-  const mapApiErrorsToFieldErrors = useCallback(
-    (errors: string[] | undefined): EditProfileErrors => {
-      if (!errors?.length) return {}
-
-      const joined = errors.join(' ').toLowerCase()
-      const nextErrors: EditProfileErrors = {}
-
-      if (joined.includes('phone has already been taken')) {
-        nextErrors.phone = t('phone.alreadyTaken')
-      }
-
-      return nextErrors
-    },
-    [t]
-  )
-
-  const buildValidationErrors = useCallback(
+  // Шаг «Основное»: имя, телефон, город.
+  const buildBasicErrors = useCallback(
     (data: ProfileFormData, allowEmptyCity: boolean): EditProfileErrors => {
       const nextErrors: EditProfileErrors = {}
 
-      if (!data.name.trim()) {
+      if (REQUIRED_FIELD_IS_EMPTY.name(data)) {
         nextErrors.name = t('validation.requiredField')
       }
 
@@ -135,17 +147,28 @@ export const useEditProfileFormController = ({
         }
       }
 
-      if (!allowEmptyCity && !data.city.trim()) {
-        nextErrors.city = t('validation.requiredField')
+      if (REQUIRED_FIELD_IS_EMPTY.city(data)) {
+        if (!allowEmptyCity) nextErrors.city = t('validation.requiredField')
+      } else if (cities.length > 0 && !cities.includes(data.city.trim())) {
+        nextErrors.city = t('selectCityFromList')
       }
 
-      if (apiRole === 'employee') {
-        if (!data.position.trim()) {
-          nextErrors.position = t('validation.requiredField')
-        }
-        if (data.specializations.length === 0) {
-          nextErrors.specializations = t('validation.specializationRequired')
-        }
+      return nextErrors
+    },
+    [cities, t]
+  )
+
+  // Шаг «Профессия» сотрудника: должность и специализации.
+  const buildProfessionalErrors = useCallback(
+    (data: ProfileFormData): EditProfileErrors => {
+      const nextErrors: EditProfileErrors = {}
+      if (apiRole !== 'employee') return nextErrors
+
+      if (REQUIRED_FIELD_IS_EMPTY.position(data)) {
+        nextErrors.position = t('validation.requiredField')
+      }
+      if (REQUIRED_FIELD_IS_EMPTY.specializations(data)) {
+        nextErrors.specializations = t('validation.specializationRequired')
       }
 
       return nextErrors
@@ -153,41 +176,40 @@ export const useEditProfileFormController = ({
     [apiRole, t]
   )
 
-  // Ошибки, с которыми профиль не сохранить: обязательные поля и формат почты и ссылок.
-  // Почта и ссылки стоят на последнем шаге, поэтому переходу между шагами не мешают.
+  // Всё, с чем профиль не сохранить: ошибки обоих шагов и полей последнего шага — почты и ссылок,
+  // типов поставщика, адреса заведения и поставщика.
   const buildSaveErrors = useCallback(
     (data: ProfileFormData, allowEmptyCity: boolean): EditProfileErrors => {
-      const nextErrors = buildValidationErrors(data, allowEmptyCity)
+      const nextErrors: EditProfileErrors = {
+        ...buildBasicErrors(data, allowEmptyCity),
+        ...buildProfessionalErrors(data),
+      }
 
       findInvalidContactFields(data, baseFormData).forEach(field => {
         nextErrors[field] = t(CONTACT_ERROR_KEYS[field])
       })
 
+      if (apiRole === 'supplier' && REQUIRED_FIELD_IS_EMPTY.supplierTypes(data)) {
+        nextErrors.supplierTypes = t('validation.supplierTypeRequired')
+      }
+
+      if (isBusinessApiRole(apiRole) && REQUIRED_FIELD_IS_EMPTY.location(data)) {
+        nextErrors.location = t('validation.requiredField')
+      }
+
       return nextErrors
     },
-    [baseFormData, buildValidationErrors, t]
+    [apiRole, baseFormData, buildBasicErrors, buildProfessionalErrors, t]
   )
 
+  // «Далее» проверяет только поля своего шага: ошибку на другом шаге пользователь не увидит.
   const buildStepValidationErrors = useCallback(
     (targetStep: EditProfileStep, data: ProfileFormData): EditProfileErrors => {
-      if (targetStep === 0) {
-        return buildValidationErrors(data, false)
-      }
-
-      if (apiRole === 'employee' && targetStep === 1) {
-        const nextErrors: EditProfileErrors = {}
-        if (!data.position.trim()) {
-          nextErrors.position = t('validation.requiredField')
-        }
-        if (data.specializations.length === 0) {
-          nextErrors.specializations = t('validation.specializationRequired')
-        }
-        return nextErrors
-      }
-
+      if (targetStep === 0) return buildBasicErrors(data, false)
+      if (targetStep === 1) return buildProfessionalErrors(data)
       return {}
     },
-    [apiRole, buildValidationErrors, t]
+    [buildBasicErrors, buildProfessionalErrors]
   )
 
   const performSave = useCallback(async () => {
@@ -199,7 +221,7 @@ export const useEditProfileFormController = ({
     const nextErrors = buildSaveErrors(formData, true)
     setFieldErrors(nextErrors)
     if (Object.keys(nextErrors).length > 0) {
-      showToast(t(saveBlockedMessageKey(Object.keys(nextErrors))), 'warning')
+      showToast(t(blockedMessageKey(Object.keys(nextErrors), formData)), 'warning')
       return
     }
 
@@ -223,26 +245,26 @@ export const useEditProfileFormController = ({
         return
       }
 
-      const apiFieldErrors = mapApiErrorsToFieldErrors(result.errors)
-      if (Object.keys(apiFieldErrors).length > 0) {
-        setFieldErrors(prev => ({ ...prev, ...apiFieldErrors }))
-        showToast(
-          apiFieldErrors.phone || result.errors?.join(', ') || t('errors.profileUpdateError'),
-          'error'
-        )
-        return
-      }
+      // Текст сервера английский, на экран его не выводим. У телефона и города причина отказа на
+      // сервере одна (формат; город не из справочника), поэтому по имени поля текст ясен.
+      const invalidFields = result.invalid_fields ?? []
+      const serverErrors: EditProfileErrors = {}
+      if (invalidFields.includes('phone')) serverErrors.phone = t('phone.invalidFormat')
+      if (invalidFields.includes('city')) serverErrors.city = t('selectCityFromList')
 
-      showToast(result.errors?.join(', ') || t('errors.profileUpdateError'), 'error')
+      setFieldErrors(prev => ({ ...prev, ...serverErrors }))
+      showToast(Object.values(serverErrors).join('. ') || t('errors.profileUpdateError'), 'error')
     } catch (error) {
-      showToast(getErrorMessage(error) ?? t('errors.profileUpdateError'), 'error')
+      // Отказы сервера приходят результатом, а не исключением: сюда попадает только сбой самого
+      // приложения, и его текст пользователю ничего не скажет.
+      logger.error('Ошибка сохранения профиля:', error)
+      showToast(t('errors.profileUpdateError'), 'error')
     }
   }, [
     apiRole,
     baseFormData,
     buildSaveErrors,
     formData,
-    mapApiErrorsToFieldErrors,
     onSuccess,
     showToast,
     t,
@@ -255,13 +277,17 @@ export const useEditProfileFormController = ({
     const nextErrors = buildSaveErrors(formData, false)
     setFieldErrors(nextErrors)
 
-    const fieldsExceptCity = Object.keys(nextErrors).filter(key => key !== 'city')
-    if (fieldsExceptCity.length > 0) {
-      showToast(t(saveBlockedMessageKey(fieldsExceptCity)), 'warning')
+    // Пустой город сохранению не мешает — о нём только спрашиваем; город не из списка мешает.
+    const isCityMissing = REQUIRED_FIELD_IS_EMPTY.city(formData)
+    const blockingFields = Object.keys(nextErrors).filter(
+      field => field !== 'city' || !isCityMissing
+    )
+    if (blockingFields.length > 0) {
+      showToast(t(blockedMessageKey(blockingFields, formData)), 'warning')
       return
     }
 
-    if (nextErrors.city) {
+    if (isCityMissing) {
       triggerHapticFeedback('warning')
       setShowCityWarning(true)
       return
@@ -275,7 +301,7 @@ export const useEditProfileFormController = ({
     setFieldErrors(nextErrors)
     if (Object.keys(nextErrors).length > 0) {
       triggerHapticFeedback('warning')
-      showToast(t('validation.fillRequired'), 'warning')
+      showToast(t(blockedMessageKey(Object.keys(nextErrors), formData)), 'warning')
       return
     }
 
@@ -301,7 +327,14 @@ export const useEditProfileFormController = ({
       // данных формы, а не из функции обновления состояния: React вызывает её позже.
       if (hasAttemptedSave) {
         setFieldErrors(buildSaveErrors(applyFieldChange(formData, field, value), false))
+        return
       }
+
+      // До неё ошибки ставит «Далее»: исправленное поле свою ошибку теряет сразу, а не висит с ней
+      // до следующего нажатия.
+      setFieldErrors(prev =>
+        Object.fromEntries(Object.entries(prev).filter(([name]) => name !== field))
+      )
     },
     [baseFormData, buildSaveErrors, formData, hasAttemptedSave]
   )
