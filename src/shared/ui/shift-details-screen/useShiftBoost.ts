@@ -7,7 +7,7 @@ import type { Shift } from '@/shared/shifts/types'
 import { useSingleFlight } from '@/shared/lib/hooks/useSingleFlight'
 import { useToast } from '@/shared/lib/hooks/useToast'
 import { useMonetization } from '@/shared/lib/monetization/useMonetization'
-import { usePaidAction, type PaidActionOutcome } from '@/shared/lib/monetization/usePaidAction'
+import { usePaidAction } from '@/shared/lib/monetization/usePaidAction'
 import { triggerHapticFeedback } from '@/shared/utils/haptics'
 
 interface UseShiftBoostParams {
@@ -40,21 +40,20 @@ export const useShiftBoost = ({ shift, vacancyData, isOwner }: UseShiftBoostPara
 
   // PATCH /boost; при 402 → покупка urgent_boost → повтор.
   const boost = useCallback(async () => {
-    let outcome: PaidActionOutcome<unknown>
     try {
-      outcome = await runPaid(() => boostShift(shift.id).unwrap())
+      const outcome = await runPaid(() => boostShift(shift.id).unwrap())
+      if (outcome.status === 'declined') return
+      if (outcome.status === 'processing') {
+        showToast(t('monetization.purchase.processing'), 'error')
+        return
+      }
+      triggerHapticFeedback('success')
+      showToast(t('monetization.boost.success'), 'success')
     } catch {
-      // Ошибку, не связанную с оплатой, экран не показывает — как и раньше.
-      return
+      // Отказ, не связанный с оплатой, — и до покупки, и на повторе после неё. Текст свой:
+      // сервер на буст отвечает только общими английскими фразами («Access denied»).
+      showToast(t('monetization.boost.error'), 'error')
     }
-
-    if (outcome.status === 'declined') return
-    if (outcome.status === 'processing') {
-      showToast(t('monetization.purchase.processing'), 'error')
-      return
-    }
-    triggerHapticFeedback('success')
-    showToast(t('monetization.boost.success'), 'success')
   }, [shift.id, boostShift, runPaid, showToast, t])
 
   // Буст занят на весь сценарий — с окном покупки и ожиданием платежа, — иначе повторное

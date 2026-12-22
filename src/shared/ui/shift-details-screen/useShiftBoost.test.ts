@@ -240,13 +240,37 @@ describe('useShiftBoost · запрос', () => {
     expect(mocks.boostShift).toHaveBeenCalledTimes(2)
   })
 
-  it('ошибка, не связанная с оплатой, покупку не открывает', async () => {
-    mocks.boostShift.mockReturnValue(rejected({ status: 500 }))
+  it('отказ сервера, не связанный с оплатой, — сообщение об ошибке, покупка не открывается', async () => {
+    mocks.boostShift.mockReturnValue(
+      rejected({ status: 403, data: { success: false, errors: ['Access denied'] } })
+    )
     const { result } = renderBoost()
 
     await act(() => result.current.run())
 
     expect(mocks.requestPurchase).not.toHaveBeenCalled()
-    expect(mocks.showToast).not.toHaveBeenCalled()
+    expect(mocks.showToast).toHaveBeenCalledWith('Не удалось сделать публикацию срочной.', 'error')
+  })
+
+  it('нет сети — то же сообщение об ошибке', async () => {
+    mocks.boostShift.mockReturnValue(rejected({ status: 'FETCH_ERROR', error: 'Failed to fetch' }))
+    const { result } = renderBoost()
+
+    await act(() => result.current.run())
+
+    expect(mocks.showToast).toHaveBeenCalledWith('Не удалось сделать публикацию срочной.', 'error')
+  })
+
+  it('сбой повтора после оплаты — сообщение об ошибке, а не тишина', async () => {
+    mocks.boostShift
+      .mockReturnValueOnce(rejected(PAYMENT_REQUIRED))
+      .mockReturnValueOnce(rejected({ status: 500 }))
+    mocks.requestPurchase.mockResolvedValue(true)
+    const { result } = renderBoost()
+
+    await act(() => result.current.run())
+
+    expect(mocks.showToast).toHaveBeenCalledWith('Не удалось сделать публикацию срочной.', 'error')
+    expect(mocks.showToast).not.toHaveBeenCalledWith('Публикация стала срочной', 'success')
   })
 })

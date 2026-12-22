@@ -146,7 +146,8 @@
       "confirmDuration": "The listing will be urgent for {{duration}}.",
       "confirmFree": "1 of your {{remaining}} free boosts will be used.",
       "confirmNoRefund": "The boost is not refunded, even if the listing is deleted or closed earlier.",
-      "success": "The listing is now urgent"
+      "success": "The listing is now urgent",
+      "error": "Failed to mark the listing as urgent."
     }
   },
   "reviews": {
