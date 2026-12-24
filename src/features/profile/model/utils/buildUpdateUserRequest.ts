@@ -273,7 +273,7 @@ export const buildUpdateUserRequest = (
       supplierProfileAttributes.supplier_category = currentSupplierCategory
     }
 
-    // delivery_available: false не «промоутится» из плоского формата — шлём nested.
+    // Дублируем во вложенный формат: бэкенд до 1.116.2 отбрасывал false из плоского (см. HANDOFF.md).
     if (formData.deliveryAvailable !== source.deliveryAvailable) {
       user.delivery_available = formData.deliveryAvailable
       supplierProfileAttributes.delivery_available = formData.deliveryAvailable
