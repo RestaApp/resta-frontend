@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import { act, renderHook } from '@testing-library/react'
 import { useAddShiftDrawerSubmit } from './useAddShiftDrawerSubmit'
+import type { AddShiftSaveResult } from '../model/useAddShiftFormSubmission'
 import type { AddShiftDrawerFormState } from './validation'
 
 const validForm: AddShiftDrawerFormState = {
@@ -24,7 +25,7 @@ const validForm: AddShiftDrawerFormState = {
 }
 
 const renderSubmit = (options: { spendsLimit: boolean; form?: AddShiftDrawerFormState }) => {
-  const onSave = vi.fn(async () => true)
+  const onSave = vi.fn(async (): Promise<AddShiftSaveResult> => ({ saved: true }))
   const view = renderHook(() =>
     useAddShiftDrawerSubmit({
       drawerFormState: options.form ?? validForm,

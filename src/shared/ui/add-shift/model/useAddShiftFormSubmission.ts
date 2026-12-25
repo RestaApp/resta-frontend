@@ -14,12 +14,26 @@ import { normalizeCatalogPosition } from '@/shared/utils/roles'
 import { sanitizeLocations } from '@/shared/utils/location'
 import { useUpdateUser } from '@/shared/lib/hooks/useUsers'
 import { useAppSelector } from '@/store/hooks'
-import { mapServerErrorsToFields, translateServerError } from './addShiftValidation'
+import {
+  mapServerErrorsToFields,
+  translateServerError,
+  type AddShiftFieldErrors,
+} from './addShiftValidation'
 import { selectUserData } from '@/store/slices/userSlice'
 import { useSingleFlight } from '@/shared/lib/hooks/useSingleFlight'
 import { usePaidAction } from '@/shared/lib/monetization/usePaidAction'
-import { extractServerErrors, hasInlineErrors, inlineErrorMessages } from './addShiftServerErrors'
+import { extractServerErrors } from './addShiftServerErrors'
 import type { AddShiftFormState } from './useAddShiftFormState'
+
+/**
+ * Итог сохранения. При отказе — ошибки полей, которые назвал сервер; их нет, если отказ
+ * не про поля (форма не заполнена, отказ от покупки, сбой запроса).
+ */
+export type AddShiftSaveResult =
+  | { saved: true }
+  | { saved: false; fieldErrors: AddShiftFieldErrors }
+
+const NOT_SAVED: AddShiftSaveResult = { saved: false, fieldErrors: {} }
 
 interface UseAddShiftFormSubmissionOptions {
   state: AddShiftFormState
@@ -40,6 +54,8 @@ interface UseAddShiftFormSubmissionOptions {
  *
  * Public surface — `{ handleSave, isSaving }`. Любые derived валидации,
  * которые блокируют submit, передаются через `canSubmit()` колбэк.
+ * `handleSave` возвращает `AddShiftSaveResult`: вызывающий узнаёт ошибки полей из итога,
+ * не дожидаясь, пока они дойдут до него через состояние формы.
  *
  * `isSaving` держится весь сценарий: предварительное обновление города, сам запрос, окно
  * покупки и ожидание платежа. Повторное нажатие в это время получает результат идущего сохранения.
@@ -59,25 +75,26 @@ export const useAddShiftFormSubmission = ({
   const runPaid = usePaidAction()
   const currentUser = useAppSelector(selectUserData)
 
-  const applyServerErrors = useCallback(
-    (errors: string[]) => {
+  // Отказ сервера: ошибки полей — в форму, общее сообщение — баннером и тостом.
+  // Без общего сообщения остаётся вибрация: причину назовёт само поле.
+  const rejectWithServerErrors = useCallback(
+    (errors: string[]): AddShiftSaveResult => {
       const { fieldErrors, generalMessage } = mapServerErrorsToFields(errors, t)
       state.setFieldErrors(fieldErrors)
       state.setSubmitError(generalMessage || null)
-      return {
-        hasFieldErrors: Object.keys(fieldErrors).length > 0,
-        message: generalMessage,
-      }
+      if (generalMessage) showToast?.(generalMessage, 'error')
+      else triggerHapticFeedback('warning')
+      return { saved: false, fieldErrors }
     },
-    [state, t]
+    [showToast, state, t]
   )
 
-  const save = useCallback(async (): Promise<boolean> => {
+  const save = useCallback(async (): Promise<AddShiftSaveResult> => {
     state.setSubmitError(null)
     state.setFieldErrors({})
     if (!canSubmit()) {
       triggerHapticFeedback('warning')
-      return false
+      return NOT_SAVED
     }
 
     const requiresSchedule = state.shiftType === 'replacement'
@@ -122,70 +139,47 @@ export const useAddShiftFormSubmission = ({
       let response: CreateShiftResponse | null = null
 
       if (initialValues?.id) {
-        const updateResult = await updateShiftMutation({
+        await updateShiftMutation({
           id: String(initialValues.id),
           body: payload.shift,
         }).unwrap()
-        if (hasInlineErrors(updateResult)) {
-          const { hasFieldErrors, message } = applyServerErrors(inlineErrorMessages(updateResult))
-          if (message) showToast?.(message, 'error')
-          else triggerHapticFeedback('warning')
-          if (hasFieldErrors) return false
-          return false
-        }
         triggerHapticFeedback('success')
         response = null
       } else {
         try {
           // 402 Payment Required → покупка слота, затем повтор создания.
           const outcome = await runPaid(() => createShift(payload).unwrap())
-          if (outcome.status === 'declined') return false
+          if (outcome.status === 'declined') return NOT_SAVED
           if (outcome.status === 'processing') {
             const message = t('monetization.purchase.processing')
             state.setSubmitError(message)
             showToast?.(message, 'error')
-            return false
-          }
-          if (hasInlineErrors(outcome.value)) {
-            const { message } = applyServerErrors(inlineErrorMessages(outcome.value))
-            if (message) showToast?.(message, 'error')
-            else triggerHapticFeedback('warning')
-            return false
+            return NOT_SAVED
           }
           response = outcome.value
           triggerHapticFeedback('success')
         } catch (error: unknown) {
           const { messages, single } = extractServerErrors(error)
           const serverMessages = messages ?? (single ? [single] : [])
-          if (serverMessages.length > 0) {
-            const { message } = applyServerErrors(serverMessages)
-            if (message) showToast?.(message, 'error')
-            else triggerHapticFeedback('warning')
-            return false
-          }
+          if (serverMessages.length > 0) return rejectWithServerErrors(serverMessages)
           const errorMessage = translateServerError(t('shift.createError'), t)
           state.setSubmitError(errorMessage)
           showToast?.(errorMessage, 'error')
-          return false
+          return NOT_SAVED
         }
       }
 
       onSave?.(response ?? null)
       state.resetForm()
-      return true
+      return { saved: true }
     } catch (error: unknown) {
       const { messages, single } = extractServerErrors(error)
       const serverMessages = messages ?? (single ? [single] : [])
-      if (serverMessages.length > 0) {
-        const { message } = applyServerErrors(serverMessages)
-        if (message) showToast?.(message, 'error')
-        else triggerHapticFeedback('warning')
-        return false
-      }
+      if (serverMessages.length > 0) return rejectWithServerErrors(serverMessages)
       const errorMessage = translateServerError(t('shift.updateError'), t)
       state.setSubmitError(errorMessage)
       showToast?.(errorMessage, 'error')
-      return false
+      return NOT_SAVED
     }
   }, [
     state,
@@ -195,7 +189,7 @@ export const useAddShiftFormSubmission = ({
     createShift,
     onSave,
     showToast,
-    applyServerErrors,
+    rejectWithServerErrors,
     t,
     userCity,
     currentUser,

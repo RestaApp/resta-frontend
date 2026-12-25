@@ -110,7 +110,10 @@ describe('findFirstInvalidStep', () => {
     expect(findFirstInvalidStep(validForm({ description: '' }))).toBe(2)
   })
 
-  it('ошибка серверной валидации специализаций возвращает шаг 1', () => {
+  it('ошибка сервера по полю возвращает шаг, на котором это поле стоит', () => {
+    expect(findFirstInvalidStep(validForm({ fieldErrors: { pay: 'invalid' } }))).toBe(0)
+    expect(findFirstInvalidStep(validForm({ fieldErrors: { city: 'invalid' } }))).toBe(1)
+    expect(findFirstInvalidStep(validForm({ fieldErrors: { location: 'invalid' } }))).toBe(1)
     expect(findFirstInvalidStep(validForm({ fieldErrors: { specializations: 'invalid' } }))).toBe(1)
   })
 
@@ -154,6 +157,14 @@ describe('buildDrawerErrorState', () => {
       form: validForm({ submitError: 'Сервер отверг' }),
     })
     expect(res.bannerError).toBe('Сервер отверг')
+  })
+
+  it('ошибку сервера по городу показывает на поле города', () => {
+    const res = buildDrawerErrorState({
+      ...base,
+      form: validForm({ fieldErrors: { city: 'Город не из справочника' } }),
+    })
+    expect(res.errors.cityFieldError).toBe('Город не из справочника')
   })
 
   it('attemptedSteps[1] раскрывает ошибки только шага 1', () => {

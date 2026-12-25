@@ -3,7 +3,7 @@ import { act, renderHook } from '@testing-library/react'
 import '@/shared/i18n/config'
 import type { VacancyApiItem } from '@/services/api/shiftsApi'
 import { useAddShiftFormState } from './useAddShiftFormState'
-import { useAddShiftFormSubmission } from './useAddShiftFormSubmission'
+import { useAddShiftFormSubmission, type AddShiftSaveResult } from './useAddShiftFormSubmission'
 
 // vi.mock хойстится выше импортов — спаи создаём через vi.hoisted.
 const mocks = vi.hoisted(() => ({
@@ -71,12 +71,12 @@ describe('useAddShiftFormSubmission · сохранение', () => {
     mocks.createShift.mockReturnValue(resolved(CREATED))
     const { result, onSave } = renderSubmission()
 
-    let saved = false
+    let outcome: AddShiftSaveResult | null = null
     await act(async () => {
-      saved = await result.current.handleSave()
+      outcome = await result.current.handleSave()
     })
 
-    expect(saved).toBe(true)
+    expect(outcome).toEqual({ saved: true })
     expect(onSave).toHaveBeenCalledWith(CREATED)
     expect(result.current.isSaving).toBe(false)
   })
@@ -103,12 +103,12 @@ describe('useAddShiftFormSubmission · сохранение', () => {
     mocks.requestPurchase.mockResolvedValue(false)
     const { result, onSave } = renderSubmission()
 
-    let saved = true
+    let outcome: AddShiftSaveResult | null = null
     await act(async () => {
-      saved = await result.current.handleSave()
+      outcome = await result.current.handleSave()
     })
 
-    expect(saved).toBe(false)
+    expect(outcome).toEqual({ saved: false, fieldErrors: {} })
     expect(onSave).not.toHaveBeenCalled()
     expect(mocks.showToast).not.toHaveBeenCalled()
   })
@@ -132,6 +132,71 @@ describe('useAddShiftFormSubmission · сохранение', () => {
   })
 })
 
+describe('useAddShiftFormSubmission · отказ сервера', () => {
+  it('дубль вакансии возвращается ошибкой поля специализаций, без тоста', async () => {
+    mocks.createShift.mockReturnValue(
+      rejected({
+        status: 422,
+        data: {
+          success: false,
+          code: 'duplicate_vacancy',
+          errors: ['A vacancy with this position and overlapping specializations already exists.'],
+        },
+      })
+    )
+    const { result } = renderSubmission()
+
+    let outcome: AddShiftSaveResult | null = null
+    await act(async () => {
+      outcome = await result.current.handleSave()
+    })
+
+    expect(outcome).toEqual({
+      saved: false,
+      fieldErrors: {
+        specializations:
+          'Вакансия с такой позицией и пересекающимися специализациями уже существует.',
+      },
+    })
+    expect(mocks.showToast).not.toHaveBeenCalled()
+  })
+
+  it('отказ не про поле формы показывает текст сервера тостом', async () => {
+    mocks.createShift.mockReturnValue(
+      rejected({
+        status: 422,
+        data: { success: false, errors: ['Title is too long (maximum is 100 characters)'] },
+      })
+    )
+    const { result } = renderSubmission()
+
+    let outcome: AddShiftSaveResult | null = null
+    await act(async () => {
+      outcome = await result.current.handleSave()
+    })
+
+    expect(outcome).toEqual({ saved: false, fieldErrors: {} })
+    expect(mocks.showToast).toHaveBeenCalledWith(
+      'Title is too long (maximum is 100 characters)',
+      'error'
+    )
+  })
+
+  it('при редактировании отказ по описанию возвращается ошибкой поля описания', async () => {
+    mocks.updateShift.mockReturnValue(
+      rejected({ status: 422, data: { success: false, errors: ["Description can't be blank"] } })
+    )
+    const { result } = renderSubmission('Минск', { id: 42, title: 'Бариста' } as VacancyApiItem)
+
+    let outcome: AddShiftSaveResult | null = null
+    await act(async () => {
+      outcome = await result.current.handleSave()
+    })
+
+    expect(outcome).toEqual({ saved: false, fieldErrors: { description: 'Обязательное поле.' } })
+  })
+})
+
 describe('useAddShiftFormSubmission · повторное нажатие «Сохранить»', () => {
   it('пока обновляется город профиля, форма занята и второе нажатие ничего не отправляет', async () => {
     let finishCityUpdate: (value: { success: boolean }) => void = () => {}
@@ -141,20 +206,20 @@ describe('useAddShiftFormSubmission · повторное нажатие «Со�
     mocks.createShift.mockReturnValue(resolved(CREATED))
     const { result } = renderSubmission('Гродно')
 
-    let first: Promise<boolean> = Promise.resolve(false)
+    let first: Promise<AddShiftSaveResult> = Promise.resolve({ saved: true })
     await act(async () => {
       first = result.current.handleSave()
       await Promise.resolve()
     })
     expect(result.current.isSaving).toBe(true)
 
-    let second: Promise<boolean> = Promise.resolve(false)
+    let second: Promise<AddShiftSaveResult> = Promise.resolve({ saved: true })
     await act(async () => {
       second = result.current.handleSave()
       finishCityUpdate({ success: true })
       await first
     })
-    await expect(second).resolves.toBe(true)
+    await expect(second).resolves.toEqual({ saved: true })
     expect(mocks.updateUser).toHaveBeenCalledTimes(1)
     expect(mocks.createShift).toHaveBeenCalledTimes(1)
     expect(result.current.isSaving).toBe(false)
@@ -167,7 +232,7 @@ describe('useAddShiftFormSubmission · повторное нажатие «Со�
     })
     const { result } = renderSubmission('Минск', { id: 42, title: 'Бариста' } as VacancyApiItem)
 
-    let first: Promise<boolean> = Promise.resolve(false)
+    let first: Promise<AddShiftSaveResult> = Promise.resolve({ saved: true })
     await act(async () => {
       first = result.current.handleSave()
       await Promise.resolve()
@@ -194,7 +259,7 @@ describe('useAddShiftFormSubmission · повторное нажатие «Со�
     )
     const { result } = renderSubmission()
 
-    let first: Promise<boolean> = Promise.resolve(false)
+    let first: Promise<AddShiftSaveResult> = Promise.resolve({ saved: true })
     await act(async () => {
       first = result.current.handleSave()
       await Promise.resolve()

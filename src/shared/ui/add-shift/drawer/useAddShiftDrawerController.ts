@@ -12,6 +12,7 @@ import {
 } from './validation'
 import { useAddShiftDrawerHandlers } from './useAddShiftDrawerHandlers'
 import { useAddShiftDrawerSubmit } from './useAddShiftDrawerSubmit'
+import type { AddShiftSaveResult } from '../model/useAddShiftFormSubmission'
 import { triggerHapticFeedback } from '@/shared/utils/haptics'
 
 type UseAddShiftDrawerControllerParams = {
@@ -59,7 +60,7 @@ type UseAddShiftDrawerControllerParams = {
         string
       >
     >
-    handleSave: () => Promise<boolean>
+    handleSave: () => Promise<AddShiftSaveResult>
     resetForm: () => void
   }
 }

@@ -35,18 +35,3 @@ export const extractServerErrors = (error: unknown): { messages?: string[]; sing
   if (error instanceof Error) return { single: error.message }
   return {}
 }
-
-/** Содержит ли «успешный» (не throw) ответ инлайновые ошибки валидации. */
-export const hasInlineErrors = (
-  result: unknown
-): result is { errors?: unknown; message?: unknown; success?: false } => {
-  if (!result || typeof result !== 'object') return false
-  const r = result as Record<string, unknown>
-  return r.success === false || (Array.isArray(r.errors) && r.errors.length > 0) || !!r.errors
-}
-
-/** Сообщения из инлайнового (не throw) ответа. */
-export const inlineErrorMessages = (result: unknown): string[] => {
-  if (!result || typeof result !== 'object') return []
-  return toServerErrorMessages(result as ServerErrorBag)
-}

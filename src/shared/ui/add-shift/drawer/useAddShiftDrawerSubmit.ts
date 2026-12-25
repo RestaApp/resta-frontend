@@ -1,4 +1,5 @@
 import { useCallback, useState } from 'react'
+import type { AddShiftSaveResult } from '../model/useAddShiftFormSubmission'
 import {
   findFirstInvalidStep,
   isFormValid,
@@ -10,8 +11,8 @@ interface UseAddShiftDrawerSubmitOptions {
   drawerFormState: AddShiftDrawerFormState
   /** Публикация спишет месячный лимит — перед отправкой нужно подтверждение. */
   spendsLimit: boolean
-  /** Вызвать save (returns true on success). */
-  onSave: () => Promise<boolean>
+  /** Сохранить форму; при отказе итог несёт ошибки полей, которые назвал сервер. */
+  onSave: () => Promise<AddShiftSaveResult>
   /** Сброс step state после неудачного submit / открытие success state. */
   setStep: (step: StepIndex) => void
   setAttemptedSteps: (next: [boolean, boolean, boolean]) => void
@@ -39,12 +40,17 @@ export const useAddShiftDrawerSubmit = ({
 
   const handleSubmit = useCallback(async () => {
     setDidAttemptSubmit(true)
-    const ok = await onSave()
-    if (ok) {
+    const result = await onSave()
+    if (result.saved) {
       setIsSuccessOpen(true)
       return
     }
-    const invalidStep = findFirstInvalidStep(drawerFormState)
+    // Ошибки сервера берём из итога сохранения: `drawerFormState` здесь — форма,
+    // какой она была до запроса, и ошибок сервера в ней ещё нет.
+    const invalidStep = findFirstInvalidStep({
+      ...drawerFormState,
+      fieldErrors: result.fieldErrors,
+    })
     setStep(invalidStep)
     setAttemptedSteps([true, true, true])
     // setTimeout 0 — даём рендеру обновить ошибки полей до scroll.

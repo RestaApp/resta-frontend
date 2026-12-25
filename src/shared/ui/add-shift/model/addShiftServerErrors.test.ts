@@ -1,10 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import {
-  extractServerErrors,
-  hasInlineErrors,
-  inlineErrorMessages,
-  toServerErrorMessages,
-} from './addShiftServerErrors'
+import { extractServerErrors, toServerErrorMessages } from './addShiftServerErrors'
 
 describe('toServerErrorMessages', () => {
   it('дубликат вакансии (code: duplicate_vacancy) — текст из errors[]', () => {
@@ -57,31 +52,5 @@ describe('extractServerErrors', () => {
   it('неизвестное значение → {}', () => {
     expect(extractServerErrors('strange')).toEqual({})
     expect(extractServerErrors(null)).toEqual({})
-  })
-})
-
-describe('hasInlineErrors', () => {
-  it('true для success:false / непустого errors', () => {
-    expect(hasInlineErrors({ success: false })).toBe(true)
-    expect(hasInlineErrors({ errors: ['x'] })).toBe(true)
-  })
-
-  it('false для не-объекта', () => {
-    expect(hasInlineErrors(null)).toBe(false)
-    expect(hasInlineErrors('nope')).toBe(false)
-  })
-
-  it('false для успешного ответа без ошибок', () => {
-    expect(hasInlineErrors({ success: true, data: { id: 1 } })).toBe(false)
-  })
-})
-
-describe('inlineErrorMessages', () => {
-  it('парсит сообщения из инлайнового ответа', () => {
-    expect(inlineErrorMessages({ errors: ['a'] })).toEqual(['a'])
-  })
-
-  it('не-объект → []', () => {
-    expect(inlineErrorMessages(undefined)).toEqual([])
   })
 })

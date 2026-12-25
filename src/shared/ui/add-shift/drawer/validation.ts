@@ -72,20 +72,25 @@ const STEPS: readonly StepIndex[] = [0, 1, 2]
 export const isFormValid = (form: AddShiftDrawerFormState): boolean =>
   STEPS.every(step => isStepValid(form, step))
 
+type EarlierStep = Exclude<StepIndex, 2>
+
+/** Поля шагов до последнего, по которым сервер может вернуть свою ошибку. */
+const SERVER_ERROR_FIELDS: Record<EarlierStep, readonly (keyof DrawerFieldErrors)[]> = {
+  0: ['pay'],
+  1: ['city', 'location', 'specializations'],
+}
+
+const needsFixing = (form: AddShiftDrawerFormState, step: EarlierStep): boolean =>
+  !isStepValid(form, step) || SERVER_ERROR_FIELDS[step].some(field => !!form.fieldErrors[field])
+
+/**
+ * Шаг, который нужно показать после неудачного сохранения: первый, на котором есть что
+ * исправить, — незаполненное поле или ошибка сервера. Если на шагах до последнего
+ * исправлять нечего, остаёмся на последнем: сохраняют с него, и его ошибки видны на нём.
+ */
 export const findFirstInvalidStep = (form: AddShiftDrawerFormState): StepIndex => {
-  if (!form.title.trim()) return 0
-  if (form.shiftType === 'replacement') {
-    if (!form.date || form.dateError) return 0
-    if (!form.startTime || !form.endTime || form.timeRangeError) return 0
-  }
-  if (form.payError) return 0
-  if (!form.city.trim()) return 1
-  if (!hasLocation(form.location)) return 1
-  if (!form.position || form.positionError) return 1
-  if (form.position && form.specializations.length === 0) return 1
-  if (form.fieldErrors.specializations) return 1
-  if (!form.description.trim()) return 2
-  if (!form.requirements.trim()) return 2
+  if (needsFixing(form, 0)) return 0
+  if (needsFixing(form, 1)) return 1
   return 2
 }
 
@@ -111,7 +116,9 @@ export const buildDrawerErrorState = (params: {
   const endTimeError =
     form.timeRangeError ?? (showStep0Errors && !form.endTime ? requiredMarker : undefined)
   const payFieldError = showStep0Errors && form.payError ? form.payError : undefined
-  const cityFieldError = showStep1Errors && !form.city.trim() ? requiredMarker : undefined
+  const cityFieldError =
+    normalizeRequiredText(form.fieldErrors.city, requiredFieldError) ??
+    (showStep1Errors && !form.city.trim() ? requiredMarker : undefined)
   const locationFieldError =
     normalizeRequiredText(form.fieldErrors.location, requiredFieldError) ??
     (showStep1Errors && !hasLocation(form.location) ? requiredMarker : undefined)
