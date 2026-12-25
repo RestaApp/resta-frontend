@@ -1,5 +1,21 @@
-import { memo, useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef } from 'react'
-import { animate, motion, AnimatePresence, useMotionValue, useReducedMotion } from 'motion/react'
+import {
+  memo,
+  useCallback,
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react'
+import {
+  animate,
+  motion,
+  AnimatePresence,
+  useIsPresent,
+  useMotionValue,
+  useReducedMotion,
+} from 'motion/react'
 import { createPortal } from 'react-dom'
 import { X } from 'lucide-react'
 import { BottomActionBar } from '@/components/ui/bottom-action-bar'
@@ -144,7 +160,10 @@ const DrawerContent = memo(function DrawerContent({
   // Место, которое панель не занимает: отступ снизу, зазор сверху и top-controls Telegram.
   const reservedPx = bottomOffsetPx + TOP_GAP_PX + (fullscreenOffset ? TELEGRAM_TOP_CONTROLS_PX : 0)
   const contentRef = useRef<HTMLDivElement | null>(null)
+  const isPresent = useIsPresent()
   const isClosingBySwipeRef = useRef(false)
+  // Сколько раз свайп попросил закрыть шторку. Растёт в том же обновлении, что и сама просьба.
+  const [swipeCloseRequests, setSwipeCloseRequests] = useState(0)
   // Сдвиг панели вниз под пальцем — жест закрытия.
   const y = useMotionValue(0)
   const draggingRef = useRef(false)
@@ -173,7 +192,10 @@ const DrawerContent = memo(function DrawerContent({
     animate(y, offscreen, {
       duration: reduceMotion ? 0 : 0.22,
       ease: 'easeOut',
-      onComplete: () => onOpenChange(false),
+      onComplete: () => {
+        onOpenChange(false)
+        setSwipeCloseRequests(count => count + 1)
+      },
     })
   }, [bottomOffsetPx, onOpenChange, reduceMotion, y])
 
@@ -182,6 +204,25 @@ const DrawerContent = memo(function DrawerContent({
       reduceMotion ? { duration: 0 } : ({ type: 'spring', damping: 30, stiffness: 300 } as const),
     [reduceMotion]
   )
+
+  // Движение панели: открытие, уход и возврат после отменённого закрытия.
+  const panelTransition = useMemo(
+    () =>
+      reduceVisualEffects
+        ? ({ duration: reduceMotion ? 0 : 0.22, ease: 'easeOut' } as const)
+        : PANEL_SPRING,
+    [reduceMotion, reduceVisualEffects]
+  )
+
+  // Свайп увозит панель за экран раньше, чем владелец решит, закрывать ли шторку.
+  // Просьба и счётчик попадают в один рендер: если после него шторка всё ещё открыта,
+  // владелец закрытие отменил (например, спросил про несохранённые данные) —
+  // панель выезжает обратно.
+  useEffect(() => {
+    if (swipeCloseRequests === 0 || !isPresent) return
+    isClosingBySwipeRef.current = false
+    animate(y, 0, panelTransition)
+  }, [panelTransition, isPresent, swipeCloseRequests, y])
 
   const handlePointerDown = useCallback((e: React.PointerEvent<HTMLDivElement>) => {
     if (isClosingBySwipeRef.current) return
@@ -242,11 +283,7 @@ const DrawerContent = memo(function DrawerContent({
         initial="hidden"
         animate="visible"
         exit="exit"
-        transition={
-          reduceVisualEffects
-            ? { duration: reduceMotion ? 0 : 0.22, ease: 'easeOut' }
-            : PANEL_SPRING
-        }
+        transition={panelTransition}
         className={cn(
           'absolute bottom-0 left-1/2 z-10 flex w-full max-w-2xl -translate-x-1/2 flex-col min-h-0 overflow-hidden overscroll-y-contain',
           'rounded-t-2xl border-t border-border bg-background shadow-[var(--shadow-modal)] dark:shadow-none',
