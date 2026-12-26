@@ -4,8 +4,9 @@ import type { TFunction } from 'i18next'
  * Тело ошибки API. Единая форма: `{ success: false, errors: string[], code? }`.
  * `code` — стабильный доменный код причины (проставляется, только когда причина
  * реально известна): `profile_incomplete` | `purchase_required` | `validation` |
- * `duplicate_vacancy`. Спецслучаи: `profile_incomplete` отдаёт `missing_fields`
- * вместо `errors`; монетизация — одиночный `error` + доп. поля.
+ * `duplicate_vacancy` | `too_late_accepted` | `shift_not_found`. Спецслучаи:
+ * `profile_incomplete` отдаёт `missing_fields` вместо `errors`; монетизация — одиночный
+ * `error` + доп. поля.
  */
 export type ApiErrorData = {
   code?: string

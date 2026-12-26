@@ -91,6 +91,19 @@ describe('FeedCard', () => {
     expect(screen.queryByText(/Срочная до/)).not.toBeInTheDocument()
   })
 
+  it.each([
+    ['pending', 'В обработке'],
+    ['accepted', 'Подтверждена'],
+    ['rejected', 'Отклонена'],
+    ['closed', 'Закрыта'],
+  ])('отклик в статусе %s помечает значком «%s»', (applicationStatus, pill) => {
+    render(
+      <FeedCard shift={{ ...shift, applicationId: 5, applicationStatus }} onOpenDetails={vi.fn()} />
+    )
+
+    expect(screen.getByText(pill)).toBeInTheDocument()
+  })
+
   it('показывает заведение в вакансии', () => {
     render(<FeedCard shift={{ ...shift, shiftType: 'vacancy' }} onOpenDetails={vi.fn()} />)
 

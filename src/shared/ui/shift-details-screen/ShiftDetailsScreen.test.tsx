@@ -68,7 +68,7 @@ const vacancy = (overrides: Partial<VacancyApiItem> = {}): VacancyApiItem => ({
  * Детали так, как их открывает прямая ссылка `/shift/:id`: публикация из API и
  * отображение ленты — без единого пропса про владельца от открывшей страницы.
  */
-const renderDetails = (vacancyData = vacancy()) =>
+const renderDetails = (vacancyData = vacancy(), isApplied = false) =>
   render(
     <ShiftDetailsScreen
       shift={vacancyToShift(vacancyData)}
@@ -77,7 +77,7 @@ const renderDetails = (vacancyData = vacancy()) =>
       onClose={vi.fn()}
       onApply={vi.fn()}
       onCancel={vi.fn()}
-      isApplied={false}
+      isApplied={isApplied}
     />
   )
 
@@ -120,5 +120,45 @@ describe('ShiftDetailsScreen · подвал владельца', () => {
     expect(button('Откликнуться')).toBeInTheDocument()
     expect(button('Удалить')).not.toBeInTheDocument()
     expect(button('Изменить')).not.toBeInTheDocument()
+  })
+})
+
+describe('ShiftDetailsScreen · подвал соискателя по его заявке', () => {
+  beforeEach(() => {
+    mocks.currentUserId = OWNER_ID + 1
+  })
+
+  it('заявка ждёт решения — её можно отменить', () => {
+    renderDetails(vacancy({ my_application: { id: 5, status: 'pending' } }), true)
+
+    expect(button('Отменить заявку')).toBeInTheDocument()
+    expect(button('Откликнуться')).not.toBeInTheDocument()
+  })
+
+  it('заявка принята — сообщение об этом и отказ от смены', () => {
+    renderDetails(vacancy({ my_application: { id: 5, status: 'accepted' } }), true)
+
+    expect(screen.getByText('Заявка принята')).toBeInTheDocument()
+    expect(button('Отказаться от смены')).toBeInTheDocument()
+    expect(button('Отменить заявку')).not.toBeInTheDocument()
+  })
+
+  it('заявка отклонена — только сообщение об этом', () => {
+    renderDetails(vacancy({ my_application: { id: 5, status: 'rejected' } }), true)
+
+    expect(screen.getByText('Заявка отклонена')).toBeInTheDocument()
+    expect(button('Отменить заявку')).not.toBeInTheDocument()
+    expect(button('Отказаться от смены')).not.toBeInTheDocument()
+  })
+
+  it('публикация закрыта до решения — сообщение об этом, без отмены и повторного отклика', () => {
+    renderDetails(vacancy({ my_application: { id: 5, status: 'closed' } }), true)
+
+    expect(
+      screen.getByText('Публикация закрыта, заявка больше не рассматривается')
+    ).toBeInTheDocument()
+    expect(button('Отменить заявку')).not.toBeInTheDocument()
+    expect(button('Отказаться от смены')).not.toBeInTheDocument()
+    expect(button('Откликнуться')).not.toBeInTheDocument()
   })
 })

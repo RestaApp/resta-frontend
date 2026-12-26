@@ -240,8 +240,17 @@ function ShiftDetailsContent({
     </DrawerFooter>
   ) : null
 
+  // Итог по отклику: решение заведения либо закрытие публикации до решения.
+  const applicationOutcome = controller.isAccepted
+    ? ({ tone: 'success', message: t('shift.applicationAccepted') } as const)
+    : controller.isRejected
+      ? ({ tone: 'error', message: t('shift.applicationRejected') } as const)
+      : controller.isClosed
+        ? ({ tone: 'info', message: t('shift.applicationClosed') } as const)
+        : null
+
   const applicantFooter =
-    !controller.isOwner && !controller.isAccepted && !controller.isRejected ? (
+    !controller.isOwner && !applicationOutcome ? (
       <DrawerFooter className="pb-3">
         <div className="flex gap-4">
           {isApplied ? (
@@ -271,24 +280,18 @@ function ShiftDetailsContent({
       </DrawerFooter>
     ) : null
 
-  // Принятому/отклонённому соискателю статус заявки должен быть виден и в деталях
-  // (иначе из уведомления «Заявка принята» открывается экран без единого признака
-  // принятия). Принятый может отказаться от смены — бэк пустит, пока до начала
-  // больше 8 часов, иначе вернёт 422 `too_late_accepted` (текст — в useShiftApplication).
+  // Соискателю итог по заявке должен быть виден и в деталях (иначе из уведомления
+  // «Заявка принята» открывается экран без единого признака принятия). Принятый может
+  // отказаться от смены — бэк пустит, пока до начала больше 8 часов, иначе вернёт 422
+  // `too_late_accepted` (текст — в useShiftApplication). Заявку на закрытую публикацию
+  // отменить нельзя: решать по ней уже нечего.
   const applicantStatusFooter =
-    !controller.isOwner && (controller.isAccepted || controller.isRejected) ? (
+    !controller.isOwner && applicationOutcome ? (
       <DrawerFooter className="pb-3">
         <div className="flex flex-col gap-3">
           {/* Плашка-сообщение, а не значок в рамке: на месте кнопки действия рамка
               читалась как пустая неактивная кнопка. */}
-          <InlineAlert
-            tone={controller.isAccepted ? 'success' : 'error'}
-            message={
-              controller.isAccepted
-                ? t('shift.applicationAccepted')
-                : t('shift.applicationRejected')
-            }
-          />
+          <InlineAlert tone={applicationOutcome.tone} message={applicationOutcome.message} />
           {controller.isAccepted ? (
             <Button
               onClick={() => setPendingAction('withdraw')}

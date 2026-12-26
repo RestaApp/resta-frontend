@@ -31,6 +31,11 @@ export const useShiftApplication = ({
         return result
       } catch (e) {
         const err = normalizeApiError(e, t('errors.applyError'), t)
+        // Публикацию удалили, пока она была на экране. Бэк отдаёт английский текст —
+        // доменный код переводим сами.
+        if (getApiErrorCode(e) === 'shift_not_found') {
+          err.message = t('errors.applyListingUnavailable')
+        }
         showToast(err.message, 'error')
         throw err
       }

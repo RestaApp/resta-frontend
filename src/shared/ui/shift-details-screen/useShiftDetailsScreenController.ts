@@ -43,6 +43,8 @@ export const useShiftDetailsScreenController = ({
     applicationStatus ?? vacancyData?.my_application?.status ?? shift?.applicationStatus ?? null
   const isAccepted = appStatus === 'accepted'
   const isRejected = appStatus === 'rejected'
+  // Публикация закрылась раньше, чем по отклику приняли решение.
+  const isClosed = appStatus === 'closed'
 
   const handleClose = useCallback(() => {
     onClose()
@@ -88,6 +90,7 @@ export const useShiftDetailsScreenController = ({
     locationPoints,
     isAccepted,
     isRejected,
+    isClosed,
     handleClose,
     applyStep: {
       isOpen: isApplyStepOpen,

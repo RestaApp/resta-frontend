@@ -47,6 +47,37 @@ describe('useShiftApplication', () => {
     expect(showToast).toHaveBeenCalledWith('Заявка отправлена', 'success')
   })
 
+  it('отклик на удалённую публикацию: вместо английского текста бэка — своё сообщение', async () => {
+    applyToShift.mockReturnValue({
+      unwrap: () =>
+        Promise.reject({
+          status: 404,
+          data: { success: false, errors: ['Shift not found'], code: 'shift_not_found' },
+        }),
+    })
+    const { result } = renderHook(() => useShiftApplication())
+
+    await act(async () => {
+      await expect(result.current.apply(42)).rejects.toMatchObject({ kind: 'generic' })
+    })
+
+    expect(showToast).toHaveBeenCalledWith('errors.applyListingUnavailable', 'error')
+  })
+
+  it('показывает текст бэка для прочих ошибок отклика', async () => {
+    applyToShift.mockReturnValue({
+      unwrap: () =>
+        Promise.reject({ status: 422, data: { success: false, errors: ['Already applied'] } }),
+    })
+    const { result } = renderHook(() => useShiftApplication())
+
+    await act(async () => {
+      await expect(result.current.apply(42)).rejects.toMatchObject({ kind: 'generic' })
+    })
+
+    expect(showToast).toHaveBeenCalledWith('Already applied', 'error')
+  })
+
   it('переводит код too_late_accepted при отказе от принятой смены', async () => {
     cancelApplication.mockReturnValue({
       unwrap: () =>

@@ -1,12 +1,14 @@
 import type { VacancyApiItem } from '@/services/api/shiftsApi'
 import { groupByOrderedKeys } from '@/shared/utils/groupByOrderedKeys'
 
-const APPLIED_STATUS_ORDER = ['pending', 'processing', 'accepted', 'rejected'] as const
+// closed — публикация закрылась раньше, чем по отклику приняли решение.
+const APPLIED_STATUS_ORDER = ['pending', 'processing', 'accepted', 'closed', 'rejected'] as const
 /** Ключи i18n для подписей статусов откликов */
 const APPLIED_STATUS_LABEL_KEYS: Record<string, string> = {
   pending: 'activity.statusPending',
   processing: 'activity.statusPending',
   accepted: 'activity.statusAccepted',
+  closed: 'activity.statusClosed',
   rejected: 'activity.statusRejected',
 }
 

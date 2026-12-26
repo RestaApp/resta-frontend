@@ -28,6 +28,16 @@ import { OwnerShiftStatusBadge } from './OwnerShiftStatusBadge'
 import { UrgentBadge } from './UrgentBadge'
 import { ShiftCardPriceBlock } from './ShiftCardPriceBlock'
 
+/**
+ * Подпись значка на карточке отклика. Статуса нет в списке — отклик ещё ждёт решения.
+ * closed — публикация закрылась раньше, чем по отклику приняли решение.
+ */
+const APPLICATION_PILL_KEYS: Record<string, string> = {
+  accepted: 'activity.statusAcceptedPill',
+  rejected: 'activity.statusRejectedPill',
+  closed: 'activity.statusClosedPill',
+}
+
 const formatCompactDate = (date?: string | null): string => {
   if (!date) return ''
   return date
@@ -143,11 +153,7 @@ const ShiftCardComponent = ({ shift, onOpenDetails }: ShiftCardProps) => {
   const applicationStatus = isApplicationCard ? (shift.applicationStatus ?? 'pending') : null
   const applicationBadgeVariant = normalizeApplicationStatus(applicationStatus)
   const applicationBadgeLabel = applicationStatus
-    ? applicationStatus === 'accepted'
-      ? t('activity.statusAcceptedPill')
-      : applicationStatus === 'rejected'
-        ? t('activity.statusRejectedPill')
-        : t('activity.statusPendingPill')
+    ? t(APPLICATION_PILL_KEYS[applicationStatus] ?? 'activity.statusPendingPill')
     : null
   const compactApplications =
     !isOwner && typeof shift.applicationsCount === 'number' && shift.applicationsCount > 0
