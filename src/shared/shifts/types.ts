@@ -48,7 +48,7 @@ export interface Shift {
   ownerId?: number | null
   photoUrl?: string | null
   canApply?: boolean
-  applicationsCount?: number
+  activeApplicationsCount?: number
   isMine?: boolean
   applicationStatus?: string | null
   statusTag?: 'expired'

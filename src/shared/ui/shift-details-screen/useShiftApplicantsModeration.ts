@@ -51,7 +51,7 @@ export const useShiftApplicantsModeration = ({
       }
     })
   }, [vacancyData, statusOverrides])
-  const applicationsCount = vacancyData?.applications_count
+  const applicationsCount = vacancyData?.active_applications_count
 
   const selectedApp = applicationsPreview.find(
     a => (a.shift_application_id ?? a.id) === selectedApplicantApplicationId

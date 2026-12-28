@@ -20,6 +20,7 @@ const FAQ_TOPICS: HelpTopic[] = [
   'priceList',
   'analytics',
   'venueStats',
+  'shiftStats',
 ]
 
 /** Карточка темы: заголовок и контент в формулировке текущей роли. */

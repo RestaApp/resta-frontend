@@ -41,7 +41,7 @@ vi.mock('./useShiftBoost', () => ({
 vi.mock('@/components/ui/drawer', () => ({
   Drawer: ({ open, children }: { open: boolean; children: ReactNode }) =>
     open ? <div>{children}</div> : null,
-  DrawerBody: () => null,
+  DrawerBody: ({ children }: { children: ReactNode }) => <div>{children}</div>,
   DrawerFooter: ({ children }: { children: ReactNode }) => <div>{children}</div>,
   DrawerFrame: ({ children }: { children: ReactNode }) => <div>{children}</div>,
 }))
@@ -50,6 +50,8 @@ vi.mock('@/components/ui/help-hint', () => ({ HelpHint: () => null }))
 vi.mock('@/components/ui/action-confirm-dialog', () => ({ ActionConfirmDialog: () => null }))
 vi.mock('@/shared/ui/user-profile/UserProfileDrawer', () => ({ UserProfileDrawer: () => null }))
 vi.mock('./ApplyCoverLetterModal', () => ({ ApplyCoverLetterModal: () => null }))
+vi.mock('./ShiftApplicantsSection', () => ({ ShiftApplicantsSection: () => null }))
+vi.mock('@/features/reviews/ui/ShiftReviewSection', () => ({ ShiftReviewSection: () => null }))
 vi.mock('@/shared/ui/add-shift/AddShiftDrawer', () => ({
   AddShiftDrawer: ({ open, initialValues }: { open: boolean; initialValues: VacancyApiItem }) =>
     open ? <div data-testid="edit-drawer">{initialValues.id}</div> : null,
@@ -160,5 +162,35 @@ describe('ShiftDetailsScreen · подвал соискателя по его з
     expect(button('Отменить заявку')).not.toBeInTheDocument()
     expect(button('Отказаться от смены')).not.toBeInTheDocument()
     expect(button('Откликнуться')).not.toBeInTheDocument()
+  })
+})
+
+describe('ShiftDetailsScreen · показатели публикации', () => {
+  const withStats = vacancy({
+    views_count: 48,
+    total_applications_count: 6,
+    active_applications_count: 2,
+  })
+
+  it('владелец видит просмотры и отклики за всё время', () => {
+    renderDetails(withStats)
+
+    expect(screen.getByRole('heading', { name: 'Показатели' })).toBeInTheDocument()
+    expect(screen.getByText('Просмотров')).toBeInTheDocument()
+    expect(screen.getByText('Всего откликов')).toBeInTheDocument()
+  })
+
+  it('число откликов в работе владельцу отдельной строкой не повторяется', () => {
+    renderDetails(withStats)
+
+    expect(screen.queryByText('2 отклика')).not.toBeInTheDocument()
+  })
+
+  it('в чужой публикации показателей нет, а число откликов видно', () => {
+    mocks.currentUserId = OWNER_ID + 1
+    renderDetails(vacancy({ active_applications_count: 2 }))
+
+    expect(screen.queryByRole('heading', { name: 'Показатели' })).not.toBeInTheDocument()
+    expect(screen.getByText('2 отклика')).toBeInTheDocument()
   })
 })

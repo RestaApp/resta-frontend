@@ -19,6 +19,7 @@ import { UserProfileDrawer } from '@/shared/ui/user-profile/UserProfileDrawer'
 import { ShiftReviewSection } from '@/features/reviews/ui/ShiftReviewSection'
 import { DetailsTab } from './DetailsTab'
 import { ShiftApplicantsSection } from './ShiftApplicantsSection'
+import { ShiftStatsSection } from './ShiftStatsSection'
 import { useShiftBoost } from './useShiftBoost'
 import { useShiftOwnerActions } from './useShiftOwnerActions'
 import { useShiftDetailsScreenController } from './useShiftDetailsScreenController'
@@ -178,6 +179,13 @@ function ShiftDetailsContent({
     },
   }
 
+  // Показатели публикации сервер отдаёт только её владельцу.
+  const ownerStats =
+    typeof vacancyData?.views_count === 'number' &&
+    typeof vacancyData.total_applications_count === 'number'
+      ? { views: vacancyData.views_count, applications: vacancyData.total_applications_count }
+      : null
+
   const ownerFooter = controller.isOwner ? (
     <DrawerFooter className="pb-3">
       <div className="flex flex-col gap-2">
@@ -323,7 +331,12 @@ function ShiftDetailsContent({
             ownerDisplayName={ownerDisplayName}
             ownerRating={vacancyData?.user?.average_rating ?? null}
             ownerReviews={vacancyData?.user?.total_reviews ?? null}
-            applicationsCount={vacancyData?.applications_count ?? shift.applicationsCount ?? null}
+            // Владельцу число откликов показывают «Показатели» и заголовок списка откликов.
+            applicationsCount={
+              controller.isOwner
+                ? null
+                : (vacancyData?.active_applications_count ?? shift.activeApplicationsCount ?? null)
+            }
             showVenueCard={
               allowOwnerProfileNavigation && !controller.isOwner && Boolean(shift.ownerId)
             }
@@ -339,6 +352,10 @@ function ShiftDetailsContent({
             requirements={controller.requirements}
             t={t}
           />
+
+          {ownerStats ? (
+            <ShiftStatsSection views={ownerStats.views} applications={ownerStats.applications} />
+          ) : null}
 
           {controller.isOwner ? (
             <ShiftApplicantsSection

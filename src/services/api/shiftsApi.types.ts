@@ -263,8 +263,12 @@ export interface VacancyApiItem {
   target_roles?: string[]
   requirements?: string
   status?: string
-  applications_count?: number
+  /** Отклики в работе: ожидают решения или приняты. */
+  active_applications_count?: number
+  /** Только владельцу: сколько раз публикацию открывали за всё время (сам владелец не в счёт). */
   views_count?: number
+  /** Только владельцу: отклики за всё время, вместе с отклонёнными, отозванными и закрытыми. */
+  total_applications_count?: number
   applications_preview?: ApplicationPreviewApiItem[]
   can_apply?: boolean
   distance?: string | number | null

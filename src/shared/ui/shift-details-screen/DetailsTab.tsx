@@ -39,6 +39,7 @@ interface DetailsTabProps {
   ownerDisplayName?: string
   ownerRating?: number | null
   ownerReviews?: number | null
+  /** Отклики в работе. Владельцу строка не нужна: у него «Показатели» и список откликов. */
   applicationsCount?: number | null
   showVenueCard?: boolean
   onOpenOwnerProfile?: () => void
@@ -142,15 +143,9 @@ export const DetailsTab = memo(
         : null
 
     const requirementLines = parseRequirementLines(requirements)
-    const resolvedApplicationsCount =
-      typeof applicationsCount === 'number' && Number.isFinite(applicationsCount)
-        ? applicationsCount
-        : typeof shift.applicationsCount === 'number' && Number.isFinite(shift.applicationsCount)
-          ? shift.applicationsCount
-          : null
     const applicantsLabel =
-      resolvedApplicationsCount != null && resolvedApplicationsCount > 0
-        ? t('shift.applicantsLabel', { count: resolvedApplicationsCount })
+      applicationsCount != null && applicationsCount > 0
+        ? t('shift.applicantsLabel', { count: applicationsCount })
         : null
 
     const canShowVenueCard = showVenueCard && venueName && onOpenOwnerProfile

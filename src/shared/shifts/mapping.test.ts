@@ -176,7 +176,7 @@ describe('mapping · полный результат', () => {
     urgent: true,
     duration: '8',
     location: ['Минск, ул. Немига, 5'],
-    applications_count: 3,
+    active_applications_count: 3,
     can_apply: true,
     my_application: { id: 55, status: 'pending' },
     user: {
@@ -192,9 +192,9 @@ describe('mapping · полный результат', () => {
   it('vacancyToShift — лента и экран деталей', () => {
     expect(vacancyToShift(publication)).toMatchInlineSnapshot(`
       {
+        "activeApplicationsCount": 3,
         "applicationId": 55,
         "applicationStatus": "pending",
-        "applicationsCount": 3,
         "boostDurationHours": undefined,
         "boostedUntil": null,
         "canApply": true,
@@ -228,9 +228,9 @@ describe('mapping · полный результат', () => {
   it('mapVacancyToCardShift — карточки откликов и списка заведения', () => {
     expect(mapVacancyToCardShift(publication)).toMatchInlineSnapshot(`
       {
+        "activeApplicationsCount": 3,
         "applicationId": 55,
         "applicationStatus": "pending",
-        "applicationsCount": 3,
         "boostDurationHours": undefined,
         "boostedUntil": null,
         "canApply": true,
@@ -263,9 +263,9 @@ describe('mapping · полный результат', () => {
   it('публикация без автора и без необязательных полей', () => {
     expect(vacancyToShift(item())).toMatchInlineSnapshot(`
       {
+        "activeApplicationsCount": undefined,
         "applicationId": null,
         "applicationStatus": null,
-        "applicationsCount": undefined,
         "boostDurationHours": undefined,
         "boostedUntil": null,
         "canApply": undefined,
@@ -294,9 +294,9 @@ describe('mapping · полный результат', () => {
     `)
     expect(mapVacancyToCardShift(item())).toMatchInlineSnapshot(`
       {
+        "activeApplicationsCount": 0,
         "applicationId": null,
         "applicationStatus": null,
-        "applicationsCount": 0,
         "boostDurationHours": undefined,
         "boostedUntil": null,
         "canApply": false,

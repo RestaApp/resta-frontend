@@ -23,7 +23,7 @@ const shift: Shift = {
 
 describe('FeedCard', () => {
   it('не показывает предупреждение об отсутствии откликов даже со старым флагом в данных', () => {
-    const legacyShift = { ...shift, isMine: true, applicationsCount: 0, showStaleAlert: true }
+    const legacyShift = { ...shift, isMine: true, activeApplicationsCount: 0, showStaleAlert: true }
     render(<FeedCard shift={legacyShift} onOpenDetails={vi.fn()} />)
 
     expect(

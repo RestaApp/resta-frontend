@@ -540,6 +540,10 @@
     "venueStats": {
       "title": "Venue stats",
       "body": "Open shifts — vacancies and shifts you are hiring for right now.\n\nRating — the average score from employees who worked a shift at your venue. It appears after the first review.\n\nHires — how many applications you accepted.\n\nProfile views — how many times your card was opened this month.\n\nContact taps — how many times this month someone tapped your phone, Telegram or another contact in the card."
+    },
+    "shiftStats": {
+      "title": "Listing stats",
+      "body": "Views — how many times the listing was opened. Your own visits don't count, and one person reopening it within five minutes counts once.\n\nTotal applications — every application received so far, including rejected and withdrawn ones. The list below shows only those awaiting a decision or accepted.\n\nResponse rate — the share of views that ended in an application.\n\nMany views but few applications — people see the listing but don't apply: check the pay and the description. Few views — hardly anyone sees it: an urgent listing goes to the top of the feed."
     }
   },
   "feed": {
@@ -704,6 +708,12 @@
     "noResponses": "No responses yet",
     "applicants": "Applicants",
     "applicantsCount": "Applicants ({{count}})",
+    "stats": {
+      "title": "Stats",
+      "views": "Views",
+      "applications": "Total applications",
+      "responseRate": "Response rate"
+    },
     "viewsCount_one": "{{count}} view",
     "viewsCount_other": "{{count}} views",
     "applicantNoReviews": "No reviews yet",

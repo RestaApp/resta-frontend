@@ -16,6 +16,7 @@ export type HelpTopic =
   | 'priceList'
   | 'analytics'
   | 'venueStats'
+  | 'shiftStats'
 
 /**
  * Какие условия монетизации показывает тема. Числа приходят с бэкенда
@@ -55,6 +56,7 @@ export const HELP_TOPICS: Record<HelpTopic, HelpTopicConfig> = {
   priceList: { roles: SUPPLIER_ROLES },
   analytics: { paid: 'monetization', roles: SUPPLIER_ROLES },
   venueStats: { roles: VENUE_ROLES },
+  shiftStats: { roles: SHIFT_ROLES },
 }
 
 interface HelpTopicAudience {

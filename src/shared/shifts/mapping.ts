@@ -129,7 +129,7 @@ export const vacancyToShift = (item: VacancyApiItem): Shift => {
     duration,
     location: address.length > 0 ? address : city ? [city] : [],
     canApply: item.can_apply,
-    applicationsCount: item.applications_count,
+    activeApplicationsCount: item.active_applications_count,
   }
 }
 
@@ -169,7 +169,7 @@ export const mapOwnerVacancyToCardShift = (
     ownerId: item.user?.id ?? null,
     photoUrl: getVacancyUserPhotoUrl(item) ?? owner.photoUrl ?? null,
     canApply: false,
-    applicationsCount: item.applications_count ?? 0,
+    activeApplicationsCount: item.active_applications_count ?? 0,
     isMine: true,
     statusTag: isExpiredOwnerListing(item) ? 'expired' : undefined,
     city: getCityFromUser(item) ?? null,
@@ -196,6 +196,6 @@ export const mapVacancyToCardShift = (v: VacancyApiItem): Shift => {
     rating: 0,
     location: address.length > 0 ? address : city ? [city] : undefined,
     canApply: Boolean(v.can_apply),
-    applicationsCount: v.applications_count ?? 0,
+    activeApplicationsCount: v.active_applications_count ?? 0,
   }
 }

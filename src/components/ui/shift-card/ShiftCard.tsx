@@ -133,8 +133,10 @@ const ShiftCardComponent = ({ shift, onOpenDetails }: ShiftCardProps) => {
 
   // Владельцу — отклики и просмотры единообразно: иконка + число, без текста.
   const ownerApplicants =
-    isOwner && typeof shift.applicationsCount === 'number' && shift.applicationsCount >= 0
-      ? shift.applicationsCount
+    isOwner &&
+    typeof shift.activeApplicationsCount === 'number' &&
+    shift.activeApplicationsCount >= 0
+      ? shift.activeApplicationsCount
       : null
   const ownerViews =
     isOwner && typeof shift.viewsCount === 'number' && Number.isFinite(shift.viewsCount)
@@ -156,8 +158,10 @@ const ShiftCardComponent = ({ shift, onOpenDetails }: ShiftCardProps) => {
     ? t(APPLICATION_PILL_KEYS[applicationStatus] ?? 'activity.statusPendingPill')
     : null
   const compactApplications =
-    !isOwner && typeof shift.applicationsCount === 'number' && shift.applicationsCount > 0
-      ? shift.applicationsCount
+    !isOwner &&
+    typeof shift.activeApplicationsCount === 'number' &&
+    shift.activeApplicationsCount > 0
+      ? shift.activeApplicationsCount
       : null
   const isOwnerUrgent = isOwner && shift.listingStatus === 'urgent'
   // Срочность показываем единым SOS-бейджем и зрителю (shift.urgent), и владельцу
