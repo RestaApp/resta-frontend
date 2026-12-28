@@ -8,7 +8,14 @@
  */
 import type { RoleCategory } from '@/shared/types/roles.types'
 
-export type HelpTopic = 'urgent' | 'pro' | 'limits' | 'accept' | 'priceList' | 'analytics'
+export type HelpTopic =
+  | 'urgent'
+  | 'pro'
+  | 'limits'
+  | 'accept'
+  | 'priceList'
+  | 'analytics'
+  | 'venueStats'
 
 /**
  * Какие условия монетизации показывает тема. Числа приходят с бэкенда
@@ -37,6 +44,8 @@ export interface HelpTopicConfig {
 const SHIFT_ROLES: RoleCategory[] = ['employee', 'restaurant']
 // B2B-темы поставщика: PRO, прайс-лист, аналитика профиля.
 const SUPPLIER_ROLES: RoleCategory[] = ['supplier']
+// Показатели в профиле заведения: что считает каждая плитка.
+const VENUE_ROLES: RoleCategory[] = ['restaurant']
 
 export const HELP_TOPICS: Record<HelpTopic, HelpTopicConfig> = {
   urgent: { paid: 'boost', highlight: true, preview: 'urgentCard', roles: SHIFT_ROLES },
@@ -45,6 +54,7 @@ export const HELP_TOPICS: Record<HelpTopic, HelpTopicConfig> = {
   accept: { roles: SHIFT_ROLES },
   priceList: { roles: SUPPLIER_ROLES },
   analytics: { paid: 'monetization', roles: SUPPLIER_ROLES },
+  venueStats: { roles: VENUE_ROLES },
 }
 
 interface HelpTopicAudience {

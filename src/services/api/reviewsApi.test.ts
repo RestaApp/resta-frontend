@@ -61,3 +61,37 @@ describe('createReview — инвалидация уведомлений', () =>
     sub.unsubscribe()
   })
 })
+
+describe('getReviewPages — все отзывы страницами', () => {
+  const reviewsCalls = () =>
+    fetchMock.mock.calls
+      .map(([input]) => urlOf(input))
+      .filter(url => url.includes('/api/v1/reviews'))
+      .map(url => new URL(url).search)
+
+  it('первая страница — по 20 отзывов; следующую называет сервер', async () => {
+    fetchMock.mockImplementation(async (input: RequestInfo | URL) => {
+      const page = Number(new URL(urlOf(input)).searchParams.get('page'))
+      return jsonResponse({
+        success: true,
+        data: [{ id: page, rating: 5, comment: null, status: 'approved' }],
+        pagination: { current_page: page, next_page: page === 1 ? 2 : null },
+      })
+    })
+    const store = makeStore()
+
+    const sub = store.dispatch(reviewsApi.endpoints.getReviewPages.initiate(7))
+    await sub
+    await store.dispatch(reviewsApi.endpoints.getReviewPages.initiate(7, { direction: 'forward' }))
+
+    expect(reviewsCalls()).toEqual([
+      '?reviewed_id=7&page=1&per_page=20',
+      '?reviewed_id=7&page=2&per_page=20',
+    ])
+    const loaded = reviewsApi.endpoints.getReviewPages.select(7)(store.getState())
+    expect(loaded.data?.pages.flatMap(page => page.data.map(review => review.id))).toEqual([1, 2])
+    expect(loaded.hasNextPage).toBe(false)
+
+    sub.unsubscribe()
+  })
+})

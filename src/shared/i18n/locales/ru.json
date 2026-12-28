@@ -40,7 +40,10 @@
     "payPerShift": "за смену",
     "payPerMonth": "за месяц",
     "rating": "Рейтинг",
-    "reviews5": "отзывов",
+    "reviewsCount_one": "{{count}} отзыв",
+    "reviewsCount_few": "{{count}} отзыва",
+    "reviewsCount_many": "{{count}} отзывов",
+    "reviewsCount_other": "{{count}} отзыва",
     "notSpecified": "Не указано",
     "aboutVenue": "О заведении",
     "vacancy": "Вакансия",
@@ -52,6 +55,7 @@
     "continue": "Продолжить",
     "showAll": "Показать все ({{count}})",
     "showLess": "Свернуть",
+    "readMore": "Читать далее",
     "done": "Готово",
     "todayLower": "сегодня",
     "locationNotSet": "Локация не указана",
@@ -167,6 +171,7 @@
     "commentPlaceholder": "Расскажите, как прошла смена",
     "anonymous": "Анонимно",
     "anonymousHint": "Ваше имя не будет показано",
+    "anonymousAuthor": "Анонимный отзыв",
     "submit": "Отправить отзыв",
     "submitSuccess": "Спасибо за отзыв!",
     "submitError": "Не удалось отправить отзыв"
@@ -449,15 +454,23 @@
     "openToWorkOff": "Не ищу работу",
     "openToWorkCatalogHint": "Виден заведениям",
     "openToWorkHiddenHint": "Скрыт от заведений",
-    "latestReviews": "Последние отзывы",
-    "reviewSummaryTitle": "Рейтинг по отзывам",
+    "reviews": {
+      "title": "Отзывы",
+      "all": "Все отзывы",
+      "empty": "Пока нет опубликованных отзывов",
+      "loadMore": "Показать ещё"
+    },
     "theme": "Тема",
     "kpi": {
       "shifts": "Смен",
       "created": "Смен",
       "rating": "Рейтинг",
-      "viewsThisMonth": "Просмотров / мес",
-      "contactClicks": "Контактов / мес"
+      "reviews_one": "Отзыв",
+      "reviews_few": "Отзыва",
+      "reviews_many": "Отзывов",
+      "reviews_other": "Отзыва",
+      "viewsThisMonth": "Просмотров профиля / мес",
+      "contactClicks": "Нажатий на контакты / мес"
     },
     "analytics": {
       "title": "Аналитика профиля",
@@ -478,7 +491,7 @@
     "venue": {
       "hiringOpen": "Набор открыт",
       "aboutUs": "О нас",
-      "readMore": "Читать далее",
+      "statsTitle": "Показатели",
       "kpi": {
         "openShifts": "Открытых смен",
         "hires": "Наймов"
@@ -531,6 +544,10 @@
       "title": "Аналитика профиля",
       "body": "Просмотры профиля, уникальные посетители, клики по контактам, запросы прайса и CTR — со сравнением с прошлым месяцем.",
       "paid": "Доступно на PRO."
+    },
+    "venueStats": {
+      "title": "Показатели заведения",
+      "body": "Открытых смен — вакансии и смены, на которые сейчас идёт набор.\n\nРейтинг — средняя оценка сотрудников, которые отработали у вас смену. Появляется после первого отзыва.\n\nНаймов — сколько откликов вы приняли.\n\nПросмотров профиля — сколько раз вашу карточку открыли в этом месяце.\n\nНажатий на контакты — сколько раз в этом месяце нажали на ваш телефон, Telegram или другой контакт в карточке."
     }
   },
   "feed": {
@@ -658,7 +675,10 @@
     "statusFilled": "КАНДИДАТ ВЫБРАН",
     "statusClosed": "ЗАКРЫТА",
     "autoCloseHint": "После указанного времени окончания смена закроется автоматически: с принятым кандидатом — завершится, без него — отменится. Обновление статуса может занять некоторое время.",
-    "ownerReviewsSummary": "{{rating}} ({{count}} отзывов)",
+    "ownerReviewsSummary_one": "{{rating}} ({{count}} отзыв)",
+    "ownerReviewsSummary_few": "{{rating}} ({{count}} отзыва)",
+    "ownerReviewsSummary_many": "{{rating}} ({{count}} отзывов)",
+    "ownerReviewsSummary_other": "{{rating}} ({{count}} отзыва)",
     "venueCompletedShifts_one": "{{count}} завершённая смена",
     "venueCompletedShifts_few": "{{count}} завершённые смены",
     "venueCompletedShifts_many": "{{count}} завершённых смен",

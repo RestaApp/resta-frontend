@@ -3,17 +3,11 @@ import { motion } from 'motion/react'
 import { ChevronDown, type LucideIcon } from 'lucide-react'
 import { OpenToWorkButton } from '@/shared/ui/OpenToWorkButton'
 import { Card } from '@/components/ui/card'
-import { PROFILE_SECTION_LABEL_CLASS } from '@/components/ui/ui-patterns'
 import {
   SHIFT_CARD_CLASS,
   SHIFT_CARD_TITLE_CLASS,
 } from '@/components/ui/shift-card/shift-card-styles'
 import { cn } from '@/shared/utils/cn'
-
-/** Подпись секции профиля. */
-export const SectionLabel = ({ children }: { children: React.ReactNode }) => (
-  <div className={PROFILE_SECTION_LABEL_CLASS}>{children}</div>
-)
 
 /** Карточка «открыт к работе» (только для сотрудника при наличии onToggle). */
 export const ProfileOpenToWorkCard = ({
@@ -32,15 +26,20 @@ export const ProfileOpenToWorkCard = ({
   return <OpenToWorkButton checked={checked} disabled={disabled} onToggle={onToggle} />
 }
 
-/** Сворачиваемая секция профиля (общий каркас для info- и work-history-секций). */
+/**
+ * Сворачиваемая секция профиля (общий каркас для info-, work-history- и reviews-секций).
+ * `aside` — короткая сводка справа в шапке: её видно и в свёрнутой секции.
+ */
 export const CollapsibleProfileSection = ({
   title,
   icon: Icon,
+  aside,
   variant,
   children,
 }: {
   title: string
   icon?: LucideIcon
+  aside?: React.ReactNode
   variant: 'page' | 'drawer'
   children: React.ReactNode
 }) => {
@@ -57,6 +56,7 @@ export const CollapsibleProfileSection = ({
       >
         {Icon ? <Icon className="h-4 w-4 shrink-0 text-primary" aria-hidden="true" /> : null}
         <h4 className={cn(SHIFT_CARD_TITLE_CLASS, 'min-w-0 flex-1 truncate text-left')}>{title}</h4>
+        {aside}
         <motion.span
           animate={{ rotate: isOpen ? 180 : 0 }}
           transition={{ duration: 0.2 }}

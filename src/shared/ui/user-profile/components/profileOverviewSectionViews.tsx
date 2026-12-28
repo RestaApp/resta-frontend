@@ -1,23 +1,15 @@
 import { useTranslation } from 'react-i18next'
-import { BriefcaseBusiness, Plus, Star } from 'lucide-react'
+import { BriefcaseBusiness, Plus } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 import { InlineAction } from '@/components/ui/inline-action'
-import { Card } from '@/components/ui/card'
 import { FORMATTED_USER_TEXT_CLASS } from '@/components/ui/ui-patterns'
 import {
-  SHIFT_CARD_CLASS,
-  SHIFT_CARD_LOGO_CLASS,
   SHIFT_CARD_SUB_CLASS,
   SHIFT_CARD_TITLE_CLASS,
 } from '@/components/ui/shift-card/shift-card-styles'
 import { cn } from '@/shared/utils/cn'
-import type {
-  ProfileTagSection,
-  ProfileViewModel,
-  ProfileWorkHistoryItem,
-} from '../buildProfileViewModel'
-import { ProfileReviewsList } from './ProfileReviewsList'
-import { CollapsibleProfileSection, SectionLabel } from './profileOverviewPrimitives'
+import type { ProfileTagSection, ProfileWorkHistoryItem } from '../buildProfileViewModel'
+import { CollapsibleProfileSection } from './profileOverviewPrimitives'
 import { LABEL_TEXT_CLASS } from './profile-info/InfoRow'
 
 const ProfileTagBadge = ({ item }: { item: ProfileTagSection['items'][number] }) => (
@@ -130,47 +122,5 @@ export const ProfileWorkHistoryView = ({
         ))}
       </div>
     </CollapsibleProfileSection>
-  )
-}
-
-export const ProfileReviewSummary = ({ profile }: { profile: ProfileViewModel }) => {
-  const { t } = useTranslation()
-  if (!profile.reviewSummary) return null
-
-  return (
-    <div className="flex flex-col gap-2">
-      <SectionLabel>{t('profile.latestReviews')}</SectionLabel>
-      <Card className={SHIFT_CARD_CLASS}>
-        <div className="flex items-center justify-between gap-2">
-          <div className="flex min-w-0 items-center gap-2">
-            <div className={cn(SHIFT_CARD_LOGO_CLASS, 'bg-elevated text-foreground')}>R</div>
-            <div className="min-w-0">
-              <div className={cn(SHIFT_CARD_TITLE_CLASS, 'truncate')}>
-                {t('profile.reviewSummaryTitle')}
-              </div>
-              <div className={SHIFT_CARD_SUB_CLASS}>
-                {profile.reviewSummary.reviews} {t('common.reviews5')}
-              </div>
-            </div>
-          </div>
-          <div className="flex items-center gap-1" aria-label={t('common.rating')}>
-            {[0, 1, 2, 3, 4].map(index => {
-              const ratingNum = Number(profile.reviewSummary!.rating)
-              const filled = Number.isFinite(ratingNum) && index < Math.round(ratingNum)
-              return (
-                <Star
-                  key={index}
-                  className={cn(
-                    'h-3.5 w-3.5',
-                    filled ? 'fill-current text-warning' : 'text-muted-foreground/30'
-                  )}
-                />
-              )
-            })}
-          </div>
-        </div>
-      </Card>
-      <ProfileReviewsList userId={profile.userProfile.id} />
-    </div>
   )
 }

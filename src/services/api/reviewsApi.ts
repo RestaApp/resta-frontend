@@ -5,6 +5,7 @@
  */
 
 import { api } from '@/shared/api/api'
+import type { PaginationMeta } from '@/shared/api/pagination'
 
 /** Пользователь в составе отзыва (ReviewBlueprint → association UserBlueprint). */
 export interface ReviewUser {
@@ -32,6 +33,8 @@ export interface ReviewItem {
 export interface ReviewsListResponse {
   success: boolean
   data: ReviewItem[]
+  /** `total_count` — сколько опубликованных отзывов всего, а не на странице. */
+  pagination?: PaginationMeta
 }
 
 export interface GetReviewsParams {
@@ -66,6 +69,9 @@ export interface CreateReviewResponse {
   errors?: string[]
 }
 
+/** Сколько отзывов шторка «Все отзывы» получает за один запрос. */
+const REVIEWS_PAGE_SIZE = 20
+
 export const reviewsApi = api.injectEndpoints({
   endpoints: builder => ({
     // Лента отзывов о пользователе. Кэш привязан к тегу User оцениваемого,
@@ -78,6 +84,21 @@ export const reviewsApi = api.injectEndpoints({
       }),
       providesTags: (_result, _error, { reviewed_id }) =>
         reviewed_id != null ? [{ type: 'User', id: reviewed_id }] : [],
+    }),
+
+    // Все отзывы о пользователе, страница за страницей: аргумент — id оцениваемого,
+    // следующую страницу называет сам сервер (`pagination.next_page`).
+    getReviewPages: builder.infiniteQuery<ReviewsListResponse, number, number>({
+      infiniteQueryOptions: {
+        initialPageParam: 1,
+        getNextPageParam: lastPage => lastPage.pagination?.next_page ?? undefined,
+      },
+      query: ({ queryArg: reviewedId, pageParam }) => ({
+        url: '/api/v1/reviews',
+        method: 'GET',
+        params: { reviewed_id: reviewedId, page: pageParam, per_page: REVIEWS_PAGE_SIZE },
+      }),
+      providesTags: (_result, _error, reviewedId) => [{ type: 'User', id: reviewedId }],
     }),
 
     createReview: builder.mutation<CreateReviewResponse, CreateReviewArgs>({
@@ -108,4 +129,5 @@ export const reviewsApi = api.injectEndpoints({
   }),
 })
 
-export const { useGetReviewsQuery, useCreateReviewMutation } = reviewsApi
+export const { useGetReviewsQuery, useGetReviewPagesInfiniteQuery, useCreateReviewMutation } =
+  reviewsApi

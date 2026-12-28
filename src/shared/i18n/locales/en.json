@@ -51,10 +51,12 @@
     "continue": "Continue",
     "showAll": "Show all ({{count}})",
     "showLess": "Show less",
+    "readMore": "Read more",
     "done": "Done",
     "todayLower": "today",
     "locationNotSet": "Location not set",
-    "reviews5": "reviews",
+    "reviewsCount_one": "{{count}} review",
+    "reviewsCount_other": "{{count}} reviews",
     "retry": "Retry",
     "error": "Failed to load",
     "deleting": "Deleting...",
@@ -165,6 +167,7 @@
     "commentPlaceholder": "Tell us how the shift went",
     "anonymous": "Anonymous",
     "anonymousHint": "Your name will not be shown",
+    "anonymousAuthor": "Anonymous review",
     "submit": "Submit review",
     "submitSuccess": "Thanks for your review!",
     "submitError": "Failed to submit the review"
@@ -447,15 +450,21 @@
     "openToWorkOff": "Not open to work",
     "openToWorkCatalogHint": "Visible to venues",
     "openToWorkHiddenHint": "Hidden from venues",
-    "latestReviews": "Latest reviews",
-    "reviewSummaryTitle": "Review rating",
+    "reviews": {
+      "title": "Reviews",
+      "all": "All reviews",
+      "empty": "No published reviews yet",
+      "loadMore": "Show more"
+    },
     "theme": "Theme",
     "kpi": {
       "shifts": "Shifts",
       "created": "Shifts",
       "rating": "Rating",
-      "viewsThisMonth": "Views / mo",
-      "contactClicks": "Contacts / mo"
+      "reviews_one": "Review",
+      "reviews_other": "Reviews",
+      "viewsThisMonth": "Profile views / mo",
+      "contactClicks": "Contact taps / mo"
     },
     "analytics": {
       "title": "Profile analytics",
@@ -476,7 +485,7 @@
     "venue": {
       "hiringOpen": "Hiring open",
       "aboutUs": "About us",
-      "readMore": "Read more",
+      "statsTitle": "Stats",
       "kpi": {
         "openShifts": "Open shifts",
         "hires": "Hires"
@@ -527,6 +536,10 @@
       "title": "Profile analytics",
       "body": "Profile views, unique visitors, contact clicks, price-list requests and CTR — compared to last month.",
       "paid": "Available on PRO."
+    },
+    "venueStats": {
+      "title": "Venue stats",
+      "body": "Open shifts — vacancies and shifts you are hiring for right now.\n\nRating — the average score from employees who worked a shift at your venue. It appears after the first review.\n\nHires — how many applications you accepted.\n\nProfile views — how many times your card was opened this month.\n\nContact taps — how many times this month someone tapped your phone, Telegram or another contact in the card."
     }
   },
   "feed": {
@@ -654,7 +667,8 @@
     "statusFilled": "CANDIDATE SELECTED",
     "statusClosed": "CLOSED",
     "autoCloseHint": "After the scheduled end time, the shift will close automatically. A shift with an accepted candidate is marked completed; a shift without one is cancelled. Status updates may take some time.",
-    "ownerReviewsSummary": "{{rating}} ({{count}} reviews)",
+    "ownerReviewsSummary_one": "{{rating}} ({{count}} review)",
+    "ownerReviewsSummary_other": "{{rating}} ({{count}} reviews)",
     "venueCompletedShifts_one": "{{count}} completed shift",
     "venueCompletedShifts_other": "{{count}} completed shifts",
     "applicantsLabel_one": "{{count}} applicant",

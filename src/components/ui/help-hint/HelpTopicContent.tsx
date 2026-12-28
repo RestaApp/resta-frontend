@@ -13,7 +13,7 @@ export const HelpTopicContent = memo(function HelpTopicContent({ topic }: { topi
 
   return (
     <div className="flex flex-col gap-4">
-      <p className="text-sm leading-relaxed text-muted-foreground">{body}</p>
+      <p className="whitespace-pre-line text-sm leading-relaxed text-muted-foreground">{body}</p>
 
       {config.preview === 'urgentCard' ? <UrgentCardPreview /> : null}
 

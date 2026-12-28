@@ -21,8 +21,8 @@ export const buildReviewSummary = (userProfile: UserData): ProfileReviewSummary 
   if ((rating == null || rating <= 0) && (reviews == null || reviews <= 0)) return null
 
   return {
-    rating: rating != null && rating > 0 ? rating.toFixed(1) : '—',
-    reviews: reviews != null && reviews > 0 ? String(reviews) : '0',
+    rating: rating != null && rating > 0 ? rating.toFixed(1) : null,
+    reviews: reviews != null && reviews > 0 ? reviews : 0,
   }
 }
 
@@ -69,7 +69,7 @@ export const buildKpis = ({
       {
         id: 'reviews',
         value: formatReviews(reviews),
-        label: t('common.reviews5'),
+        label: t('profile.kpi.reviews', { count: reviews ?? 0 }),
         tone: reviews != null && reviews > 0 ? 'default' : 'muted',
       }
     )

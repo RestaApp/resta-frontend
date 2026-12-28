@@ -55,8 +55,10 @@ export interface ProfileWorkHistoryItem {
 }
 
 export interface ProfileReviewSummary {
-  rating: string
-  reviews: string
+  /** Средняя оценка с одним знаком («4.8»); `null`, пока оценок нет. */
+  rating: string | null
+  /** Сколько отзывов получено. */
+  reviews: number
 }
 
 export interface ProfileViewModel {

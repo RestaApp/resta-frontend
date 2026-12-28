@@ -4,7 +4,10 @@ import { motion } from 'motion/react'
 import { ArrowRight, ChevronDown } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
+import { ExpandableText } from '@/components/ui/expandable-text'
+import { HelpHint } from '@/components/ui/help-hint'
 import { KpiRow, type KpiItem } from '@/components/ui/kpi-row'
+import { PROFILE_SECTION_LABEL_CLASS } from '@/components/ui/ui-patterns'
 import {
   SHIFT_CARD_CLASS,
   SHIFT_CARD_TITLE_CLASS,
@@ -15,6 +18,7 @@ import type {
   ProfileViewModel,
 } from '@/shared/ui/user-profile/buildProfileViewModel'
 import { ProfileInfoRowView } from '@/shared/ui/user-profile/components/profileOverviewInfoSection'
+import { ProfileReviewsSection } from '@/shared/ui/user-profile/components/ProfileReviewsSection'
 import { VenueProfileHero } from './VenueProfileHero'
 
 interface VenueProfileOverviewProps {
@@ -25,34 +29,16 @@ interface VenueProfileOverviewProps {
   onFill?: () => void
 }
 
-const BIO_PREVIEW_LINES = 3
+const KPI_ITEM_CLASS = 'rounded-lg border-border bg-card px-3 py-3'
 
 const VenueAboutSection = ({ bio }: { bio: string }) => {
   const { t } = useTranslation()
-  const [isExpanded, setIsExpanded] = useState(false)
-  const shouldCollapse = bio.length > 120 || bio.split('\n').length > BIO_PREVIEW_LINES
 
   return (
     <div className="flex flex-col gap-2">
       <h4 className={SHIFT_CARD_TITLE_CLASS}>{t('profile.venue.aboutUs')}</h4>
-      <p
-        className={cn(
-          'text-sm leading-relaxed text-muted-foreground',
-          !isExpanded && shouldCollapse && 'line-clamp-3'
-        )}
-      >
-        {bio}
-      </p>
-      {shouldCollapse ? (
-        <button
-          type="button"
-          onClick={() => setIsExpanded(value => !value)}
-          data-haptic="selection"
-          className="inline-flex w-fit text-sm font-semibold text-primary transition-opacity hover:opacity-80"
-        >
-          {isExpanded ? t('common.showLess') : t('profile.venue.readMore')}
-        </button>
-      ) : null}
+      {/* key: после правки описания абзац замеряется заново. */}
+      <ExpandableText key={bio} text={bio} />
     </div>
   )
 }
@@ -69,9 +55,8 @@ export const VenueProfileOverview = memo(function VenueProfileOverview({
 
   const showFillAction = !profile.isActionReady && Boolean(onFill)
   const bio = profile.userProfile.bio?.trim() ?? ''
-  const rating = profile.reviewSummary?.rating ?? '—'
-  const ratingNum = Number(profile.userProfile.average_rating)
-  const hasRating = Number.isFinite(ratingNum) && ratingNum > 0
+  const rating = Number(profile.userProfile.average_rating)
+  const hasRating = Number.isFinite(rating) && rating > 0
 
   const kpiItems = useMemo<KpiItem[]>(
     () => [
@@ -82,7 +67,7 @@ export const VenueProfileOverview = memo(function VenueProfileOverview({
       },
       {
         id: 'rating',
-        value: rating,
+        value: hasRating ? rating.toFixed(1) : '—',
         label: t('profile.kpi.rating'),
         tone: hasRating ? 'success' : 'muted',
       },
@@ -127,11 +112,18 @@ export const VenueProfileOverview = memo(function VenueProfileOverview({
         </div>
       ) : null}
 
-      <KpiRow
-        items={kpiItems}
-        className="gap-2"
-        itemClassName="rounded-lg border-border bg-card px-3 py-3"
-      />
+      <div className="flex flex-col gap-2">
+        <div className="flex items-center gap-1.5">
+          <span className={PROFILE_SECTION_LABEL_CLASS}>{t('profile.venue.statsTitle')}</span>
+          <HelpHint topic="venueStats" />
+        </div>
+        <KpiRow items={kpiItems} className="gap-2" itemClassName={KPI_ITEM_CLASS} />
+        {profile.analyticsKpis.length > 0 ? (
+          <KpiRow items={profile.analyticsKpis} className="gap-2" itemClassName={KPI_ITEM_CLASS} />
+        ) : null}
+      </div>
+
+      <ProfileReviewsSection profile={profile} variant="page" />
 
       {infoRows.length > 0 ? (
         <Card className={SHIFT_CARD_CLASS}>

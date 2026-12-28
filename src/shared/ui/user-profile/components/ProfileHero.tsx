@@ -1,22 +1,17 @@
 import { memo } from 'react'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { AVATAR_LG_CLASS, AVATAR_SHAPE_CLASS } from '@/components/ui/avatar-styles'
-import {
-  DISPLAY_PRICE_CLASS,
-  HERO_TITLE_CLASS,
-  SCREEN_TITLE_CLASS,
-} from '@/components/ui/ui-patterns'
+import { HERO_TITLE_CLASS, SCREEN_TITLE_CLASS } from '@/components/ui/ui-patterns'
 import { SHIFT_CARD_META_CLASS } from '@/components/ui/shift-card/shift-card-styles'
 import { cn } from '@/shared/utils/cn'
 import { getAvatarInitials } from '@/shared/utils/avatarInitials'
-import { getUserPhotoUrl, normalizeRating } from '@/shared/utils/userFieldNormalizers'
+import { getUserPhotoUrl } from '@/shared/utils/userFieldNormalizers'
 
 type ProfileHeroUser = {
   photo_url?: string | null
   city?: string | null
   location?: string[] | null
   username?: string | null
-  average_rating?: number | string | null
 }
 
 interface ProfileHeroProps {
@@ -25,59 +20,33 @@ interface ProfileHeroProps {
   roleLabel: string
 }
 
-const getDisplayRating = (value: number | string | null | undefined) => {
-  const rating = normalizeRating(value)
-  return rating > 0 ? Math.min(5, rating) : null
-}
-
+/** Шапка профиля: фото, имя и строка «ник · город · роль». Оценку показывает плитка «Рейтинг». */
 export const ProfileHero = memo(({ userProfile, userName, roleLabel }: ProfileHeroProps) => {
   const photoUrl = getUserPhotoUrl(userProfile)
   const firstLocation = userProfile.location?.find(line => line.trim().length > 0)
   const cityOrLocation = userProfile.city || firstLocation
   const username = userProfile.username?.trim()
-  const rating = getDisplayRating(userProfile.average_rating)
-  const ratingPercent = rating ? (rating / 5) * 100 : 0
   const metaItems = [username ? `@${username}` : null, cityOrLocation, roleLabel].filter(Boolean)
 
-  const content = (
-    <div className="flex items-center justify-between gap-4">
-      <div className="flex min-w-0 flex-1 items-center gap-4">
-        <Avatar className={AVATAR_LG_CLASS}>
-          <AvatarImage src={photoUrl} alt={userName} />
-          <AvatarFallback className={cn(AVATAR_SHAPE_CLASS, 'bg-[image:var(--gradient-primary)]')}>
-            <span className={cn(HERO_TITLE_CLASS, 'text-white')}>
-              {getAvatarInitials(userName)}
-            </span>
-          </AvatarFallback>
-        </Avatar>
+  return (
+    <div className="flex items-center gap-4 py-1">
+      <Avatar className={AVATAR_LG_CLASS}>
+        <AvatarImage src={photoUrl} alt={userName} />
+        <AvatarFallback className={cn(AVATAR_SHAPE_CLASS, 'bg-[image:var(--gradient-primary)]')}>
+          <span className={cn(HERO_TITLE_CLASS, 'text-white')}>{getAvatarInitials(userName)}</span>
+        </AvatarFallback>
+      </Avatar>
 
-        <div className="min-w-0 flex flex-1 flex-col gap-2">
-          <div className="flex min-w-0 items-center gap-2">
-            <h1 className={SCREEN_TITLE_CLASS}>{userName}</h1>
-          </div>
+      <div className="min-w-0 flex flex-1 flex-col gap-2">
+        <div className="flex min-w-0 items-center gap-2">
+          <h1 className={SCREEN_TITLE_CLASS}>{userName}</h1>
+        </div>
 
-          <div className={cn(SHIFT_CARD_META_CLASS, 'min-w-0')}>
-            {metaItems.length > 0 ? metaItems.join(' · ') : roleLabel}
-          </div>
+        <div className={cn(SHIFT_CARD_META_CLASS, 'min-w-0')}>
+          {metaItems.length > 0 ? metaItems.join(' · ') : roleLabel}
         </div>
       </div>
-
-      {rating ? (
-        <div
-          className="flex h-24 w-24 shrink-0 items-center justify-center rounded-full p-1.5"
-          style={{
-            background: `conic-gradient(var(--success) ${ratingPercent}%, rgba(255,255,255,0.08) 0)`,
-          }}
-          aria-label={`Рейтинг ${rating.toFixed(1)}`}
-        >
-          <div className="flex h-full w-full items-center justify-center rounded-full bg-background">
-            <span className={DISPLAY_PRICE_CLASS}>{rating.toFixed(1)}</span>
-          </div>
-        </div>
-      ) : null}
     </div>
   )
-
-  return <div className="relative py-1">{content}</div>
 })
 ProfileHero.displayName = 'ProfileHero'

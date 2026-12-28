@@ -12,7 +12,15 @@ import { useRoleCategory } from '@/shared/lib/hooks/useRoleCategory'
 import { useMonetization } from '@/shared/lib/monetization/useMonetization'
 
 /** Порядок тем на экране FAQ. */
-const FAQ_TOPICS: HelpTopic[] = ['urgent', 'pro', 'limits', 'accept', 'priceList', 'analytics']
+const FAQ_TOPICS: HelpTopic[] = [
+  'urgent',
+  'pro',
+  'limits',
+  'accept',
+  'priceList',
+  'analytics',
+  'venueStats',
+]
 
 /** Карточка темы: заголовок и контент в формулировке текущей роли. */
 const FaqTopicCard = memo(function FaqTopicCard({ topic }: { topic: HelpTopic }) {

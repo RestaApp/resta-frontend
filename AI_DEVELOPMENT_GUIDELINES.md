@@ -81,6 +81,7 @@ className="bg-[image:var(--gradient-primary)] shadow-[var(--shadow-primary-cta)]
 | Карточка‑surface                           | [`Card`](src/components/ui/card.tsx) с `padding`/`emphasis`/`status`                                                                                 |
 | Информационный блок (success/warning/info) | [`Callout`](src/components/ui/callout.tsx)                                                                                                           |
 | KPI блок (значение + подпись)              | [`KpiRow`](src/components/ui/kpi-row.tsx)                                                                                                            |
+| Длинный текст (отзыв, «О нас»)             | [`ExpandableText`](src/components/ui/expandable-text.tsx) — три строки и «Читать далее»                                                              |
 | Bottom sheet                               | [`Drawer`](src/components/ui/drawer.tsx)                                                                                                             |
 | Modal                                      | [`Modal`](src/components/ui/modal.tsx)                                                                                                               |
 | Confirmation                               | [`AlertDialog`](src/components/ui/alert-dialog.tsx)                                                                                                  |

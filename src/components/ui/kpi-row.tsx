@@ -31,6 +31,8 @@ const TONE_CLASS: Record<NonNullable<KpiItem['tone']>, string> = {
 /**
  * KPI-строка из спецификации (см. E08, E10, R01, R02, S03 в Resta Wireframes).
  * Универсальная сетка из равных карточек: значение крупно, подпись мелким моно.
+ * Плитки ряда одной высоты; значение с подписью стоят по центру плитки — и по вертикали
+ * тоже, когда у соседней плитки подпись длиннее на строку.
  *
  * SRP: единственная задача — показать KPI. Любая логика расчёта — снаружи.
  */
@@ -44,12 +46,12 @@ export const KpiRow = ({ items, className, itemClassName }: KpiRowProps) => (
         key={id}
         padding="none"
         className={cn(
-          'flex flex-col gap-1 rounded-lg border-border px-2 py-2.5 text-center',
+          'flex flex-col justify-center gap-1 rounded-lg border-border px-2 py-2.5 text-center',
           itemClassName
         )}
       >
         <div className={cn(KPI_VALUE_CLASS, TONE_CLASS[tone])}>{value}</div>
-        <div className={META_MONO_CLASS}>{label}</div>
+        <div className={cn(META_MONO_CLASS, 'text-balance')}>{label}</div>
       </Card>
     ))}
   </div>

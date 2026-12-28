@@ -7,11 +7,8 @@ import { KpiRow } from '@/components/ui/kpi-row'
 import type { ProfileViewModel } from '../buildProfileViewModel'
 import { ProfileHero } from './ProfileHero'
 import { ProfileOpenToWorkCard } from './profileOverviewPrimitives'
-import {
-  ProfileReviewSummary,
-  ProfileTagSectionView,
-  ProfileWorkHistoryView,
-} from './profileOverviewSectionViews'
+import { ProfileTagSectionView, ProfileWorkHistoryView } from './profileOverviewSectionViews'
+import { ProfileReviewsSection } from './ProfileReviewsSection'
 import { ProfileInfoSectionView, type ProfileContactType } from './profileOverviewInfoSection'
 
 export type { ProfileContactType } from './profileOverviewInfoSection'
@@ -119,7 +116,7 @@ export const ProfileOverview = memo(function ProfileOverview({
 
       <ProfileWorkHistoryView items={profile.workHistory} variant={variant} />
 
-      <ProfileReviewSummary profile={profile} />
+      <ProfileReviewsSection profile={profile} variant={variant} />
 
       {profile.infoSections.map(section => (
         <ProfileInfoSectionView

@@ -46,10 +46,14 @@ export const VenueProfileHero = memo(function VenueProfileHero({
       <div className="min-w-0 flex-1">
         <h1 className={cn(SCREEN_TITLE_CLASS, 'mb-1')}>{userName}</h1>
 
-        {username ? <div className={cn(SHIFT_CARD_META_CLASS, 'truncate')}>@{username}</div> : null}
+        {/* block: у flex-контейнера многоточие не рисуется, длинный ник обрезался бы без него. */}
+        {username ? (
+          <div className={cn(SHIFT_CARD_META_CLASS, 'block truncate')}>@{username}</div>
+        ) : null}
 
+        {/* Город и тип заведения переносятся: на узком экране длинный тип в одну строку не входит. */}
         {locationLine ? (
-          <div className={cn(SHIFT_CARD_META_CLASS, 'mt-0.5 truncate')}>{locationLine}</div>
+          <div className={cn(SHIFT_CARD_META_CLASS, 'mt-0.5')}>{locationLine}</div>
         ) : null}
 
         {isHiringOpen ? (
