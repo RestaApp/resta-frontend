@@ -41,6 +41,20 @@ describe('buildProfileViewModel — analyticsKpis', () => {
       expect(vm.kpis.find(kpi => kpi.id === 'shifts')?.value).toBe(count)
     }
   )
+  it('у сотрудника — плитки смен, рейтинга и отзывов', () => {
+    const vm = buildProfileViewModel(baseParams)
+    expect(vm.kpis.map(kpi => kpi.id)).toEqual(['shifts', 'rating', 'reviews'])
+  })
+
+  it('у поставщика плиток рейтинга и отзывов нет: отзыв о нём оставить нельзя', () => {
+    const vm = buildProfileViewModel({
+      ...baseParams,
+      apiRole: 'supplier',
+      userProfile: { ...userProfile, role: 'supplier' },
+    })
+    expect(vm.kpis).toEqual([])
+  })
+
   it('пусто, когда метрики analytics/my не переданы', () => {
     const vm = buildProfileViewModel(baseParams)
     expect(vm.analyticsKpis).toEqual([])

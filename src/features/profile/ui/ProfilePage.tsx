@@ -118,7 +118,7 @@ export const ProfilePage = memo(() => {
 
       {apiRole === 'supplier' ? <SubscriptionCard /> : null}
 
-      <SupplierAnalyticsCard isSupplier={apiRole === 'supplier'} />
+      <SupplierAnalyticsCard />
 
       <ProfileSettings
         onNotificationSettingsClick={() => setIsNotificationPrefsDrawerOpen(true)}

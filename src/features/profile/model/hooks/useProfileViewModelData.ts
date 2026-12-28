@@ -52,7 +52,9 @@ export const useProfileViewModelData = () => {
     }
   )
 
-  // KPI просмотров/кликов — только для своего профиля (GET /analytics/my).
+  // Аналитика своего профиля (GET /analytics/my). Ряд «за месяц» строится из `summary`:
+  // он приходит сотруднику и заведению. У поставщика его нет — тот же ответ читает
+  // SupplierAnalyticsCard (разбивка или локап).
   const { data: myAnalyticsData } = useGetMyAnalyticsQuery(undefined, {
     skip: !isAuthenticated,
   })
@@ -134,8 +136,8 @@ export const useProfileViewModelData = () => {
       isOwnProfile: true,
       completedShifts: employeeStats.completedShifts,
       myShiftsCount: myShifts.length,
-      profileViewsThisMonth: myAnalyticsData?.data.profile_views_this_month ?? null,
-      contactClicksThisMonth: myAnalyticsData?.data.contact_clicks_this_month ?? null,
+      profileViewsThisMonth: myAnalyticsData?.data.summary?.views_this_month ?? null,
+      contactClicksThisMonth: myAnalyticsData?.data.summary?.contact_clicks_this_month ?? null,
       getSpecializationLabel,
       getSupplierTypeLabel,
       getRestaurantFormatLabel,

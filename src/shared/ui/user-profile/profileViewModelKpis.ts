@@ -56,20 +56,24 @@ export const buildKpis = ({
     })
   }
 
-  items.push(
-    {
-      id: 'rating',
-      value: formatRating(rating),
-      label: t('profile.kpi.rating'),
-      tone: rating != null && rating > 0 ? 'success' : 'muted',
-    },
-    {
-      id: 'reviews',
-      value: formatReviews(reviews),
-      label: t('common.reviews5'),
-      tone: reviews != null && reviews > 0 ? 'default' : 'muted',
-    }
-  )
+  // Отзыв о поставщике оставить нельзя (отзывы — только по заменам между заведением
+  // и сотрудником), поэтому рейтинга у него нет и плитки были бы пустыми всегда.
+  if (apiRole !== 'supplier') {
+    items.push(
+      {
+        id: 'rating',
+        value: formatRating(rating),
+        label: t('profile.kpi.rating'),
+        tone: rating != null && rating > 0 ? 'success' : 'muted',
+      },
+      {
+        id: 'reviews',
+        value: formatReviews(reviews),
+        label: t('common.reviews5'),
+        tone: reviews != null && reviews > 0 ? 'default' : 'muted',
+      }
+    )
+  }
 
   return items
 }

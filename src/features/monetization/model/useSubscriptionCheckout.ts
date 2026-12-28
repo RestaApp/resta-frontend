@@ -4,6 +4,8 @@ import {
   useLazyGetCurrentSubscriptionQuery,
   useSubscriptionCheckoutMutation,
 } from '@/services/api/subscriptionsApi'
+import { analyticsApi } from '@/services/api/analyticsApi'
+import { useAppDispatch } from '@/store/hooks'
 import { useToast } from '@/shared/lib/hooks/useToast'
 import { openTelegramInvoice } from '@/shared/utils/telegram'
 import { triggerHapticFeedback } from '@/shared/utils/haptics'
@@ -14,11 +16,13 @@ const ACTIVE_STATUSES = new Set(['active', 'trial', 'renewed'])
 /**
  * Flow покупки подписки: checkout → openInvoice → при 'paid' поллинг
  * `subscriptions/current` с backoff до появления активной подписки
- * (webhook Telegram может прийти с задержкой).
+ * (webhook Telegram может прийти с задержкой). Подтверждённая оплата сбрасывает аналитику
+ * профиля: её разделы зависят от плана, с замка она должна перейти на разбивку сразу.
  */
 export const useSubscriptionCheckout = () => {
   const { t } = useTranslation()
   const { showToast } = useToast()
+  const dispatch = useAppDispatch()
   const [checkout] = useSubscriptionCheckoutMutation()
   const [fetchCurrent] = useLazyGetCurrentSubscriptionQuery()
   const [isProcessing, setIsProcessing] = useState(false)
@@ -43,6 +47,7 @@ export const useSubscriptionCheckout = () => {
         })
 
         if (active) {
+          dispatch(analyticsApi.util.invalidateTags(['Analytics']))
           showToast(t('monetization.pro.success'), 'success')
           return true
         }
@@ -62,7 +67,7 @@ export const useSubscriptionCheckout = () => {
         setIsProcessing(false)
       }
     },
-    [checkout, fetchCurrent, showToast, t]
+    [checkout, dispatch, fetchCurrent, showToast, t]
   )
 
   return { upgrade, isProcessing }

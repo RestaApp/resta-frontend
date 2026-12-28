@@ -101,7 +101,7 @@ export interface BuildProfileViewModelParams extends ProfileStats, ProfileLabelH
   isOwnProfile: boolean
   /** Скрыть KPI и блок отзывов (например, поставщик смотрит карточку ресторана). */
   hideMetrics?: boolean
-  /** GET /analytics/my — только для своего профиля; на чужих не передаётся. */
+  /** `summary` из GET /analytics/my — свой профиль сотрудника и заведения; на чужих не передаётся. */
   profileViewsThisMonth?: number | null
   contactClicksThisMonth?: number | null
 }

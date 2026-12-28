@@ -12,7 +12,7 @@ import {
 import { cn } from '@/shared/utils/cn'
 import { ICON_MD_CLASS } from '@/shared/constants/role-icons'
 import { HelpHint } from '@/components/ui/help-hint'
-import { useGetSupplierAnalyticsQuery, type ContactType } from '@/services/api/analyticsApi'
+import { useGetMyAnalyticsQuery, type ContactType } from '@/services/api/analyticsApi'
 import { UpgradeProDrawer } from './UpgradeProDrawer'
 
 const CONTACT_ICONS: Record<ContactType, typeof Phone> = {
@@ -23,6 +23,8 @@ const CONTACT_ICONS: Record<ContactType, typeof Phone> = {
 }
 
 const CONTACT_ORDER: ContactType[] = ['phone', 'telegram', 'email', 'website']
+
+const KPI_ITEM_CLASS = 'rounded-lg border-border bg-card px-2 py-3'
 
 /** Стрелка роста/падения относительно прошлого месяца. */
 const DeltaBadge = memo(function DeltaBadge({
@@ -49,42 +51,50 @@ const DeltaBadge = memo(function DeltaBadge({
   )
 })
 
-interface SupplierAnalyticsCardProps {
-  /** Запрос идёт только для поставщика. */
-  isSupplier: boolean
-}
-
 /**
- * Дашборд аналитики поставщика (GET /analytics/supplier).
+ * Дашборд аналитики поставщика (GET /analytics/my, раздел `breakdown`).
  *  • показывает просмотры/уникальных/CTR/запросы прайса за текущий месяц со сравнением с прошлым;
  *  • разбивку кликов по контактам;
- *  • при `analytics_locked` (решает бэкенд: FREE-план в фазе монетизации) — локап с CTA на PRO.
+ *  • при `analytics_locked` (решает бэкенд: FREE-план в фазе монетизации) — только общее число
+ *    просмотров и локап с CTA на PRO.
+ * Роль не проверяет: рисует то, что пришло. У сотрудника и заведения нет ни разбивки,
+ * ни локапа — карточки нет.
  */
-export const SupplierAnalyticsCard = memo(function SupplierAnalyticsCard({
-  isSupplier,
-}: SupplierAnalyticsCardProps) {
+export const SupplierAnalyticsCard = memo(function SupplierAnalyticsCard() {
   const { t } = useTranslation()
   const [drawerOpen, setDrawerOpen] = useState(false)
-  const { data, isLoading, isError } = useGetSupplierAnalyticsQuery(undefined, {
-    skip: !isSupplier,
-  })
+  const { data } = useGetMyAnalyticsQuery()
 
-  if (!isSupplier || isLoading || isError || !data) return null
+  if (!data) return null
 
-  const {
-    current_month: current,
-    previous_month: previous,
-    total_views: allTimeViews,
-    analytics_locked,
-  } = data.data
+  const { total_views: allTimeViews, analytics_locked, breakdown } = data.data
 
-  // FREE-план отдаёт только total_views без помесячной разбивки (analytics_locked: true) —
-  // показываем локап. Если разбивки нет, а бэкенд доступ не закрывал, дашборд не построить
-  // и предлагать PRO не за что — не показываем ничего.
-  if (analytics_locked || !current || !previous) {
-    if (!analytics_locked) return null
+  const header = (
+    <div className="flex items-center gap-1.5">
+      <span className={PROFILE_SECTION_LABEL_CLASS}>{t('profile.analytics.title')}</span>
+      <HelpHint topic="analytics" />
+    </div>
+  )
+
+  // FREE-план отдаёт только total_views без разбивки (analytics_locked: true):
+  // показываем это число и локап — остальное на PRO.
+  if (analytics_locked) {
     return (
-      <>
+      <section className="flex flex-col gap-2">
+        {header}
+
+        <KpiRow
+          items={[
+            {
+              id: 'all-time-views',
+              value: allTimeViews,
+              label: t('profile.analytics.allTimeViews'),
+              tone: allTimeViews > 0 ? 'primary' : 'muted',
+            },
+          ]}
+          itemClassName={KPI_ITEM_CLASS}
+        />
+
         <button
           type="button"
           onClick={() => setDrawerOpen(true)}
@@ -104,9 +114,14 @@ export const SupplierAnalyticsCard = memo(function SupplierAnalyticsCard({
           </div>
         </button>
         <UpgradeProDrawer open={drawerOpen} onOpenChange={setDrawerOpen} />
-      </>
+      </section>
     )
   }
+
+  // Разбивки нет, а бэкенд доступ не закрывал: дашборд не построить и предлагать PRO не за что.
+  if (!breakdown) return null
+
+  const { current_month: current, previous_month: previous } = breakdown
 
   const kpis: KpiItem[] = [
     {
@@ -140,16 +155,9 @@ export const SupplierAnalyticsCard = memo(function SupplierAnalyticsCard({
 
   return (
     <section className="flex flex-col gap-2">
-      <div className="flex items-center gap-1.5">
-        <span className={PROFILE_SECTION_LABEL_CLASS}>{t('profile.analytics.title')}</span>
-        <HelpHint topic="analytics" />
-      </div>
+      {header}
 
-      <KpiRow
-        items={kpis}
-        className="gap-2"
-        itemClassName="rounded-lg border-border bg-card px-2 py-3"
-      />
+      <KpiRow items={kpis} className="gap-2" itemClassName={KPI_ITEM_CLASS} />
 
       <Card className={cn(SHIFT_CARD_CLASS, 'flex flex-col gap-3')}>
         <div className="flex items-center justify-between text-sm">
