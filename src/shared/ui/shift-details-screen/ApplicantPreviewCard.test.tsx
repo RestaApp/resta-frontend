@@ -83,3 +83,51 @@ describe('ApplicantPreviewCard · кнопка «Принять»', () => {
     expect(onAccept).toHaveBeenCalledWith(11)
   })
 })
+
+describe('ApplicantPreviewCard · фото кандидата', () => {
+  it('показывает фото из краткого списка откликнувшихся (поле самого отклика)', () => {
+    render(
+      <ApplicantPreviewCard
+        applicant={{
+          shift_application_id: 12,
+          user_id: 22,
+          shift_application_status: 'pending',
+          full_name: 'Анна Белова',
+          photo_url: 'https://cdn.example.com/anna.jpg',
+        }}
+        getEmployeePositionLabel={() => 'Повар'}
+        getSpecializationLabel={value => value}
+        onSelect={vi.fn()}
+        t={i18n.t}
+        variant="moderation"
+      />
+    )
+
+    expect(screen.getByRole('img', { name: 'Анна Белова' })).toHaveAttribute(
+      'src',
+      'https://cdn.example.com/anna.jpg'
+    )
+  })
+
+  it('показывает фото из вложенного пользователя (список всех откликов заведения)', () => {
+    render(
+      <ApplicantPreviewCard
+        applicant={{
+          id: 13,
+          status: 'pending',
+          user: { id: 23, full_name: 'Олег Крот', photo_url: 'https://cdn.example.com/oleg.jpg' },
+        }}
+        getEmployeePositionLabel={() => 'Повар'}
+        getSpecializationLabel={value => value}
+        onSelect={vi.fn()}
+        t={i18n.t}
+        variant="moderation"
+      />
+    )
+
+    expect(screen.getByRole('img', { name: 'Олег Крот' })).toHaveAttribute(
+      'src',
+      'https://cdn.example.com/oleg.jpg'
+    )
+  })
+})

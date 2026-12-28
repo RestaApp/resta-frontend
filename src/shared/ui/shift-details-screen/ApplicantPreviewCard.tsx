@@ -168,7 +168,7 @@ export const ApplicantPreviewCard = memo(
   }: ApplicantPreviewCardProps) => {
     const user = app.user
     const name = getApplicantName(app, t)
-    const photoUrl = getUserPhotoUrl(user ?? {})
+    const photoUrl = getUserPhotoUrl({ photo_url: app.photo_url ?? user?.photo_url })
 
     const rawPosition = (
       app.position ??

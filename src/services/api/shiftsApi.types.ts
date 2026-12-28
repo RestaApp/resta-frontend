@@ -120,6 +120,7 @@ export interface ReviewBasicApi {
 export interface ApplicantPreviewApi {
   user_id: number
   full_name?: string
+  photo_url?: string | null
   position?: string
   specializations?: string[]
   average_rating?: string | number
@@ -184,6 +185,7 @@ export interface ApplicationPreviewApiItem {
   user_id?: number
 
   full_name?: string
+  photo_url?: string | null
   position?: string
   specializations?: string[]
   average_rating?: string | number
