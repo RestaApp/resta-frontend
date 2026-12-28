@@ -22,6 +22,9 @@ import { cn } from '@/shared/utils/cn'
 
 type CoverMessagePreset = 'ready' | 'experience' | 'similar' | 'custom'
 
+/** Предел длины своего сообщения — тот же, что проверяет бэк (`ShiftApplication`, поле `message`). */
+const COVER_MESSAGE_MAX_LENGTH = 500
+
 interface ApplyCoverLetterModalProps {
   open: boolean
   isSubmitting: boolean
@@ -163,7 +166,7 @@ export function ApplyCoverLetterModal({
                   'min-h-20 resize-none rounded-lg border-border bg-input-background p-3',
                   'text-sm leading-snug text-foreground placeholder:text-muted-foreground'
                 )}
-                maxLength={2000}
+                maxLength={COVER_MESSAGE_MAX_LENGTH}
                 autoFocus
               />
             ) : null}
