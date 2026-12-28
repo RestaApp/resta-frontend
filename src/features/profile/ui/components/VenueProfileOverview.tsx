@@ -5,7 +5,6 @@ import { ArrowRight, ChevronDown } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { KpiRow, type KpiItem } from '@/components/ui/kpi-row'
-import { FORMATTED_USER_TEXT_CLASS } from '@/components/ui/ui-patterns'
 import {
   SHIFT_CARD_CLASS,
   SHIFT_CARD_TITLE_CLASS,
@@ -15,11 +14,7 @@ import type {
   ProfileInfoRow,
   ProfileViewModel,
 } from '@/shared/ui/user-profile/buildProfileViewModel'
-import {
-  InfoRow,
-  VALUE_CLASS,
-  VALUE_LINK_CLASS,
-} from '@/shared/ui/user-profile/components/profile-info/InfoRow'
+import { ProfileInfoRowView } from '@/shared/ui/user-profile/components/profileOverviewInfoSection'
 import { VenueProfileHero } from './VenueProfileHero'
 
 interface VenueProfileOverviewProps {
@@ -31,26 +26,6 @@ interface VenueProfileOverviewProps {
 }
 
 const BIO_PREVIEW_LINES = 3
-
-const renderInfoValue = (row: ProfileInfoRow) => {
-  if (row.value.kind === 'tags') return null
-
-  return (
-    <InfoRow
-      key={row.id}
-      label={row.label}
-      href={row.value.href}
-      multiline={row.value.multiline}
-      multilineColumns={row.id === 'address' || row.id === 'business-hours'}
-      valueClassName={cn(
-        row.value.href ? VALUE_LINK_CLASS : VALUE_CLASS,
-        row.value.multiline ? FORMATTED_USER_TEXT_CLASS : 'truncate'
-      )}
-    >
-      {row.value.value}
-    </InfoRow>
-  )
-}
 
 const VenueAboutSection = ({ bio }: { bio: string }) => {
   const { t } = useTranslation()
@@ -188,7 +163,7 @@ export const VenueProfileOverview = memo(function VenueProfileOverview({
               >
                 <div className="divide-y divide-border/50 text-sm">
                   {infoRows.map(row => (
-                    <div key={row.id}>{renderInfoValue(row)}</div>
+                    <ProfileInfoRowView key={row.id} row={row} />
                   ))}
                 </div>
               </motion.div>

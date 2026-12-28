@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { render, screen } from '@testing-library/react'
+import { fireEvent, render, screen } from '@testing-library/react'
 import '@/shared/i18n/config'
 import type { ProfileInfoSection } from '../buildProfileViewModel'
 import { ProfileInfoSectionView } from './profileOverviewInfoSection'
@@ -17,6 +17,11 @@ const section: ProfileInfoSection = {
   ],
 }
 
+const mocks = vi.hoisted(() => ({ copyToClipboard: vi.fn() }))
+
+vi.mock('@/shared/utils/clipboard', () => ({ copyToClipboard: mocks.copyToClipboard }))
+vi.mock('@/shared/lib/hooks/useToast', () => ({ useToast: () => ({ showToast: vi.fn() }) }))
+
 afterEach(() => {
   vi.restoreAllMocks()
 })
@@ -30,5 +35,34 @@ describe('ProfileInfoSectionView', () => {
     expect(screen.getByText('Минск')).toBeInTheDocument()
     expect(screen.getByText('Гриль')).toBeInTheDocument()
     expect(consoleError).not.toHaveBeenCalled()
+  })
+
+  it('нажатие на телефон копирует номер и учитывается как клик по контакту', () => {
+    const onContactClick = vi.fn()
+    mocks.copyToClipboard.mockResolvedValue(true)
+    const contacts: ProfileInfoSection = {
+      id: 'main',
+      title: 'Контакты',
+      rows: [
+        {
+          id: 'phone',
+          label: 'Телефон',
+          value: {
+            kind: 'text',
+            value: '+375 (29) 123-45-67',
+            href: 'tel:+375291234567',
+            copyText: '+375291234567',
+          },
+        },
+      ],
+    }
+    render(
+      <ProfileInfoSectionView section={contacts} variant="drawer" onContactClick={onContactClick} />
+    )
+
+    fireEvent.click(screen.getByRole('link', { name: '+375 (29) 123-45-67' }))
+
+    expect(mocks.copyToClipboard).toHaveBeenCalledWith('+375291234567')
+    expect(onContactClick).toHaveBeenCalledWith('phone')
   })
 })

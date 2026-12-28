@@ -22,6 +22,8 @@ export type ProfileInfoValue =
       kind: 'text'
       value: string
       href?: string
+      /** Есть у контакта (телефон, почта): по нажатию в буфер обмена кладётся этот текст. */
+      copyText?: string
       multiline?: boolean
     }
   | {

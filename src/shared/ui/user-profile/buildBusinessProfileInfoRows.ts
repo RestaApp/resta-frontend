@@ -14,6 +14,7 @@ export const pushProfileTextRow = (
     label: string
     value: string | null | undefined
     href?: string
+    copyText?: string
     multiline?: boolean
   }
 ) => {
@@ -27,6 +28,7 @@ export const pushProfileTextRow = (
       kind: 'text',
       value,
       href: row.href,
+      copyText: row.copyText,
       multiline: row.multiline,
     },
   })
@@ -48,6 +50,7 @@ export const buildBusinessProfileInfoRows = ({
   const rows: ProfileInfoRow[] = []
   const addresses = (userProfile.location ?? []).map(line => line.trim()).filter(Boolean)
   const phoneDisplay = formatPhoneDisplay(userProfile.phone)
+  const phoneE164 = userProfile.phone ? toE164(userProfile.phone) : undefined
   const businessHours = formatBusinessHours(userProfile.business_hours, getDayLabels(t))
 
   if (includeCity) {
@@ -70,7 +73,8 @@ export const buildBusinessProfileInfoRows = ({
       id: 'phone',
       label: t('profile.phone'),
       value: phoneDisplay,
-      href: userProfile.phone ? `tel:${toE164(userProfile.phone)}` : undefined,
+      href: phoneE164 && `tel:${phoneE164}`,
+      copyText: phoneE164,
     })
   }
 

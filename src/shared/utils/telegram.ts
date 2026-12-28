@@ -173,6 +173,21 @@ const isTelegramVersionAtLeast = (webApp: TelegramWebApp, target: string): boole
   return true
 }
 
+/**
+ * Открывает ссылку во внешнем браузере средствами Telegram: Mini App остаётся открытым.
+ * Вызывать из обработчика нажатия — иначе Telegram ссылку не откроет.
+ *
+ * @returns false, если Telegram этого не умеет (обычный браузер, клиент старше 6.1), —
+ * тогда ссылку открывает сам браузер
+ */
+export const openExternalLink = (url: string): boolean => {
+  const webApp = getTelegramWebApp()
+  if (!webApp?.openLink || !isTelegramVersionAtLeast(webApp, '6.1')) return false
+
+  webApp.openLink(url)
+  return true
+}
+
 const isTelegramBackButtonSupported = (webApp: TelegramWebApp): boolean =>
   isTelegramVersionAtLeast(webApp, '6.1')
 

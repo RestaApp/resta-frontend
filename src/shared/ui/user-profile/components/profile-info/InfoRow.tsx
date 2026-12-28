@@ -1,5 +1,6 @@
 import { memo, type ReactNode } from 'react'
 import { cn } from '@/shared/utils/cn'
+import { InfoRowLink } from './InfoRowLink'
 
 /** Общие стили строки для секций ProfileOverview. */
 export const ROW_CLASS = 'flex justify-between items-baseline gap-2 py-2'
@@ -14,6 +15,8 @@ interface InfoRowProps {
   label: string
   children: ReactNode
   href?: string
+  /** Значение — контакт: по нажатию копируется этот текст (см. InfoRowLink). */
+  copyText?: string
   valueClassName?: string
   onClick?: () => void
   /** Значение — длинный текст с переносами. По умолчанию он идёт под подписью, на всю ширину. */
@@ -31,6 +34,7 @@ export const InfoRow = memo(
     label,
     children,
     href,
+    copyText,
     valueClassName = VALUE_CLASS,
     onClick,
     multiline = false,
@@ -55,9 +59,15 @@ export const InfoRow = memo(
       >
         <span className={LABEL_CLASS}>{label}</span>
         {href ? (
-          <a href={href} onClick={onClick} className={valueClasses} title={valueTitle}>
+          <InfoRowLink
+            href={href}
+            copyText={copyText}
+            onClick={onClick}
+            className={valueClasses}
+            title={valueTitle}
+          >
             {children}
-          </a>
+          </InfoRowLink>
         ) : (
           <span className={valueClasses} title={valueTitle}>
             {children}

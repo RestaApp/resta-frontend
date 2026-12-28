@@ -22,13 +22,17 @@ const CONTACT_ROW_TYPE: Record<string, ProfileContactType> = {
   'price-list': 'price_list',
 }
 
-const renderInfoValue = (
-  row: ProfileInfoRow,
+interface ProfileInfoRowViewProps {
+  row: ProfileInfoRow
+  /** Аналитика клика по контакту чужого профиля; в своём профиле не передаётся. */
   onContactClick?: (type: ProfileContactType) => void
-) => {
+}
+
+/** Одна строка сведений профиля: теги либо значение — текст, внешняя ссылка или контакт. */
+export const ProfileInfoRowView = ({ row, onContactClick }: ProfileInfoRowViewProps) => {
   if (row.value.kind === 'tags') {
     return (
-      <div key={row.id} className={cn(ROW_CLASS, 'items-start')}>
+      <div className={cn(ROW_CLASS, 'items-start')}>
         <span className={cn(LABEL_CLASS, 'min-w-0 sm:min-w-32')}>{row.label}</span>
         <div className="flex min-w-0 flex-1 flex-wrap justify-end gap-2">
           {row.value.values.map(item => (
@@ -45,9 +49,9 @@ const renderInfoValue = (
 
   return (
     <InfoRow
-      key={row.id}
       label={row.label}
       href={row.value.href}
+      copyText={row.value.copyText}
       onClick={contactType && onContactClick ? () => onContactClick(contactType) : undefined}
       multiline={row.value.multiline}
       multilineColumns={row.id === 'address' || row.id === 'business-hours'}
@@ -75,7 +79,9 @@ export const ProfileInfoSectionView = ({
   return (
     <CollapsibleProfileSection title={section.title} variant={variant}>
       <div className="divide-y divide-border/50 text-sm">
-        {section.rows.map(row => renderInfoValue(row, onContactClick))}
+        {section.rows.map(row => (
+          <ProfileInfoRowView key={row.id} row={row} onContactClick={onContactClick} />
+        ))}
       </div>
     </CollapsibleProfileSection>
   )

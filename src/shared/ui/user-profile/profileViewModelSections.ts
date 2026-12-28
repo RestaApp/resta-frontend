@@ -146,6 +146,7 @@ const pushTextRow = (
   row: Omit<ProfileInfoRow, 'value'> & {
     value: string | null | undefined
     href?: string
+    copyText?: string
     multiline?: boolean
   }
 ) => {
@@ -159,6 +160,7 @@ const pushTextRow = (
       kind: 'text',
       value,
       href: row.href,
+      copyText: row.copyText,
       multiline: row.multiline,
     },
   })
@@ -192,6 +194,8 @@ export const buildInfoSections = ({
   const cityValue = isBusinessRole ? userProfile.city : userProfile.city || addresses[0]
   const addressValue = isBusinessRole && addresses.length > 0 ? addresses.join('\n') : null
   const phoneDisplay = formatPhoneDisplay(userProfile.phone)
+  const phoneE164 = userProfile.phone ? toE164(userProfile.phone) : undefined
+  const email = userProfile.email || undefined
   const businessHours = isBusinessRole
     ? formatBusinessHours(userProfile.business_hours, getDayLabels(t))
     : ''
@@ -302,14 +306,16 @@ export const buildInfoSections = ({
   pushTextRow(rows, {
     id: 'email',
     label: t('profile.email'),
-    value: userProfile.email,
-    href: userProfile.email ? `mailto:${userProfile.email}` : undefined,
+    value: email,
+    href: email && `mailto:${email}`,
+    copyText: email,
   })
   pushTextRow(rows, {
     id: 'phone',
     label: t('profile.phone'),
     value: phoneDisplay,
-    href: userProfile.phone ? `tel:${toE164(userProfile.phone)}` : undefined,
+    href: phoneE164 && `tel:${phoneE164}`,
+    copyText: phoneE164,
   })
 
   return rows.length > 0

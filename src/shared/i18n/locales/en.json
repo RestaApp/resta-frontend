@@ -9,6 +9,7 @@
   },
   "common": {
     "user": "User",
+    "copied": "Copied",
     "yes": "Yes",
     "no": "No",
     "save": "Save",
