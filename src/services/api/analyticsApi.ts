@@ -33,10 +33,33 @@ export interface AnalyticsMonth {
   ctr: number
 }
 
-/** Разбивка поставщика: текущий месяц и прошлый — для сравнения. */
+/** Просмотры профиля за один день. `date` — `ГГГГ-ММ-ДД`. */
+export interface AnalyticsDay {
+  date: string
+  views: number
+}
+
+/**
+ * Кто смотрел профиль в текущем месяце: просмотры профиля заведениями — просмотры, а не люди.
+ * В обоих списках сначала группы, где просмотров больше; профиль не открывали — оба списка пусты.
+ */
+export interface AnalyticsAudience {
+  /** По формату заведения. */
+  formats: { restaurant_format: string; views: number }[]
+  /** По городу заведения; `city: null` — город не указан. */
+  cities: { city: string | null; views: number }[]
+}
+
+/**
+ * Разбивка поставщика: текущий месяц и прошлый — для сравнения; текущий месяц — ещё и по дням
+ * и по тому, кто смотрел.
+ */
 export interface AnalyticsBreakdown {
   current_month: AnalyticsMonth
   previous_month: AnalyticsMonth
+  /** Дни текущего месяца с первого числа по сегодня, без пропусков. */
+  daily_views: AnalyticsDay[]
+  audience: AnalyticsAudience
 }
 
 /** Воронка найма за календарный месяц: что произошло в этом месяце. */

@@ -480,8 +480,21 @@
         "website": "Website clicks"
       },
       "allTimeViews": "All-time views",
+      "dailyViews": {
+        "title": "Views by day",
+        "count_one": "{{count}} view",
+        "count_other": "{{count}} views"
+      },
+      "audience": {
+        "title": "Who viewed",
+        "byFormat": "Who viewed: venue format",
+        "byCity": "Who viewed: city",
+        "noCity": "City not set",
+        "others": "Others",
+        "empty": "No one has opened your profile this month yet."
+      },
       "lockedTitle": "Analytics on PRO",
-      "lockedSubtitle": "Monthly views, contact clicks and price list requests"
+      "lockedSubtitle": "Who viewed, views by day, clicks"
     },
     "venueListings": {
       "button": "All vacancies & shifts",
@@ -556,7 +569,7 @@
     },
     "analytics": {
       "title": "Profile analytics",
-      "body": "Views — how many times your profile was opened this month. The arrow next to the number shows the difference from last month. Your own visits are not counted.\n\nUnique — how many different people opened your profile this month. If one person came three times, that is three views and one unique visitor.\n\nCTR — the share of visitors who tapped at least one of your contacts, in percent. If 20 people opened your profile and 3 of them tapped a contact, the CTR is 15%. Several taps by one person count once.\n\nPrice list requests — how many times your price list was opened this month.\n\nPhone, Telegram, email and website clicks — how many times each of these contacts in your profile was tapped this month.\n\nTotal views — how many times your profile has been opened overall.",
+      "body": "Views — how many times your profile was opened this month. The arrow next to the number shows the difference from last month. Your own visits are not counted.\n\nUnique — how many different people opened your profile this month. If one person came three times, that is three views and one unique visitor.\n\nCTR — the share of visitors who tapped at least one of your contacts, in percent. If 20 people opened your profile and 3 of them tapped a contact, the CTR is 15%. Several taps by one person count once.\n\nPrice list requests — how many times your price list was opened this month.\n\nPhone, Telegram, email and website clicks — how many times each of these contacts in your profile was tapped this month.\n\nTotal views — how many times your profile has been opened overall.\n\nViews by day — how many times your profile was opened on each day of this month. The number above the chart is today's; tap a bar or slide across the chart to see another day.\n\nWho viewed — how many times your profile was opened this month, split by venue format and by city.",
       "paid": "Available on PRO."
     },
     "venueStats": {

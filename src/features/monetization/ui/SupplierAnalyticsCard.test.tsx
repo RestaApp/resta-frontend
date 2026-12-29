@@ -13,6 +13,16 @@ vi.mock('@/components/ui/help-hint', () => ({ HelpHint: () => null }))
 vi.mock('./UpgradeProDrawer', () => ({
   UpgradeProDrawer: ({ open }: { open: boolean }) => (open ? <div>upgrade-drawer</div> : null),
 }))
+vi.mock('./DailyViewsChart', () => ({
+  DailyViewsChart: ({ days }: { days: { date: string }[] }) => (
+    <div>daily-views:{days.map(day => day.date).join()}</div>
+  ),
+}))
+vi.mock('./SupplierAudience', () => ({
+  SupplierAudience: ({ audience }: { audience: { cities: { city: string }[] } }) => (
+    <div>audience:{audience.cities.map(group => group.city).join()}</div>
+  ),
+}))
 
 const month = {
   views: 120,
@@ -20,6 +30,19 @@ const month = {
   contact_clicks: { phone: 12, telegram: 8 },
   price_list_requests: 5,
   ctr: 16.7,
+}
+
+const dailyViews = [
+  { date: '2026-12-01', views: 70 },
+  { date: '2026-12-02', views: 50 },
+]
+
+const audience = {
+  formats: [{ restaurant_format: 'cafe', views: 80 }],
+  cities: [
+    { city: 'Минск', views: 60 },
+    { city: 'Брест', views: 20 },
+  ],
 }
 
 describe('SupplierAnalyticsCard', () => {
@@ -61,7 +84,12 @@ describe('SupplierAnalyticsCard', () => {
           total_views: 540,
           analytics_locked: false,
           summary: null,
-          breakdown: { current_month: month, previous_month: { ...month, views: 95 } },
+          breakdown: {
+            current_month: month,
+            previous_month: { ...month, views: 95 },
+            daily_views: dailyViews,
+            audience,
+          },
         },
       },
     })
@@ -82,7 +110,12 @@ describe('SupplierAnalyticsCard', () => {
           total_views: 540,
           analytics_locked: false,
           summary: null,
-          breakdown: { current_month: month, previous_month: month },
+          breakdown: {
+            current_month: month,
+            previous_month: month,
+            daily_views: dailyViews,
+            audience,
+          },
         },
       },
     })
@@ -104,6 +137,40 @@ describe('SupplierAnalyticsCard', () => {
     expect(
       screen.getByText('profile.analytics.contactClicksBy.website').parentElement
     ).toHaveTextContent('0')
+  })
+
+  it('PRO — под числами идут просмотры по дням и кто смотрел', () => {
+    mocks.useGetMyAnalyticsQuery.mockReturnValue({
+      data: {
+        data: {
+          total_views: 540,
+          analytics_locked: false,
+          summary: null,
+          breakdown: {
+            current_month: month,
+            previous_month: month,
+            daily_views: dailyViews,
+            audience,
+          },
+        },
+      },
+    })
+
+    render(<SupplierAnalyticsCard />)
+
+    expect(screen.getByText('daily-views:2026-12-01,2026-12-02')).toBeInTheDocument()
+    expect(screen.getByText('audience:Минск,Брест')).toBeInTheDocument()
+  })
+
+  it('без PRO — ни графика по дням, ни «кто смотрел»', () => {
+    mocks.useGetMyAnalyticsQuery.mockReturnValue({
+      data: { data: { total_views: 37, analytics_locked: true, summary: null, breakdown: null } },
+    })
+
+    render(<SupplierAnalyticsCard />)
+
+    expect(screen.queryByText(/daily-views/)).not.toBeInTheDocument()
+    expect(screen.queryByText(/audience/)).not.toBeInTheDocument()
   })
 
   it('сотрудник или заведение: ни разбивки, ни замка в ответе нет — ничего', () => {

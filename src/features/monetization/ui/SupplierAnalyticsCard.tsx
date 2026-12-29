@@ -13,6 +13,8 @@ import {
 import { cn } from '@/shared/utils/cn'
 import { HelpHint } from '@/components/ui/help-hint'
 import { useGetMyAnalyticsQuery, type ContactType } from '@/services/api/analyticsApi'
+import { DailyViewsChart } from './DailyViewsChart'
+import { SupplierAudience } from './SupplierAudience'
 import { UpgradeProDrawer } from './UpgradeProDrawer'
 
 const CONTACT_ORDER: ContactType[] = ['phone', 'telegram', 'email', 'website']
@@ -24,6 +26,8 @@ const KPI_ITEM_CLASS = 'rounded-lg border-border bg-card px-2 py-3'
  *  • плитками — просмотры (со сравнением с прошлым месяцем), уникальных посетителей и CTR;
  *  • строками одного вида — запросы прайса, клики по каждому контакту (и когда их ноль)
  *    и просмотры за всё время;
+ *  • графиком — просмотры по дням текущего месяца;
+ *  • строками — кто смотрел в этом месяце: по формату заведения и по городу;
  *  • при `analytics_locked` (решает бэкенд: FREE-план в фазе монетизации) — только общее число
  *    просмотров и локап с CTA на PRO.
  * Роль не проверяет: рисует то, что пришло. У сотрудника и заведения нет ни разбивки,
@@ -138,6 +142,10 @@ export const SupplierAnalyticsCard = memo(function SupplierAnalyticsCard() {
       <KpiRow items={kpis} className="gap-2" itemClassName={KPI_ITEM_CLASS} />
 
       <StatRows rows={rows} />
+
+      <DailyViewsChart days={breakdown.daily_views} />
+
+      <SupplierAudience audience={breakdown.audience} />
     </section>
   )
 })
