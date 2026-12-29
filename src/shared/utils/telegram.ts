@@ -76,6 +76,7 @@ interface TelegramWebApp {
     selectionChanged?: () => void
   }
   openLink?: (url: string, options?: { try_instant_view?: boolean }) => void
+  openTelegramLink?: (url: string) => void
   showPopup?: (
     params: {
       title?: string
@@ -173,8 +174,12 @@ const isTelegramVersionAtLeast = (webApp: TelegramWebApp, target: string): boole
   return true
 }
 
+/** Ссылка на Telegram: чат, канал, бот. */
+const TELEGRAM_LINK_PATTERN = /^https?:\/\/t\.me\//i
+
 /**
- * Открывает ссылку во внешнем браузере средствами Telegram: Mini App остаётся открытым.
+ * Открывает ссылку средствами Telegram: Mini App остаётся открытым. Ссылку на Telegram
+ * (`t.me` — чат, канал) открывает сам Telegram, остальные — внешний браузер.
  * Вызывать из обработчика нажатия — иначе Telegram ссылку не откроет.
  *
  * @returns false, если Telegram этого не умеет (обычный браузер, клиент старше 6.1), —
@@ -182,8 +187,15 @@ const isTelegramVersionAtLeast = (webApp: TelegramWebApp, target: string): boole
  */
 export const openExternalLink = (url: string): boolean => {
   const webApp = getTelegramWebApp()
-  if (!webApp?.openLink || !isTelegramVersionAtLeast(webApp, '6.1')) return false
+  if (!webApp || !isTelegramVersionAtLeast(webApp, '6.1')) return false
 
+  if (TELEGRAM_LINK_PATTERN.test(url)) {
+    if (!webApp.openTelegramLink) return false
+    webApp.openTelegramLink(url)
+    return true
+  }
+
+  if (!webApp.openLink) return false
   webApp.openLink(url)
   return true
 }

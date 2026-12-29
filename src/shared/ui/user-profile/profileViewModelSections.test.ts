@@ -21,7 +21,11 @@ describe('getProfileInfoTitle', () => {
 })
 
 describe('buildInfoSections · контакты сотрудника', () => {
-  const employee = { phone: '+375291234567', email: 'ivan@example.com' } as UserData
+  const employee = {
+    phone: '+375291234567',
+    email: 'ivan@example.com',
+    username: 'ivan_petrov',
+  } as UserData
   const rows = buildInfoSections({
     t,
     apiRole: 'employee',
@@ -42,5 +46,27 @@ describe('buildInfoSections · контакты сотрудника', () => {
       href: 'mailto:ivan@example.com',
       copyText: 'ivan@example.com',
     })
+  })
+
+  it('Telegram — ник со ссылкой на чат', () => {
+    expect(rows.find(row => row.id === 'telegram')?.value).toMatchObject({
+      value: '@ivan_petrov',
+      href: 'https://t.me/ivan_petrov',
+    })
+  })
+})
+
+describe('buildInfoSections · контакты сотрудника закрыты', () => {
+  // Без доступа к контактам сервер не присылает ни телефон, ни почту, ни ник.
+  const rows = buildInfoSections({
+    t,
+    apiRole: 'employee',
+    userProfile: { name: 'Иван', city: 'Минск' } as UserData,
+    isOwnProfile: false,
+    getRestaurantFormatLabel: value => value,
+  }).flatMap(section => section.rows)
+
+  it('строк телефона, почты и Telegram нет', () => {
+    expect(rows.map(row => row.id)).toEqual(['city', 'name'])
   })
 })

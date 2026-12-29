@@ -106,8 +106,11 @@ export const shiftsApi = api.injectEndpoints({
       }),
       // Публикация тратит бесплатный месячный лимит (`usage` в /subscriptions/current).
       // Отказ ничего не списал (например, 402) — счётчики перезапрашиваем только при успехе.
+      // Новая публикация входит в сводку по найму (`hiring` в /analytics/my).
       invalidatesTags: result =>
-        result ? [{ type: 'Shift', id: 'LIST' }, 'Subscription'] : [{ type: 'Shift', id: 'LIST' }],
+        result
+          ? [{ type: 'Shift', id: 'LIST' }, 'Subscription', 'Analytics']
+          : [{ type: 'Shift', id: 'LIST' }],
     }),
 
     // Обновить смену (body — поля без обёртки, обёртка { shift } формируется здесь)
@@ -134,6 +137,7 @@ export const shiftsApi = api.injectEndpoints({
         { type: 'Shift', id },
         { type: 'Shift', id: 'LIST' },
         { type: 'AppliedShift', id: 'LIST' },
+        'Analytics',
       ],
     }),
 
@@ -194,6 +198,7 @@ export const shiftsApi = api.injectEndpoints({
     }),
 
     // Принять заявку (только для владельца смены / ресторана). shiftId — для инвалидации кэша смены без перезагрузки.
+    // Решение по отклику меняет сводку по найму — `Analytics`.
     acceptApplication: builder.mutation<
       ApplyToShiftResponse,
       { applicationId: number; shiftId?: number }
@@ -209,14 +214,13 @@ export const shiftsApi = api.injectEndpoints({
           ? [
               { type: 'AppliedShift', id: 'LIST' },
               { type: 'Shift', id: String(shiftId) },
+              'Analytics',
             ]
-          : [
-              { type: 'AppliedShift', id: 'LIST' },
-              { type: 'Shift', id: 'LIST' },
-            ],
+          : [{ type: 'AppliedShift', id: 'LIST' }, { type: 'Shift', id: 'LIST' }, 'Analytics'],
     }),
 
     // Отклонить заявку (только для владельца смены / ресторана). shiftId — для инвалидации кэша смены без перезагрузки.
+    // Решение по отклику меняет сводку по найму — `Analytics`.
     rejectApplication: builder.mutation<
       ApplyToShiftResponse,
       { applicationId: number; shiftId?: number }
@@ -230,11 +234,9 @@ export const shiftsApi = api.injectEndpoints({
           ? [
               { type: 'AppliedShift', id: 'LIST' },
               { type: 'Shift', id: String(shiftId) },
+              'Analytics',
             ]
-          : [
-              { type: 'AppliedShift', id: 'LIST' },
-              { type: 'Shift', id: 'LIST' },
-            ],
+          : [{ type: 'AppliedShift', id: 'LIST' }, { type: 'Shift', id: 'LIST' }, 'Analytics'],
     }),
 
     // Получить смены, на которые поданы заявки.

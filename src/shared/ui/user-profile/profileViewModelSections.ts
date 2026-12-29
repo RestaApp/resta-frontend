@@ -7,7 +7,10 @@ import { formatBusinessHours, getDayLabels } from '@/shared/utils/businessHours'
 import { splitSkillByDots } from '@/shared/utils/profileSkills'
 import { getSupplierProfile, getSupplierTypes } from '@/shared/utils/supplierProfile'
 import { formatWorkPeriod } from '@/shared/utils/workHistory'
-import { buildBusinessProfileInfoRows } from '@/shared/ui/user-profile/buildBusinessProfileInfoRows'
+import {
+  buildBusinessProfileInfoRows,
+  pushTelegramRow,
+} from '@/shared/ui/user-profile/buildBusinessProfileInfoRows'
 import type {
   BuildProfileViewModelParams,
   ProfileInfoRow,
@@ -222,7 +225,7 @@ export const buildInfoSections = ({
         t,
         userProfile,
         includeCity: true,
-        includePhone: false,
+        includeContacts: false,
       })
     )
   } else {
@@ -317,6 +320,7 @@ export const buildInfoSections = ({
     href: phoneE164 && `tel:${phoneE164}`,
     copyText: phoneE164,
   })
+  pushTelegramRow(rows, { t, username: userProfile.username })
 
   return rows.length > 0
     ? [{ id: 'main', title: getProfileInfoTitle(t, apiRole, isOwnProfile), rows }]

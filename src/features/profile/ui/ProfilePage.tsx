@@ -26,7 +26,7 @@ export const ProfilePage = memo(() => {
     profileViewModel,
     venueInfoRows,
     venueOpenShiftsCount,
-    venueHiresCount,
+    venueHiring,
     isEditDrawerOpen,
     setIsEditDrawerOpen,
     isNotificationPrefsDrawerOpen,
@@ -102,7 +102,7 @@ export const ProfilePage = memo(() => {
           profile={profileViewModel}
           infoRows={venueInfoRows}
           openShiftsCount={venueOpenShiftsCount}
-          hiresCount={venueHiresCount}
+          hiring={venueHiring}
           onFill={() => setIsEditDrawerOpen(true)}
         />
       ) : (

@@ -30,9 +30,17 @@ export const TAB_ACTIVE_TRIGGER_CLASS = 'text-primary-foreground'
 
 // ─── Typography (Tailwind scale; базовые h1–h4 — в index.css @layer base) ───
 
-/** Заголовок экрана — `h1`, табы, `PageHeader`, onboarding. */
-export const SCREEN_TITLE_CLASS =
-  'font-display text-2xl font-extrabold leading-none tracking-[-0.03em] truncate text-foreground'
+const SCREEN_TITLE_TYPOGRAPHY_CLASS =
+  'font-display text-2xl font-extrabold tracking-[-0.03em] text-foreground'
+
+/** Заголовок экрана — `h1`, табы, `PageHeader`, onboarding. В одну строку: длинный обрезается. */
+export const SCREEN_TITLE_CLASS = `${SCREEN_TITLE_TYPOGRAPHY_CLASS} leading-none truncate`
+
+/**
+ * Имя в шапке профиля — тот же заголовок экрана, но длинное имя переносится, а не обрезается:
+ * имя — главное в профиле. Строк не больше трёх: длина имени на сервере не ограничена.
+ */
+export const PROFILE_NAME_CLASS = `${SCREEN_TITLE_TYPOGRAPHY_CLASS} leading-tight line-clamp-3 break-words`
 
 /** Заголовок модалки / drawer / bottom sheet — `h2` в overlay. */
 export const MODAL_TITLE_CLASS =
@@ -61,6 +69,9 @@ export const CARD_PRICE_CLASS =
 
 /** Значение KPI в строке. */
 export const KPI_VALUE_CLASS = 'text-lg font-bold tracking-tight leading-none text-foreground'
+
+/** Плитка показателя в профиле — `itemClassName` для `KpiRow`. */
+export const PROFILE_KPI_TILE_CLASS = 'rounded-lg border-border bg-card px-3 py-3'
 
 /** Micro-заголовок секции профиля — как `Specialization`. */
 export const PROFILE_SECTION_LABEL_CLASS =

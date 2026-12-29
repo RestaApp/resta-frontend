@@ -65,4 +65,37 @@ describe('ProfileInfoSectionView', () => {
     expect(mocks.copyToClipboard).toHaveBeenCalledWith('+375291234567')
     expect(onContactClick).toHaveBeenCalledWith('phone')
   })
+
+  it('нажатие на ник в Telegram учитывается как клик по контакту «telegram»', () => {
+    const onContactClick = vi.fn()
+    const contacts: ProfileInfoSection = {
+      id: 'main',
+      title: 'Контакты',
+      rows: [
+        {
+          id: 'telegram',
+          label: 'Telegram',
+          value: { kind: 'text', value: '@veranda', href: 'https://t.me/veranda' },
+        },
+      ],
+    }
+    render(
+      <ProfileInfoSectionView section={contacts} variant="drawer" onContactClick={onContactClick} />
+    )
+
+    fireEvent.click(screen.getByRole('link', { name: '@veranda' }))
+
+    expect(onContactClick).toHaveBeenCalledWith('telegram')
+  })
+
+  it('строка без ссылки контактом не считается', () => {
+    const onContactClick = vi.fn()
+    render(
+      <ProfileInfoSectionView section={section} variant="drawer" onContactClick={onContactClick} />
+    )
+
+    fireEvent.click(screen.getByText('Минск'))
+
+    expect(onContactClick).not.toHaveBeenCalled()
+  })
 })

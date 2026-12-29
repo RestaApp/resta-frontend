@@ -29,6 +29,7 @@ export interface AnalyticsMonth {
   unique_viewers: number
   contact_clicks: Partial<Record<ContactType, number>>
   price_list_requests: number
+  /** Доля посетителей, нажавших хотя бы на один контакт, в процентах; не больше 100. */
   ctr: number
 }
 
@@ -38,10 +39,31 @@ export interface AnalyticsBreakdown {
   previous_month: AnalyticsMonth
 }
 
+/** Воронка найма за календарный месяц: что произошло в этом месяце. */
+export interface AnalyticsHiringMonth {
+  publications: number
+  views: number
+  applications: number
+  hires: number
+}
+
+/** Сводка заведения по найму. Время — в секундах; `null` — считать не по чему. */
+export interface AnalyticsHiring {
+  /** Принятые отклики за всё время. */
+  hires_total: number
+  /** Отклики, которые сейчас ждут решения. */
+  pending_applications: number
+  current_month: AnalyticsHiringMonth
+  previous_month: AnalyticsHiringMonth
+  /** Через сколько в среднем приходил первый отклик на публикации текущего месяца. */
+  first_application_seconds: number | null
+}
+
 /**
  * GET /analytics/my — аналитика своего профиля, один эндпоинт для всех ролей. Что есть у
  * пользователя, решает бэкенд; раздел, которого нет, приходит как `null`:
  *  - сотрудник, заведение: `summary`;
+ *  - заведение: ещё и `hiring`;
  *  - поставщик с PRO: `breakdown`;
  *  - поставщик без PRO: `analytics_locked: true`, разделов нет.
  */
@@ -52,6 +74,7 @@ export interface MyAnalyticsData {
   analytics_locked: boolean
   summary: AnalyticsSummary | null
   breakdown: AnalyticsBreakdown | null
+  hiring: AnalyticsHiring | null
 }
 
 export interface MyAnalyticsResponse {

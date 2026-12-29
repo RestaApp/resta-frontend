@@ -17,6 +17,7 @@ export type ProfileContactType = ContactType | 'price_list'
 /** id строки профиля → тип контакта для аналитики. */
 const CONTACT_ROW_TYPE: Record<string, ProfileContactType> = {
   phone: 'phone',
+  telegram: 'telegram',
   email: 'email',
   website: 'website',
   'price-list': 'price_list',

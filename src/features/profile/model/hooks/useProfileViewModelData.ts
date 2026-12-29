@@ -1,14 +1,10 @@
 import { useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useUserProfile } from '@/shared/lib/hooks/useUserProfile'
-import {
-  useGetMyShiftsQuery,
-  useGetReceivedShiftApplicationsQuery,
-  FULL_LIST_PER_PAGE,
-} from '@/services/api/shiftsApi'
+import { useGetMyShiftsQuery } from '@/services/api/shiftsApi'
 import { useGetMyAnalyticsQuery } from '@/services/api/analyticsApi'
 import { buildVenueProfileInfoRows } from '../utils/buildVenueProfileInfoRows'
-import { countAcceptedHires, countOpenVenueListings } from '../utils/venueProfileStats'
+import { countOpenVenueListings } from '../utils/venueProfileStats'
 import { mapRoleFromApi } from '@/shared/utils/roles'
 import type { ApiRole } from '@/shared/types/roles.types'
 import { useLabels } from '@/shared/i18n/hooks'
@@ -45,16 +41,9 @@ export const useProfileViewModelData = () => {
     skip: !isAuthenticated,
   })
 
-  const { data: receivedApplicationsData } = useGetReceivedShiftApplicationsQuery(
-    { per_page: FULL_LIST_PER_PAGE },
-    {
-      skip: !isAuthenticated || apiRole !== 'restaurant',
-    }
-  )
-
   // Аналитика своего профиля (GET /analytics/my). Ряд «за месяц» строится из `summary`:
-  // он приходит сотруднику и заведению. У поставщика его нет — тот же ответ читает
-  // SupplierAnalyticsCard (разбивка или локап).
+  // он приходит сотруднику и заведению; заведению приходит ещё `hiring` — сводка по найму.
+  // У поставщика их нет — тот же ответ читает SupplierAnalyticsCard (разбивка или локап).
   const { data: myAnalyticsData } = useGetMyAnalyticsQuery(undefined, {
     skip: !isAuthenticated,
   })
@@ -63,13 +52,7 @@ export const useProfileViewModelData = () => {
 
   const venueOpenShiftsCount = useMemo(() => countOpenVenueListings(myShifts), [myShifts])
 
-  const venueHiresCount = useMemo(() => {
-    const applications =
-      receivedApplicationsData?.data && Array.isArray(receivedApplicationsData.data)
-        ? receivedApplicationsData.data
-        : []
-    return countAcceptedHires(applications)
-  }, [receivedApplicationsData])
+  const venueHiring = myAnalyticsData?.data.hiring ?? null
 
   const userName = useMemo(
     () => formatProfileDisplayName(userProfile, apiRole, t('common.user')),
@@ -166,6 +149,6 @@ export const useProfileViewModelData = () => {
     profileViewModel,
     venueInfoRows,
     venueOpenShiftsCount,
-    venueHiresCount,
+    venueHiring,
   }
 }

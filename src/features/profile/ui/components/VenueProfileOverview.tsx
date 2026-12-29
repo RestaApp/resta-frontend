@@ -2,12 +2,13 @@ import { memo, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { motion } from 'motion/react'
 import { ArrowRight, ChevronDown } from 'lucide-react'
+import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { ExpandableText } from '@/components/ui/expandable-text'
 import { HelpHint } from '@/components/ui/help-hint'
 import { KpiRow, type KpiItem } from '@/components/ui/kpi-row'
-import { PROFILE_SECTION_LABEL_CLASS } from '@/components/ui/ui-patterns'
+import { PROFILE_KPI_TILE_CLASS, PROFILE_SECTION_LABEL_CLASS } from '@/components/ui/ui-patterns'
 import {
   SHIFT_CARD_CLASS,
   SHIFT_CARD_TITLE_CLASS,
@@ -17,19 +18,20 @@ import type {
   ProfileInfoRow,
   ProfileViewModel,
 } from '@/shared/ui/user-profile/buildProfileViewModel'
+import { ProfileHero } from '@/shared/ui/user-profile/components/ProfileHero'
 import { ProfileInfoRowView } from '@/shared/ui/user-profile/components/profileOverviewInfoSection'
 import { ProfileReviewsSection } from '@/shared/ui/user-profile/components/ProfileReviewsSection'
-import { VenueProfileHero } from './VenueProfileHero'
+import type { AnalyticsHiring } from '@/services/api/analyticsApi'
+import { VenueHiringSection } from './VenueHiringSection'
 
 interface VenueProfileOverviewProps {
   profile: ProfileViewModel
   infoRows: ProfileInfoRow[]
   openShiftsCount: number
-  hiresCount: number
+  /** Сводка по найму из GET /analytics/my; `null` — ответ ещё не пришёл. */
+  hiring: AnalyticsHiring | null
   onFill?: () => void
 }
-
-const KPI_ITEM_CLASS = 'rounded-lg border-border bg-card px-3 py-3'
 
 const VenueAboutSection = ({ bio }: { bio: string }) => {
   const { t } = useTranslation()
@@ -47,7 +49,7 @@ export const VenueProfileOverview = memo(function VenueProfileOverview({
   profile,
   infoRows,
   openShiftsCount,
-  hiresCount,
+  hiring,
   onFill,
 }: VenueProfileOverviewProps) {
   const { t } = useTranslation()
@@ -57,6 +59,7 @@ export const VenueProfileOverview = memo(function VenueProfileOverview({
   const bio = profile.userProfile.bio?.trim() ?? ''
   const rating = Number(profile.userProfile.average_rating)
   const hasRating = Number.isFinite(rating) && rating > 0
+  const hiresCount = hiring?.hires_total ?? 0
 
   const kpiItems = useMemo<KpiItem[]>(
     () => [
@@ -82,13 +85,18 @@ export const VenueProfileOverview = memo(function VenueProfileOverview({
 
   return (
     <div className="flex flex-col gap-3">
-      <VenueProfileHero
+      <ProfileHero
         userProfile={profile.userProfile}
         userName={profile.userName}
         roleLabel={profile.roleLabel}
-        isHiringOpen={openShiftsCount > 0}
-        hiringOpenLabel={t('profile.venue.hiringOpen')}
-      />
+      >
+        {openShiftsCount > 0 ? (
+          <Badge variant="ok" className="mt-1.5 self-start normal-case tracking-normal">
+            <span className="h-1.5 w-1.5 rounded-full bg-success" aria-hidden="true" />
+            {t('profile.venue.hiringOpen')}
+          </Badge>
+        ) : null}
+      </ProfileHero>
 
       {/* Плашка «заполните профиль» — только на своём профиле (есть onFill).
           На чужом (карточка ресторана/автор смены) её быть не должно. */}
@@ -117,11 +125,17 @@ export const VenueProfileOverview = memo(function VenueProfileOverview({
           <span className={PROFILE_SECTION_LABEL_CLASS}>{t('profile.venue.statsTitle')}</span>
           <HelpHint topic="venueStats" />
         </div>
-        <KpiRow items={kpiItems} className="gap-2" itemClassName={KPI_ITEM_CLASS} />
+        <KpiRow items={kpiItems} className="gap-2" itemClassName={PROFILE_KPI_TILE_CLASS} />
         {profile.analyticsKpis.length > 0 ? (
-          <KpiRow items={profile.analyticsKpis} className="gap-2" itemClassName={KPI_ITEM_CLASS} />
+          <KpiRow
+            items={profile.analyticsKpis}
+            className="gap-2"
+            itemClassName={PROFILE_KPI_TILE_CLASS}
+          />
         ) : null}
       </div>
+
+      {hiring ? <VenueHiringSection hiring={hiring} /> : null}
 
       <ProfileReviewsSection profile={profile} variant="page" />
 

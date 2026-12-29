@@ -34,18 +34,38 @@ export const pushProfileTextRow = (
   })
 }
 
+/**
+ * Строка «Telegram»: ник, по нажатию открывается чат. Ник приходит с сервера вместе с
+ * телефоном и почтой — у чужого профиля без доступа к контактам его нет, строки тоже.
+ */
+export const pushTelegramRow = (
+  rows: ProfileInfoRow[],
+  { t, username }: { t: TFunction; username: string | null | undefined }
+) => {
+  const nick = normalizeText(username).replace(/^@/, '')
+  if (!nick) return
+
+  pushProfileTextRow(rows, {
+    id: 'telegram',
+    label: t('profile.telegram'),
+    value: `@${nick}`,
+    href: `https://t.me/${nick}`,
+  })
+}
+
 interface BuildBusinessProfileInfoRowsParams {
   t: TFunction
   userProfile: UserData
   includeCity?: boolean
-  includePhone?: boolean
+  /** Телефон и Telegram. Выключают, когда контакты добавляет вызывающий код. */
+  includeContacts?: boolean
 }
 
 export const buildBusinessProfileInfoRows = ({
   t,
   userProfile,
   includeCity = false,
-  includePhone = true,
+  includeContacts = true,
 }: BuildBusinessProfileInfoRowsParams): ProfileInfoRow[] => {
   const rows: ProfileInfoRow[] = []
   const addresses = (userProfile.location ?? []).map(line => line.trim()).filter(Boolean)
@@ -68,7 +88,7 @@ export const buildBusinessProfileInfoRows = ({
     multiline: true,
   })
 
-  if (includePhone) {
+  if (includeContacts) {
     pushProfileTextRow(rows, {
       id: 'phone',
       label: t('profile.phone'),
@@ -76,6 +96,7 @@ export const buildBusinessProfileInfoRows = ({
       href: phoneE164 && `tel:${phoneE164}`,
       copyText: phoneE164,
     })
+    pushTelegramRow(rows, { t, username: userProfile.username })
   }
 
   pushProfileTextRow(rows, {

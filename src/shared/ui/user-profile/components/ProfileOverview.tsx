@@ -4,6 +4,7 @@ import { motion } from 'motion/react'
 import { ArrowRight } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { KpiRow } from '@/components/ui/kpi-row'
+import { PROFILE_KPI_TILE_CLASS } from '@/components/ui/ui-patterns'
 import type { ProfileViewModel } from '../buildProfileViewModel'
 import { ProfileHero } from './ProfileHero'
 import { ProfileOpenToWorkCard } from './profileOverviewPrimitives'
@@ -78,18 +79,14 @@ export const ProfileOverview = memo(function ProfileOverview({
       ) : null}
 
       {profile.kpis.length > 0 ? (
-        <KpiRow
-          items={profile.kpis}
-          className="gap-2"
-          itemClassName="rounded-lg border-border bg-card px-3 py-3"
-        />
+        <KpiRow items={profile.kpis} className="gap-2" itemClassName={PROFILE_KPI_TILE_CLASS} />
       ) : null}
 
       {profile.analyticsKpis.length > 0 ? (
         <KpiRow
           items={profile.analyticsKpis}
           className="gap-2"
-          itemClassName="rounded-lg border-border bg-card px-3 py-3"
+          itemClassName={PROFILE_KPI_TILE_CLASS}
         />
       ) : null}
 

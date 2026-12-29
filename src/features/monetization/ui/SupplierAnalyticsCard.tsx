@@ -1,8 +1,9 @@
 import { memo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { BarChart3, Globe, Lock, Mail, Phone, Send, TrendingDown, TrendingUp } from 'lucide-react'
-import { Card } from '@/components/ui/card'
+import { Lock } from 'lucide-react'
+import { DeltaBadge } from '@/components/ui/delta-badge'
 import { KpiRow, type KpiItem } from '@/components/ui/kpi-row'
+import { StatRows, type StatRow } from '@/components/ui/stat-rows'
 import { PROFILE_SECTION_LABEL_CLASS } from '@/components/ui/ui-patterns'
 import {
   SHIFT_CARD_CLASS,
@@ -10,51 +11,19 @@ import {
   SHIFT_CARD_TITLE_CLASS,
 } from '@/components/ui/shift-card/shift-card-styles'
 import { cn } from '@/shared/utils/cn'
-import { ICON_MD_CLASS } from '@/shared/constants/role-icons'
 import { HelpHint } from '@/components/ui/help-hint'
 import { useGetMyAnalyticsQuery, type ContactType } from '@/services/api/analyticsApi'
 import { UpgradeProDrawer } from './UpgradeProDrawer'
-
-const CONTACT_ICONS: Record<ContactType, typeof Phone> = {
-  phone: Phone,
-  telegram: Send,
-  email: Mail,
-  website: Globe,
-}
 
 const CONTACT_ORDER: ContactType[] = ['phone', 'telegram', 'email', 'website']
 
 const KPI_ITEM_CLASS = 'rounded-lg border-border bg-card px-2 py-3'
 
-/** Стрелка роста/падения относительно прошлого месяца. */
-const DeltaBadge = memo(function DeltaBadge({
-  current,
-  previous,
-}: {
-  current: number
-  previous: number
-}) {
-  const delta = current - previous
-  if (delta === 0) return null
-  const isUp = delta > 0
-  const Icon = isUp ? TrendingUp : TrendingDown
-  return (
-    <span
-      className={cn(
-        'ml-1 inline-flex items-center gap-0.5 text-xs font-medium align-middle',
-        isUp ? 'text-success' : 'text-destructive'
-      )}
-    >
-      <Icon className="h-3 w-3" aria-hidden="true" />
-      {Math.abs(delta)}
-    </span>
-  )
-})
-
 /**
  * Дашборд аналитики поставщика (GET /analytics/my, раздел `breakdown`).
- *  • показывает просмотры/уникальных/CTR/запросы прайса за текущий месяц со сравнением с прошлым;
- *  • разбивку кликов по контактам;
+ *  • плитками — просмотры (со сравнением с прошлым месяцем), уникальных посетителей и CTR;
+ *  • строками одного вида — запросы прайса, клики по каждому контакту (и когда их ноль)
+ *    и просмотры за всё время;
  *  • при `analytics_locked` (решает бэкенд: FREE-план в фазе монетизации) — только общее число
  *    просмотров и локап с CTA на PRO.
  * Роль не проверяет: рисует то, что пришло. У сотрудника и заведения нет ни разбивки,
@@ -148,10 +117,19 @@ export const SupplierAnalyticsCard = memo(function SupplierAnalyticsCard() {
     },
   ]
 
-  const contactRows = CONTACT_ORDER.map(type => ({
-    type,
-    count: current.contact_clicks[type] ?? 0,
-  })).filter(row => row.count > 0)
+  const rows: StatRow[] = [
+    {
+      id: 'price-list-requests',
+      label: t('profile.analytics.priceListRequests'),
+      value: current.price_list_requests,
+    },
+    ...CONTACT_ORDER.map(type => ({
+      id: type,
+      label: t(`profile.analytics.contactClicksBy.${type}`),
+      value: current.contact_clicks[type] ?? 0,
+    })),
+    { id: 'all-time-views', label: t('profile.analytics.allTimeViews'), value: allTimeViews },
+  ]
 
   return (
     <section className="flex flex-col gap-2">
@@ -159,39 +137,7 @@ export const SupplierAnalyticsCard = memo(function SupplierAnalyticsCard() {
 
       <KpiRow items={kpis} className="gap-2" itemClassName={KPI_ITEM_CLASS} />
 
-      <Card className={cn(SHIFT_CARD_CLASS, 'flex flex-col gap-3')}>
-        <div className="flex items-center justify-between text-sm">
-          <span className="flex items-center gap-2 text-muted-foreground">
-            <BarChart3 className={ICON_MD_CLASS} aria-hidden="true" />
-            {t('profile.analytics.priceListRequests')}
-          </span>
-          <span className="font-semibold">{current.price_list_requests}</span>
-        </div>
-
-        {contactRows.length > 0 ? (
-          <div className="flex flex-col gap-2 border-t border-border/50 pt-3">
-            <span className="text-xs text-muted-foreground">
-              {t('profile.analytics.contactClicks')}
-            </span>
-            <div className="flex flex-wrap gap-3">
-              {contactRows.map(({ type, count }) => {
-                const Icon = CONTACT_ICONS[type]
-                return (
-                  <span key={type} className="flex items-center gap-1 text-sm">
-                    <Icon className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
-                    {count}
-                  </span>
-                )
-              })}
-            </div>
-          </div>
-        ) : null}
-
-        <div className="flex items-center justify-between border-t border-border/50 pt-3 text-xs text-muted-foreground">
-          <span>{t('profile.analytics.allTimeViews')}</span>
-          <span className="font-semibold text-foreground">{allTimeViews}</span>
-        </div>
-      </Card>
+      <StatRows rows={rows} />
     </section>
   )
 })

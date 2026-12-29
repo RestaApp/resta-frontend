@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { render, screen } from '@testing-library/react'
 import type { TFunction } from 'i18next'
 import type { UserData } from '@/services/api/authApi'
+import type { AnalyticsHiring } from '@/services/api/analyticsApi'
 import { buildProfileViewModel } from '@/shared/ui/user-profile/buildProfileViewModel'
 import { VenueProfileOverview } from './VenueProfileOverview'
 
@@ -13,6 +14,16 @@ vi.mock('react-i18next', async importOriginal => ({
 vi.mock('@/components/ui/help-hint', () => ({
   HelpHint: ({ topic }: { topic: string }) => <span>help:{topic}</span>,
 }))
+// У сводки по найму свой тест; здесь важно, показана ли она.
+vi.mock('./VenueHiringSection', () => ({ VenueHiringSection: () => <span>hiring-section</span> }))
+
+const hiring: AnalyticsHiring = {
+  hires_total: 3,
+  pending_applications: 1,
+  current_month: { publications: 2, views: 48, applications: 6, hires: 1 },
+  previous_month: { publications: 0, views: 0, applications: 0, hires: 0 },
+  first_application_seconds: null,
+}
 
 const venue = {
   id: 1,
@@ -47,7 +58,7 @@ describe('VenueProfileOverview — показатели своего профи�
         profile={buildProfileViewModel(ownProfileParams)}
         infoRows={[]}
         openShiftsCount={2}
-        hiresCount={3}
+        hiring={hiring}
       />
     )
 
@@ -56,7 +67,8 @@ describe('VenueProfileOverview — показатели своего профи�
     expect(screen.getByText('profile.venue.kpi.openShifts')).toBeInTheDocument()
     expect(screen.getByText('profile.kpi.rating')).toBeInTheDocument()
     expect(screen.getByText('—')).toBeInTheDocument()
-    expect(screen.getByText('profile.venue.kpi.hires')).toBeInTheDocument()
+    expect(screen.getByText('profile.venue.kpi.hires').parentElement).toHaveTextContent('3')
+    expect(screen.getByText('hiring-section')).toBeInTheDocument()
     expect(screen.getByText('15')).toBeInTheDocument()
     expect(screen.getByText('profile.kpi.viewsThisMonth')).toBeInTheDocument()
     expect(screen.getByText('4')).toBeInTheDocument()
@@ -73,7 +85,7 @@ describe('VenueProfileOverview — показатели своего профи�
         })}
         infoRows={[]}
         openShiftsCount={2}
-        hiresCount={3}
+        hiring={hiring}
       />
     )
 
@@ -85,7 +97,33 @@ describe('VenueProfileOverview — показатели своего профи�
     )
   })
 
-  it('аналитика ещё не загружена — ряда «за месяц» нет', () => {
+  it('есть открытые публикации — в шапке «Набор открыт»', () => {
+    render(
+      <VenueProfileOverview
+        profile={buildProfileViewModel(ownProfileParams)}
+        infoRows={[]}
+        openShiftsCount={2}
+        hiring={hiring}
+      />
+    )
+
+    expect(screen.getByText('profile.venue.hiringOpen')).toBeInTheDocument()
+  })
+
+  it('открытых публикаций нет — «Набор открыт» не показывается', () => {
+    render(
+      <VenueProfileOverview
+        profile={buildProfileViewModel(ownProfileParams)}
+        infoRows={[]}
+        openShiftsCount={0}
+        hiring={hiring}
+      />
+    )
+
+    expect(screen.queryByText('profile.venue.hiringOpen')).not.toBeInTheDocument()
+  })
+
+  it('аналитика ещё не загружена — нет ни ряда «за месяц», ни сводки по найму, «Наймов» — ноль', () => {
     render(
       <VenueProfileOverview
         profile={buildProfileViewModel({
@@ -95,11 +133,13 @@ describe('VenueProfileOverview — показатели своего профи�
         })}
         infoRows={[]}
         openShiftsCount={2}
-        hiresCount={3}
+        hiring={null}
       />
     )
 
     expect(screen.queryByText('profile.kpi.viewsThisMonth')).not.toBeInTheDocument()
     expect(screen.queryByText('profile.kpi.contactClicks')).not.toBeInTheDocument()
+    expect(screen.queryByText('hiring-section')).not.toBeInTheDocument()
+    expect(screen.getByText('profile.venue.kpi.hires').parentElement).toHaveTextContent('0')
   })
 })

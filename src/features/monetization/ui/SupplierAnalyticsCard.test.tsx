@@ -75,6 +75,37 @@ describe('SupplierAnalyticsCard', () => {
     expect(screen.queryByText('profile.analytics.lockedTitle')).not.toBeInTheDocument()
   })
 
+  it('PRO — запросы прайса и клики по каждому контакту идут строками, и когда кликов не было', () => {
+    mocks.useGetMyAnalyticsQuery.mockReturnValue({
+      data: {
+        data: {
+          total_views: 540,
+          analytics_locked: false,
+          summary: null,
+          breakdown: { current_month: month, previous_month: month },
+        },
+      },
+    })
+
+    render(<SupplierAnalyticsCard />)
+
+    expect(screen.getByText('profile.analytics.priceListRequests').parentElement).toHaveTextContent(
+      '5'
+    )
+    expect(
+      screen.getByText('profile.analytics.contactClicksBy.phone').parentElement
+    ).toHaveTextContent('12')
+    expect(
+      screen.getByText('profile.analytics.contactClicksBy.telegram').parentElement
+    ).toHaveTextContent('8')
+    expect(
+      screen.getByText('profile.analytics.contactClicksBy.email').parentElement
+    ).toHaveTextContent('0')
+    expect(
+      screen.getByText('profile.analytics.contactClicksBy.website').parentElement
+    ).toHaveTextContent('0')
+  })
+
   it('сотрудник или заведение: ни разбивки, ни замка в ответе нет — ничего', () => {
     mocks.useGetMyAnalyticsQuery.mockReturnValue({
       data: {
