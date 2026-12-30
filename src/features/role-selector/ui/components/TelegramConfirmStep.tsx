@@ -22,15 +22,23 @@ import { PrivacyPolicyPage } from '@/shared/ui/legal/PrivacyPolicyPage'
 import { TermsOfServicePage } from '@/shared/ui/legal/TermsOfServicePage'
 import { LegalRegistrationOverlay } from '@/shared/ui/legal/LegalRegistrationOverlay'
 import { triggerHapticFeedback } from '@/shared/utils/haptics'
+import { USER_NAME_MAX_LENGTH } from '@/shared/utils/userDisplayName'
+import { useScrollToRefWhen } from '@/shared/lib/hooks/useScrollToRefWhen'
 
 interface TelegramConfirmStepProps {
   onContinue: () => void
   onBack: () => void
   selectedRole: UiRole | null
+  /** Название заведения или компании: хранит родитель, на сервер оно уходит вместе с ролью. */
+  businessName: string
+  onBusinessNameChange: (name: string) => void
 }
 
 type LegalOverlay = 'none' | 'privacy' | 'terms'
 type CopyRole = 'employee' | 'venue' | 'supplier'
+
+const INPUT_ROW_CLASS =
+  'flex h-11 items-center gap-2 rounded-md border border-border bg-input-background px-3 text-sm'
 
 const COPY_ROLE_ICONS = {
   employee: Shield,
@@ -42,6 +50,8 @@ export const TelegramConfirmStep = memo(function TelegramConfirmStep({
   onContinue,
   onBack,
   selectedRole,
+  businessName,
+  onBusinessNameChange,
 }: TelegramConfirmStepProps) {
   const { t } = useTranslation()
   const user = useAppSelector(selectUserData)
@@ -52,6 +62,10 @@ export const TelegramConfirmStep = memo(function TelegramConfirmStep({
   const [consentError, setConsentError] = useState(false)
   const [legalOverlay, setLegalOverlay] = useState<LegalOverlay>('none')
   const consentRef = useRef<HTMLDivElement>(null)
+  const nameSectionRef = useRef<HTMLElement>(null)
+  const phoneSectionRef = useRef<HTMLElement>(null)
+  const citySectionRef = useRef<HTMLElement>(null)
+  const addressSectionRef = useRef<HTMLElement>(null)
 
   const scrollToConsent = useCallback(() => {
     setTimeout(() => {
@@ -66,7 +80,8 @@ export const TelegramConfirmStep = memo(function TelegramConfirmStep({
     manualPhone,
     selectedCity,
     address,
-    requiresAddress,
+    isBusiness,
+    nameError,
     phoneError,
     cityError,
     addressError,
@@ -81,10 +96,17 @@ export const TelegramConfirmStep = memo(function TelegramConfirmStep({
     setManualPhone,
     setSelectedCity,
     setAddress,
+    setNameError,
     setPhoneError,
     setCityError,
     setAddressError,
-  } = useTelegramConfirmStep({ onContinue, onBack, selectedRole })
+  } = useTelegramConfirmStep({ onContinue, onBack, selectedRole, businessName })
+
+  // Кнопка «Далее» внизу, поля выше: ошибку под полем не видно, пока к нему не прокрутить.
+  useScrollToRefWhen(Boolean(nameError), nameSectionRef, 'center')
+  useScrollToRefWhen(Boolean(phoneError), phoneSectionRef, 'center')
+  useScrollToRefWhen(Boolean(cityError), citySectionRef, 'center')
+  useScrollToRefWhen(Boolean(addressError), addressSectionRef, 'center')
 
   return (
     <OnboardingStepLayout
@@ -107,11 +129,16 @@ export const TelegramConfirmStep = memo(function TelegramConfirmStep({
             {displayName.charAt(0).toUpperCase()}
           </AvatarFallback>
         </Avatar>
-        {isEditingName ? (
+        {isBusiness ? (
+          <div className={cn(BLOCK_TITLE_CLASS, 'mx-auto max-w-full break-words')}>
+            {displayName}
+          </div>
+        ) : isEditingName ? (
           <Input
             autoFocus
             value={editedName}
             onChange={e => setEditedName(e.target.value)}
+            maxLength={USER_NAME_MAX_LENGTH}
             onBlur={() => setIsEditingName(false)}
             onKeyDown={e => {
               if (e.key === 'Enter' || e.key === 'Escape') setIsEditingName(false)
@@ -128,19 +155,47 @@ export const TelegramConfirmStep = memo(function TelegramConfirmStep({
               setEditedName(prev => prev || displayName)
               setIsEditingName(true)
             }}
-            className={cn(BLOCK_TITLE_CLASS, 'mx-auto inline-flex items-center gap-1')}
+            className={cn(BLOCK_TITLE_CLASS, 'mx-auto inline-flex max-w-full items-center gap-1')}
             aria-label={t('onboarding.telegram.editName', { defaultValue: 'Имя' })}
           >
-            {displayName}
-            <Pencil className="h-3 w-3 text-muted-foreground" aria-hidden />
+            <span className="min-w-0 break-words">{displayName}</span>
+            <Pencil className="h-3 w-3 shrink-0 text-muted-foreground" aria-hidden />
           </button>
         )}
         <div className="text-sm text-muted-foreground">{displayUsername}</div>
         <div className="text-xs text-success">{t('onboarding.telegram.connected')}</div>
       </Card>
 
-      <OnboardingSection label={t('onboarding.telegram.phoneRequiredLabel')}>
-        <div className="flex h-11 items-center gap-2 rounded-md border border-border bg-input-background px-3 text-sm">
+      {isBusiness ? (
+        <OnboardingSection
+          label={t(`onboarding.telegram.copy.${copyRole}.nameLabel`)}
+          sectionRef={nameSectionRef}
+        >
+          <div className={INPUT_ROW_CLASS}>
+            <Input
+              variant="inline"
+              value={businessName}
+              onChange={e => {
+                onBusinessNameChange(e.target.value)
+                setNameError(null)
+              }}
+              placeholder={t(`onboarding.telegram.copy.${copyRole}.namePlaceholder`)}
+              maxLength={USER_NAME_MAX_LENGTH}
+              aria-label={t(`onboarding.telegram.copy.${copyRole}.nameLabel`)}
+            />
+          </div>
+          <p className="text-xs leading-snug text-muted-foreground">
+            {t(`onboarding.telegram.copy.${copyRole}.nameHint`)}
+          </p>
+          {nameError ? <p className="text-xs text-destructive">{nameError}</p> : null}
+        </OnboardingSection>
+      ) : null}
+
+      <OnboardingSection
+        label={t('onboarding.telegram.phoneRequiredLabel')}
+        sectionRef={phoneSectionRef}
+      >
+        <div className={INPUT_ROW_CLASS}>
           <Input
             variant="inline"
             type="tel"
@@ -181,7 +236,7 @@ export const TelegramConfirmStep = memo(function TelegramConfirmStep({
         {phoneError ? <p className="text-xs text-destructive">{phoneError}</p> : null}
       </OnboardingSection>
 
-      <OnboardingSection label={t('onboarding.telegram.cityLabel')}>
+      <OnboardingSection label={t('onboarding.telegram.cityLabel')} sectionRef={citySectionRef}>
         <div className="w-full">
           <CityAutocompleteField
             value={selectedCity}
@@ -197,15 +252,16 @@ export const TelegramConfirmStep = memo(function TelegramConfirmStep({
         </div>
       </OnboardingSection>
 
-      {requiresAddress ? (
+      {isBusiness ? (
         <OnboardingSection
           label={
             copyRole === 'venue'
               ? t('onboarding.telegram.venueAddressLabel')
               : t('onboarding.telegram.addressLabel')
           }
+          sectionRef={addressSectionRef}
         >
-          <div className="flex h-11 items-center gap-2 rounded-md border border-border bg-input-background px-3 text-sm">
+          <div className={INPUT_ROW_CLASS}>
             <MapPin className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden />
             <Input
               variant="inline"

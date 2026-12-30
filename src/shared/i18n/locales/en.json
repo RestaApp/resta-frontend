@@ -98,12 +98,22 @@
       "cancelled": "Payment cancelled",
       "disabled": "Subscriptions are not available yet",
       "lockedHint": "Available in PRO",
+      "analyticsExample": {
+        "title": "What analytics looks like on PRO",
+        "badge": "Example",
+        "note": "The numbers below are made up — this is how your analytics will look after you pay."
+      },
       "features": {
         "analytics": "Views and clicks analytics",
         "badge": "PRO badge on profile",
         "priority": "Priority placement",
         "price_list": "Price list on profile",
-        "new_restaurant_notifications": "New restaurant notifications"
+        "new_restaurant_notifications": "Alerts about new venues in your city"
+      },
+      "featureHints": {
+        "priority": "Your profile sits higher in the supplier list venues see.",
+        "price_list": "Your price list becomes available to venues. Without PRO they cannot see it.",
+        "new_restaurant_notifications": "We tell you in the app and on Telegram as soon as a new venue appears in your city."
       }
     },
     "purchase": {
@@ -315,13 +325,17 @@
     "notifications": {
       "sections": {
         "shifts": "Vacancies and shifts",
-        "requests": "Requests"
+        "requests": "Requests",
+        "venues": "Venues"
       },
       "urgent": "Urgent shifts and vacancies",
       "vacancies": "New vacancies",
       "replacements": "New shifts",
       "applications": "Applications",
       "applicationsHint": "This switch controls Telegram. In-app notifications always remain on.",
+      "newRestaurants": "New venues in your city",
+      "newRestaurantsHint": "This switch controls Telegram: a message about each new venue in your city. In-app notifications always remain on.",
+      "newRestaurantsCityRequired": "Add your city to the profile — we tell you about new venues in your city.",
       "saved": "Settings saved"
     },
     "support": "Resta support",
@@ -492,9 +506,7 @@
         "noCity": "City not set",
         "others": "Others",
         "empty": "No one has opened your profile this month yet."
-      },
-      "lockedTitle": "Analytics on PRO",
-      "lockedSubtitle": "Who viewed, views by day, clicks"
+      }
     },
     "venueListings": {
       "button": "All vacancies & shifts",
@@ -549,7 +561,7 @@
     },
     "pro": {
       "title": "PRO for suppliers",
-      "body": "PRO unlocks profile analytics, a verified supplier badge, priority placement, price list and alerts about new restaurants in your category.",
+      "body": "PRO unlocks profile analytics, a verified supplier badge, priority placement, price list and alerts about new venues in your city.",
       "highlight": "More leads, seen first",
       "paid": "{{price}} ⭐ per month."
     },
@@ -1034,12 +1046,18 @@
           "shieldText": "No deposits. Resta only connects you."
         },
         "venue": {
+          "nameLabel": "VENUE NAME",
+          "namePlaceholder": "E.g. Central",
+          "nameHint": "Employees and suppliers will see your venue under this name.",
           "subtitle": "Candidates can contact your manager",
           "phoneHint": "Employees can see this number in your venue profile.",
           "shieldTitle": "Find staff for your venue.",
           "shieldText": "Complete your profile, publish a vacancy or a shift, and review applications."
         },
         "supplier": {
+          "nameLabel": "COMPANY NAME",
+          "namePlaceholder": "E.g. Fresh Produce",
+          "nameHint": "Venues will see your company under this name.",
           "subtitle": "Venues can contact your representative after viewing the profile",
           "phoneHint": "This number will be shown in your supplier profile.",
           "shieldTitle": "Trial PRO access.",

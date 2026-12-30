@@ -62,6 +62,8 @@ export const RoleSelector = memo(function RoleSelector({ onSelectRole }: RoleSel
     return (
       <TelegramConfirmStep
         selectedRole={vm.selectedRole}
+        businessName={vm.businessName}
+        onBusinessNameChange={vm.setBusinessName}
         onContinue={vm.handleTelegramContinue}
         onBack={vm.handleBack}
       />

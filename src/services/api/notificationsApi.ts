@@ -18,6 +18,7 @@ export type NotificationType =
   | 'review_received'
   | 'review_reminder'
   | 'system_message'
+  | 'new_restaurant'
 
 export type NotificationStatus = 'unread' | 'read' | 'archived'
 

@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, renderHook } from '@testing-library/react'
 import '@/shared/i18n/config'
 import { useTelegramConfirmStep } from './useTelegramConfirmStep'
+import type { UiRole } from '@/shared/types/roles.types'
 
 // vi.mock хойстится выше импортов — спаи создаём через vi.hoisted.
 const mocks = vi.hoisted(() => ({ updateUserWithData: vi.fn(), showToast: vi.fn() }))
@@ -21,8 +22,13 @@ vi.mock('@/shared/lib/hooks/useGeolocation', () => ({
 
 const onContinue = vi.fn()
 
-const renderStep = () =>
-  renderHook(() => useTelegramConfirmStep({ onContinue, onBack: vi.fn(), selectedRole: 'chef' }))
+const renderStep = ({
+  selectedRole = 'chef',
+  businessName = '',
+}: { selectedRole?: UiRole; businessName?: string } = {}) =>
+  renderHook(() =>
+    useTelegramConfirmStep({ onContinue, onBack: vi.fn(), selectedRole, businessName })
+  )
 
 beforeEach(() => {
   vi.clearAllMocks()
@@ -119,5 +125,45 @@ describe('useTelegramConfirmStep · шаг контактов сохранён',
       expect.any(Function)
     )
     expect(onContinue).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('useTelegramConfirmStep · название заведения и компании', () => {
+  it('заведение без названия — «Обязательное поле.» под полем, запрос не уходит', async () => {
+    const { result } = renderStep({ selectedRole: 'venue' })
+
+    await act(() => result.current.handleContinue())
+
+    expect(result.current.nameError).toBe('Обязательное поле.')
+    expect(mocks.updateUserWithData).not.toHaveBeenCalled()
+  })
+
+  it('поставщик с названием из одних пробелов — то же', async () => {
+    const { result } = renderStep({ selectedRole: 'supplier', businessName: '   ' })
+
+    await act(() => result.current.handleContinue())
+
+    expect(result.current.nameError).toBe('Обязательное поле.')
+    expect(mocks.updateUserWithData).not.toHaveBeenCalled()
+  })
+
+  it('заведение с названием — в карточке оно вместо имени из Telegram, а в запрос шага не попадает: уйдёт вместе с ролью', async () => {
+    const { result } = renderStep({ selectedRole: 'venue', businessName: ' Централь ' })
+    act(() => result.current.setAddress('ул. Немига, 5'))
+
+    await act(() => result.current.handleContinue())
+
+    expect(result.current.displayName).toBe('Централь')
+    expect(mocks.updateUserWithData).toHaveBeenCalledWith(
+      { user: { phone: '+375291234567', city: 'Минск', location: ['ул. Немига, 5'] } },
+      expect.any(Function),
+      expect.any(Function)
+    )
+  })
+
+  it('сотруднику название не нужно: в карточке имя из Telegram', () => {
+    const { result } = renderStep({ businessName: 'Централь' })
+
+    expect(result.current.displayName).toBe('Анна')
   })
 })

@@ -76,7 +76,6 @@ export interface ProfileViewModel {
   workHistory: ProfileWorkHistoryItem[]
   infoSections: ProfileInfoSection[]
   reviewSummary: ProfileReviewSummary | null
-  showNotificationSettings: boolean
   showSupport: boolean
 }
 

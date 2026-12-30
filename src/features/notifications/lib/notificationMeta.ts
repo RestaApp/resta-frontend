@@ -5,6 +5,7 @@ import {
   CheckCircle2,
   Megaphone,
   Star,
+  Store,
   UserPlus,
   XCircle,
   type LucideIcon,
@@ -24,6 +25,7 @@ const ICON_BY_TYPE: Record<string, LucideIcon> = {
   review_received: Star,
   review_reminder: Star,
   system_message: Megaphone,
+  new_restaurant: Store,
 }
 
 export const getNotificationIcon = (type: NotificationType | string): LucideIcon =>

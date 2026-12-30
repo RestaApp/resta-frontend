@@ -1,5 +1,8 @@
 import type { ApiRole } from '@/shared/types/roles.types'
 
+/** Предел длины имени профиля (имя сотрудника, название заведения или компании) — как на сервере. */
+export const USER_NAME_MAX_LENGTH = 100
+
 export type UserNameParts = {
   full_name?: string | null
   name?: string | null

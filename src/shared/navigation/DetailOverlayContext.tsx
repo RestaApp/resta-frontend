@@ -53,6 +53,10 @@ export function DetailOverlayProvider({ children }: { children: ReactNode }) {
     (id: number) => pushOverlay({ type: 'user', id }),
     [pushOverlay]
   )
+  const openGlobalUserProfile = useCallback(
+    (id: number) => pushOverlay({ type: 'user', id }, true),
+    [pushOverlay]
+  )
 
   const closeOverlay = useCallback(() => {
     if (!overlay) return
@@ -76,6 +80,7 @@ export function DetailOverlayProvider({ children }: { children: ReactNode }) {
         openGlobalShiftDetail,
         openVacancyDetail,
         openUserProfile,
+        openGlobalUserProfile,
         closeOverlay,
         replaceOverlayWithPath,
         setOverlay,

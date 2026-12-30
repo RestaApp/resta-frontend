@@ -9,12 +9,16 @@ export type RegistrationProfileData =
     }
   | {
       role: 'supplier'
+      /** Название компании: у поставщика и заведения это имя профиля. */
+      name: string
       supplierCategory: string
       supplierTypes: string[]
       deliveryAvailable?: boolean
     }
   | {
       role: 'restaurant'
+      /** Название заведения. */
+      name: string
       restaurantFormat: string
     }
 
@@ -83,6 +87,7 @@ export const buildRegistrationUpdateUserRequest = (
   }
 
   if (data.role === 'supplier') {
+    user.name = data.name.trim()
     const supplierCategory = data.supplierCategory.trim()
     const supplierTypes = uniqueStrings(data.supplierTypes)
     const deliveryAvailable = data.deliveryAvailable ?? false
@@ -98,6 +103,7 @@ export const buildRegistrationUpdateUserRequest = (
   }
 
   if (data.role === 'restaurant') {
+    user.name = data.name.trim()
     const restaurantFormat = data.restaurantFormat.trim()
     user.restaurant_format = restaurantFormat
     mergeRestaurantProfileAttributes(user, {

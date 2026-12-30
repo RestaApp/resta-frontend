@@ -93,7 +93,7 @@ export interface AnalyticsHiring {
 export interface MyAnalyticsData {
   /** Просмотры профиля за всё время. */
   total_views: number
-  /** true → остальное закрыто планом; показывать `total_views` и локап. */
+  /** true → остальное закрыто планом; показывать только `total_views`. */
   analytics_locked: boolean
   summary: AnalyticsSummary | null
   breakdown: AnalyticsBreakdown | null

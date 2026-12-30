@@ -4,6 +4,7 @@ import { Input } from '@/components/ui/input'
 import { FormField } from '@/components/ui/form-field'
 import { CityAutocompleteField } from '@/components/ui/city-autocomplete-field'
 import type { ApiRole } from '@/shared/types/roles.types'
+import { USER_NAME_MAX_LENGTH } from '@/shared/utils/userDisplayName'
 import type { ProfileFormData } from '../../../model/utils/buildUpdateUserRequest'
 import { EditProfileAvatar } from './EditProfileAvatar'
 
@@ -46,6 +47,7 @@ export const EditProfileStepBasic = memo(function EditProfileStepBasic({
           value={formData.name}
           onChange={e => updateField('name', e.target.value)}
           placeholder={t('profile.form.namePlaceholder')}
+          maxLength={USER_NAME_MAX_LENGTH}
           disabled={isLoading}
           aria-invalid={fieldErrors.name ? true : undefined}
         />

@@ -1,4 +1,4 @@
-import { memo, useEffect, type ReactNode } from 'react'
+import { memo, useEffect, type ReactNode, type RefObject } from 'react'
 import { PageHeader } from '@/components/ui/PageHeader'
 import { cn } from '@/shared/utils/cn'
 import { META_MONO_CLASS } from '@/components/ui/ui-patterns'
@@ -53,6 +53,8 @@ interface OnboardingSectionProps {
   hint?: ReactNode
   children: ReactNode
   className?: string
+  /** Чтобы шаг мог прокрутить к разделу, например когда под его полем появилась ошибка. */
+  sectionRef?: RefObject<HTMLElement | null>
 }
 
 export const OnboardingSection = memo(function OnboardingSection({
@@ -60,9 +62,10 @@ export const OnboardingSection = memo(function OnboardingSection({
   hint,
   children,
   className,
+  sectionRef,
 }: OnboardingSectionProps) {
   return (
-    <section className={cn('flex w-full max-w-md flex-col gap-2', className)}>
+    <section ref={sectionRef} className={cn('flex w-full max-w-md flex-col gap-2', className)}>
       <div className="flex items-center justify-between gap-2">
         <div className={META_MONO_CLASS}>{label}</div>
         {hint ? <div className="text-xs text-muted-foreground">{hint}</div> : null}

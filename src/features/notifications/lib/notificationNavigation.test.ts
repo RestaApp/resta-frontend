@@ -36,6 +36,32 @@ describe('getNotificationNavigationTarget', () => {
     ).toEqual({ type: 'shift', shiftId: 42 })
   })
 
+  it('уведомление о новом заведении ведёт в профиль этого заведения', () => {
+    expect(
+      getNotificationNavigationTarget(
+        notification({
+          notification_type: 'new_restaurant',
+          notifiable_type: 'User',
+          notifiable_id: 15,
+        }),
+        []
+      )
+    ).toEqual({ type: 'user', userId: 15 })
+  })
+
+  it('уведомление о пользователе без его id никуда не ведёт', () => {
+    expect(
+      getNotificationNavigationTarget(
+        notification({
+          notification_type: 'new_restaurant',
+          notifiable_type: 'User',
+          notifiable_id: null,
+        }),
+        []
+      )
+    ).toBeNull()
+  })
+
   it('направляет в мои отклики, если связь старого уведомления уже недоступна', () => {
     expect(getNotificationNavigationTarget(notification({ shift_id: null }), [])).toEqual({
       type: 'applications',

@@ -10,6 +10,8 @@ export interface DetailOverlayContextValue {
   openGlobalShiftDetail: (id: number) => void
   openVacancyDetail: (id: number) => void
   openUserProfile: (id: number) => void
+  /** Открывает профиль из глобального UI, где нет локального renderer страницы. */
+  openGlobalUserProfile: (id: number) => void
   closeOverlay: () => void
   replaceOverlayWithPath: (path: string) => void
   setOverlay: (overlay: DetailOverlay | null) => void
@@ -37,6 +39,7 @@ export function useDetailOverlay(): DetailOverlayApi {
     openGlobalShiftDetail: ctx.openGlobalShiftDetail,
     openVacancyDetail: ctx.openVacancyDetail,
     openUserProfile: ctx.openUserProfile,
+    openGlobalUserProfile: ctx.openGlobalUserProfile,
     closeOverlay: ctx.closeOverlay,
     replaceOverlayWithPath: ctx.replaceOverlayWithPath,
   }

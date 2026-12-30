@@ -49,7 +49,6 @@ export const buildProfileViewModel = (params: BuildProfileViewModelParams): Prof
     workHistory: buildWorkHistory(params),
     infoSections: buildInfoSections(params),
     reviewSummary: hideMetrics ? null : buildReviewSummary(userProfile),
-    showNotificationSettings: apiRole !== 'supplier',
     showSupport: apiRole != null && apiRole !== 'unverified',
   }
 }

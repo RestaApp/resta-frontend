@@ -14,6 +14,7 @@ import { formatProfileDisplayName } from '@/shared/utils/userDisplayName'
 import { useAuth } from '@/app/contexts/auth'
 import { buildProfileViewModel } from '@/shared/ui/user-profile/buildProfileViewModel'
 import { getSupplierCategory, getSupplierProfile } from '@/shared/utils/supplierProfile'
+import { useMonetization } from '@/shared/lib/monetization/useMonetization'
 
 /**
  * Data-слой профиля: загрузка профиля/смен/заявок/аналитики и сборка
@@ -43,10 +44,16 @@ export const useProfileViewModelData = () => {
 
   // Аналитика своего профиля (GET /analytics/my). Ряд «за месяц» строится из `summary`:
   // он приходит сотруднику и заведению; заведению приходит ещё `hiring` — сводка по найму.
-  // У поставщика их нет — тот же ответ читает SupplierAnalyticsCard (разбивка или локап).
+  // У поставщика их нет — тот же ответ читает SupplierAnalyticsCard (разбивка или только общее число просмотров).
   const { data: myAnalyticsData } = useGetMyAnalyticsQuery(undefined, {
     skip: !isAuthenticated,
   })
+
+  // У поставщика в настройках уведомлений один выключатель — Telegram о новых заведениях города,
+  // фича плана. Пока план её не даёт (или ещё не загружен), настраивать нечего: пункт не рисуем.
+  const { plan } = useMonetization({ skip: apiRole !== 'supplier' })
+  const showNotificationSettings =
+    apiRole !== 'supplier' || plan?.features.new_restaurant_notifications === true
 
   const myShifts = useMemo(() => normalizeVacanciesResponse(myShiftsData), [myShiftsData])
 
@@ -150,5 +157,6 @@ export const useProfileViewModelData = () => {
     venueInfoRows,
     venueOpenShiftsCount,
     venueHiring,
+    showNotificationSettings,
   }
 }

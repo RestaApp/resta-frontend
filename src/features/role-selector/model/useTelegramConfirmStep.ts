@@ -18,6 +18,8 @@ interface UseTelegramConfirmStepProps {
   onContinue: () => void
   onBack: () => void
   selectedRole: UiRole | null
+  /** Название заведения или компании. Здесь только проверяется — см. useRoleSelection. */
+  businessName: string
 }
 
 const isBusinessRole = (role: UiRole | null): role is 'venue' | 'supplier' =>
@@ -27,6 +29,7 @@ export const useTelegramConfirmStep = ({
   onContinue,
   onBack,
   selectedRole,
+  businessName,
 }: UseTelegramConfirmStepProps) => {
   const { t } = useTranslation()
   const user = useAppSelector(selectUserData)
@@ -41,16 +44,21 @@ export const useTelegramConfirmStep = ({
   const [isPhoneShared, setIsPhoneShared] = useState(false)
   const [selectedCity, setSelectedCity] = useState('')
   const [editedName, setEditedName] = useState('')
+  const [nameError, setNameError] = useState<string | null>(null)
   const [phoneError, setPhoneError] = useState<string | null>(null)
   const [cityError, setCityError] = useState<string | null>(null)
   const [address, setAddress] = useState('')
   const [addressError, setAddressError] = useState<string | null>(null)
 
-  const requiresAddress = isBusinessRole(selectedRole)
+  const isBusiness = isBusinessRole(selectedRole)
 
   const tgName =
     user?.full_name?.trim() || user?.name?.trim() || t('onboarding.telegram.fallbackName')
-  const displayName = editedName || tgName
+  // У заведения и поставщика имя профиля — это название: его спрашиваем отдельным обязательным
+  // полем и именем из Telegram не заполняем. Здесь оно только проверяется, а сохраняется вместе
+  // с ролью. Сотрудник правит своё имя в карточке, и оно сохраняется на этом шаге.
+  const typedName = (isBusiness ? businessName : editedName).trim()
+  const displayName = typedName || tgName
   const displayUsername = user?.username?.trim()
     ? `@${user.username.trim().replace(/^@/, '')}`
     : t('onboarding.telegram.noUsername')
@@ -162,6 +170,13 @@ export const useTelegramConfirmStep = ({
   }, [getLocation, isRequestingLocation, updateUserWithData])
 
   const handleContinue = useCallback(async () => {
+    if (isBusiness && !typedName) {
+      setNameError(t('validation.requiredField'))
+      triggerHapticFeedback('warning')
+      return
+    }
+    setNameError(null)
+
     if (!isPhoneShared) {
       const phoneValidation = validatePhone(resolvedPhone)
       if (!phoneValidation.valid) {
@@ -181,7 +196,7 @@ export const useTelegramConfirmStep = ({
     setCityError(null)
 
     const finalAddress = address.trim() || addressFromProfile
-    if (requiresAddress && !finalAddress) {
+    if (isBusiness && !finalAddress) {
       setAddressError(t('validation.requiredField'))
       triggerHapticFeedback('warning')
       return
@@ -190,16 +205,15 @@ export const useTelegramConfirmStep = ({
 
     setIsSaving(true)
     try {
-      const trimmedName = editedName.trim()
-      const nameChanged = trimmedName.length > 0 && trimmedName !== tgName
-      const sanitizedLocation = requiresAddress ? sanitizeLocations([finalAddress]) : undefined
+      const nameChanged = !isBusiness && typedName.length > 0 && typedName !== tgName
+      const sanitizedLocation = isBusiness ? sanitizeLocations([finalAddress]) : undefined
       await updateUserWithData(
         {
           user: {
             ...(isPhoneShared ? {} : { phone: toE164(resolvedPhone) }),
             city: finalCity,
             ...(sanitizedLocation ? { location: sanitizedLocation } : {}),
-            ...(nameChanged ? { name: trimmedName } : {}),
+            ...(nameChanged ? { name: typedName } : {}),
           },
         },
         () => {
@@ -230,15 +244,15 @@ export const useTelegramConfirmStep = ({
     address,
     addressFromProfile,
     cityFromProfile,
-    editedName,
+    isBusiness,
     isPhoneShared,
     onContinue,
-    requiresAddress,
     resolvedPhone,
     selectedCity,
     showToast,
     t,
     tgName,
+    typedName,
     updateUserWithData,
   ])
 
@@ -250,7 +264,8 @@ export const useTelegramConfirmStep = ({
     manualPhone,
     selectedCity,
     address,
-    requiresAddress,
+    isBusiness,
+    nameError,
     phoneError,
     cityError,
     addressError,
@@ -265,6 +280,7 @@ export const useTelegramConfirmStep = ({
     setManualPhone,
     setSelectedCity,
     setAddress,
+    setNameError,
     setPhoneError,
     setCityError,
     setAddressError,

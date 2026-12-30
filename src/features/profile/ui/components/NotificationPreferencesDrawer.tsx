@@ -1,7 +1,7 @@
 import { memo, useCallback, useMemo, useState, createElement } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { LucideIcon } from 'lucide-react'
-import { Bell, Flame, Repeat, Store } from 'lucide-react'
+import { Bell, Building2, Flame, MapPin, Repeat, Store } from 'lucide-react'
 import { Drawer, DrawerBody, DrawerFrame, DrawerFooter } from '@/components/ui/drawer'
 import { DrawerTitleBar } from '@/components/ui/drawer-title-bar'
 import { Switch } from '@/components/ui/switch'
@@ -29,13 +29,22 @@ import type {
   UpdateNotificationPreferenceRequest,
 } from '@/services/api/notificationPreferencesApi'
 
-type PreferenceKey = keyof Pick<
-  import('@/services/api/notificationPreferencesApi').NotificationPreference,
+type PreferenceKey =
   | 'urgent_notifications'
   | 'application_notifications'
   | 'vacancy_notifications'
   | 'replacement_notifications'
->
+  | 'new_restaurant_notifications'
+type PreferenceValues = Pick<NotificationPreference, PreferenceKey>
+
+/** Только выключатели, без id: это и черновик, и тело PATCH. */
+const pickPreferenceValues = (prefs: PreferenceValues): PreferenceValues => ({
+  urgent_notifications: prefs.urgent_notifications,
+  application_notifications: prefs.application_notifications,
+  vacancy_notifications: prefs.vacancy_notifications,
+  replacement_notifications: prefs.replacement_notifications,
+  new_restaurant_notifications: prefs.new_restaurant_notifications,
+})
 
 const PREFERENCE_I18N: Record<
   PreferenceKey,
@@ -58,13 +67,20 @@ const PREFERENCE_I18N: Record<
     label: 'profile.notifications.replacements',
     icon: Repeat,
   },
+  new_restaurant_notifications: {
+    label: 'profile.notifications.newRestaurants',
+    description: 'profile.notifications.newRestaurantsHint',
+    icon: Building2,
+  },
 }
 
-const EMPLOYEE_NOTIFICATION_SECTIONS: Array<{
+interface NotificationSection {
   id: string
   title: string
   keys: PreferenceKey[]
-}> = [
+}
+
+const EMPLOYEE_NOTIFICATION_SECTIONS: NotificationSection[] = [
   {
     id: 'shifts',
     title: 'profile.notifications.sections.shifts',
@@ -77,11 +93,7 @@ const EMPLOYEE_NOTIFICATION_SECTIONS: Array<{
   },
 ]
 
-const RESTAURANT_NOTIFICATION_SECTIONS: Array<{
-  id: string
-  title: string
-  keys: PreferenceKey[]
-}> = [
+const RESTAURANT_NOTIFICATION_SECTIONS: NotificationSection[] = [
   {
     id: 'requests',
     title: 'profile.notifications.sections.requests',
@@ -89,14 +101,30 @@ const RESTAURANT_NOTIFICATION_SECTIONS: Array<{
   },
 ]
 
+const SUPPLIER_NOTIFICATION_SECTIONS: NotificationSection[] = [
+  {
+    id: 'venues',
+    title: 'profile.notifications.sections.venues',
+    keys: ['new_restaurant_notifications'],
+  },
+]
+
+const sectionsForRole = (apiRole: ApiRole | null): NotificationSection[] => {
+  if (apiRole === 'restaurant') return RESTAURANT_NOTIFICATION_SECTIONS
+  if (apiRole === 'supplier') return SUPPLIER_NOTIFICATION_SECTIONS
+  return EMPLOYEE_NOTIFICATION_SECTIONS
+}
+
 interface NotificationPreferencesDrawerProps {
   open: boolean
   onOpenChange: (open: boolean) => void
   apiRole: ApiRole | null
+  /** Указан ли город в профиле: о новых заведениях рассказывают по городу поставщика. */
+  hasCity: boolean
 }
 
 export const NotificationPreferencesDrawer = memo(
-  ({ open, onOpenChange, apiRole }: NotificationPreferencesDrawerProps) => {
+  ({ open, onOpenChange, apiRole, hasCity }: NotificationPreferencesDrawerProps) => {
     const { t } = useTranslation()
     const { showToast } = useToast()
     const { data, isLoading, isError } = useGetNotificationPreferencesQuery(undefined, {
@@ -106,26 +134,17 @@ export const NotificationPreferencesDrawer = memo(
       useUpdateNotificationPreferencesMutation()
 
     const prefs = data?.data
-    const [draftPrefs, setDraftPrefs] = useState<Pick<
-      NotificationPreference,
-      PreferenceKey
-    > | null>(null)
+    const [draftPrefs, setDraftPrefs] = useState<PreferenceValues | null>(null)
 
-    const prefsSnapshot = useMemo<Pick<NotificationPreference, PreferenceKey> | null>(() => {
-      if (!prefs) return null
-      return {
-        urgent_notifications: prefs.urgent_notifications,
-        application_notifications: prefs.application_notifications,
-        vacancy_notifications: prefs.vacancy_notifications,
-        replacement_notifications: prefs.replacement_notifications,
-      }
-    }, [prefs])
+    const prefsSnapshot = useMemo<PreferenceValues | null>(
+      () => (prefs ? pickPreferenceValues(prefs) : null),
+      [prefs]
+    )
 
     const effectivePrefs = draftPrefs ?? prefsSnapshot
 
     const visibleSections = useMemo(() => {
-      const sections =
-        apiRole === 'restaurant' ? RESTAURANT_NOTIFICATION_SECTIONS : EMPLOYEE_NOTIFICATION_SECTIONS
+      const sections = sectionsForRole(apiRole)
       if (!prefs) return sections
       // Показываем только тумблеры, которые бэкенд реально отдаёт в ответе:
       // vacancy/replacement появятся автоматически, когда их добавят в API.
@@ -151,12 +170,7 @@ export const NotificationPreferencesDrawer = memo(
     const handleApply = useCallback(async () => {
       if (!effectivePrefs) return
       const payload: UpdateNotificationPreferenceRequest = {
-        notification_preference: {
-          urgent_notifications: effectivePrefs.urgent_notifications,
-          application_notifications: effectivePrefs.application_notifications,
-          vacancy_notifications: effectivePrefs.vacancy_notifications,
-          replacement_notifications: effectivePrefs.replacement_notifications,
-        },
+        notification_preference: pickPreferenceValues(effectivePrefs),
       }
       try {
         const response = await updatePreferences(payload).unwrap()
@@ -202,6 +216,9 @@ export const NotificationPreferencesDrawer = memo(
                       <div className="flex flex-col divide-y divide-border/50 px-3">
                         {section.keys.map(key => {
                           const label = t(PREFERENCE_I18N[key].label)
+                          // Без города рассылки о новых заведениях нет: включать нечего, пока
+                          // город не указан. Сохранённое значение при этом не трогаем.
+                          const isCityRequired = key === 'new_restaurant_notifications' && !hasCity
                           const description = PREFERENCE_I18N[key].description
                             ? t(PREFERENCE_I18N[key].description)
                             : null
@@ -221,15 +238,24 @@ export const NotificationPreferencesDrawer = memo(
                                   <div className={cn(SHIFT_CARD_TITLE_CLASS, 'truncate')}>
                                     {label}
                                   </div>
-                                  {description ? (
+                                  {description && !isCityRequired ? (
                                     <p className="text-xs text-muted-foreground">{description}</p>
+                                  ) : null}
+                                  {isCityRequired ? (
+                                    <p className="flex items-start gap-1 text-xs text-warning">
+                                      <MapPin
+                                        className="mt-0.5 h-3 w-3 shrink-0"
+                                        aria-hidden="true"
+                                      />
+                                      {t('profile.notifications.newRestaurantsCityRequired')}
+                                    </p>
                                   ) : null}
                                 </div>
                               </div>
                               <Switch
-                                checked={effectivePrefs[key]}
+                                checked={effectivePrefs[key] && !isCityRequired}
                                 onCheckedChange={checked => handleToggle(key, checked)}
-                                disabled={isUpdating}
+                                disabled={isUpdating || isCityRequired}
                                 className="shrink-0"
                                 ariaLabel={label}
                               />

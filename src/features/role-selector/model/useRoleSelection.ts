@@ -23,6 +23,9 @@ export const useRoleSelection = ({ onSelectRole }: UseRoleSelectionProps) => {
   const [showEmployeeSubRoles, setShowEmployeeSubRoles] = useState(false)
   const [showSupplierCategory, setShowSupplierCategory] = useState(false)
   const [showRestaurantFormats, setShowRestaurantFormats] = useState(false)
+  // Название заведения или компании. Вводят его на шаге контактов, а на сервер оно уходит
+  // последним запросом, вместе с ролью (useSubRoleSubmission), поэтому между шагами живёт здесь.
+  const [businessName, setBusinessName] = useState('')
 
   const userData = useAppSelector(selectUserData)
   const isUnverified = useMemo(() => {
@@ -144,6 +147,8 @@ export const useRoleSelection = ({ onSelectRole }: UseRoleSelectionProps) => {
 
   return {
     selectedRole: draftSelectedRole,
+    businessName,
+    setBusinessName,
     showTelegramConfirm,
     showEmployeeSubRoles,
     showSupplierCategory,

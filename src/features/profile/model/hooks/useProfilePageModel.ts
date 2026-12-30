@@ -26,6 +26,7 @@ export const useProfilePageModel = () => {
     venueInfoRows: data.venueInfoRows,
     venueOpenShiftsCount: data.venueOpenShiftsCount,
     venueHiring: data.venueHiring,
+    showNotificationSettings: data.showNotificationSettings,
 
     isEditDrawerOpen: drawers.isEditDrawerOpen,
     setIsEditDrawerOpen: drawers.setIsEditDrawerOpen,

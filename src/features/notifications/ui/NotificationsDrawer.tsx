@@ -113,7 +113,7 @@ export const NotificationsDrawer = memo(function NotificationsDrawer() {
   // панели не двигались навстречу друг другу.
   const [isReplacedByDetails, setIsReplacedByDetails] = useState(false)
   const [page, setPage] = useState(1)
-  const { openGlobalShiftDetail } = useDetailOverlay()
+  const { openGlobalShiftDetail, openGlobalUserProfile } = useDetailOverlay()
   const isEmployee = selectedRole ? isEmployeeRole(selectedRole) : false
 
   // При каждом открытии начинаем с первой страницы (кэш накапливается в merge).
@@ -146,8 +146,8 @@ export const NotificationsDrawer = memo(function NotificationsDrawer() {
   const hasUnread = items.some(item => item.status === 'unread')
   const hasNextPage = Boolean(data?.pagination?.next_page)
 
-  // Тап открывает глобальные детали: обычный feature-overlay здесь не рендерится,
-  // потому что drawer уведомлений живёт вне страницы ленты. Для старых записей без
+  // Тап открывает глобальные детали (публикацию или профиль): обычный feature-overlay здесь
+  // не рендерится, потому что drawer уведомлений живёт вне страницы ленты. Для старых записей без
   // shift_id восстанавливаем его по application id; последний fallback — «Мои отклики».
   const handleSelect = useCallback(
     (notification: NotificationItem) => {
@@ -159,13 +159,26 @@ export const NotificationsDrawer = memo(function NotificationsDrawer() {
         openGlobalShiftDetail(target.shiftId)
         return
       }
+      if (target?.type === 'user') {
+        setIsReplacedByDetails(true)
+        setOpen(false)
+        openGlobalUserProfile(target.userId)
+        return
+      }
       if (target?.type === 'applications' && isEmployee) {
         setOpen(false)
         setLocalStorageItem(STORAGE_KEYS.NAVIGATE_TO_ACTIVITY_MY_APPLICATIONS, 'true')
         dispatch(navigateToTab('activity'))
       }
     },
-    [appliedShiftsData?.data, dispatch, isEmployee, markRead, openGlobalShiftDetail]
+    [
+      appliedShiftsData?.data,
+      dispatch,
+      isEmployee,
+      markRead,
+      openGlobalShiftDetail,
+      openGlobalUserProfile,
+    ]
   )
   const handleArchive = useCallback((id: number) => void archive(id), [archive])
   const handleMarkAll = useCallback(() => void markAllRead(), [markAllRead])

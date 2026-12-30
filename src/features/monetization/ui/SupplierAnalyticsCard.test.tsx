@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { fireEvent, render, screen } from '@testing-library/react'
+import { render, screen } from '@testing-library/react'
 import { SupplierAnalyticsCard } from './SupplierAnalyticsCard'
 
 // vi.mock хойстится выше импортов — спаи создаём через vi.hoisted.
@@ -10,9 +10,6 @@ vi.mock('@/services/api/analyticsApi', () => ({
   useGetMyAnalyticsQuery: mocks.useGetMyAnalyticsQuery,
 }))
 vi.mock('@/components/ui/help-hint', () => ({ HelpHint: () => null }))
-vi.mock('./UpgradeProDrawer', () => ({
-  UpgradeProDrawer: ({ open }: { open: boolean }) => (open ? <div>upgrade-drawer</div> : null),
-}))
 vi.mock('./DailyViewsChart', () => ({
   DailyViewsChart: ({ days }: { days: { date: string }[] }) => (
     <div>daily-views:{days.map(day => day.date).join()}</div>
@@ -50,7 +47,7 @@ describe('SupplierAnalyticsCard', () => {
     mocks.useGetMyAnalyticsQuery.mockReset()
   })
 
-  it('без PRO — показывает общее число просмотров и замок, помесячных чисел нет', () => {
+  it('без PRO — показывает только общее число просмотров: ни помесячных чисел, ни кнопок', () => {
     mocks.useGetMyAnalyticsQuery.mockReturnValue({
       data: { data: { total_views: 37, analytics_locked: true, summary: null, breakdown: null } },
     })
@@ -59,25 +56,12 @@ describe('SupplierAnalyticsCard', () => {
 
     expect(screen.getByText('37')).toBeInTheDocument()
     expect(screen.getByText('profile.analytics.allTimeViews')).toBeInTheDocument()
-    expect(screen.getByText('profile.analytics.lockedTitle')).toBeInTheDocument()
     expect(screen.queryByText('profile.analytics.views')).not.toBeInTheDocument()
     expect(screen.queryByText('profile.analytics.priceListRequests')).not.toBeInTheDocument()
+    expect(screen.queryByRole('button')).not.toBeInTheDocument()
   })
 
-  it('без PRO — нажатие на замок открывает предложение PRO', () => {
-    mocks.useGetMyAnalyticsQuery.mockReturnValue({
-      data: { data: { total_views: 0, analytics_locked: true, summary: null, breakdown: null } },
-    })
-
-    render(<SupplierAnalyticsCard />)
-    expect(screen.queryByText('upgrade-drawer')).not.toBeInTheDocument()
-
-    fireEvent.click(screen.getByText('profile.analytics.lockedTitle'))
-
-    expect(screen.getByText('upgrade-drawer')).toBeInTheDocument()
-  })
-
-  it('PRO — показывает разбивку за месяц и общее число просмотров, замка нет', () => {
+  it('PRO — показывает разбивку за месяц и общее число просмотров', () => {
     mocks.useGetMyAnalyticsQuery.mockReturnValue({
       data: {
         data: {
@@ -99,8 +83,9 @@ describe('SupplierAnalyticsCard', () => {
     expect(screen.getByText('120')).toBeInTheDocument()
     expect(screen.getByText('80')).toBeInTheDocument()
     expect(screen.getByText('16.7%')).toBeInTheDocument()
-    expect(screen.getByText('540')).toBeInTheDocument()
-    expect(screen.queryByText('profile.analytics.lockedTitle')).not.toBeInTheDocument()
+    expect(screen.getByText('profile.analytics.allTimeViews').parentElement).toHaveTextContent(
+      '540'
+    )
   })
 
   it('PRO — запросы прайса и клики по каждому контакту идут строками, и когда кликов не было', () => {
@@ -173,7 +158,7 @@ describe('SupplierAnalyticsCard', () => {
     expect(screen.queryByText(/audience/)).not.toBeInTheDocument()
   })
 
-  it('сотрудник или заведение: ни разбивки, ни замка в ответе нет — ничего', () => {
+  it('сотрудник или заведение: ни разбивки, ни признака «закрыто планом» в ответе нет — ничего', () => {
     mocks.useGetMyAnalyticsQuery.mockReturnValue({
       data: {
         data: {

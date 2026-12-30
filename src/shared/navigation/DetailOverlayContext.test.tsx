@@ -88,4 +88,17 @@ describe('DetailOverlayProvider', () => {
     expect(result.current.isDeepLinked).toBe(true)
     expect(window.location.pathname).toBe('/shift/42')
   })
+
+  it('профиль, открытый из глобального UI, рисует общий renderer, а не страница', () => {
+    const { result } = renderHook(() => useDetailOverlay(), { wrapper })
+
+    act(() => {
+      result.current.openGlobalUserProfile(15)
+    })
+
+    expect(result.current.overlay).toEqual({ type: 'user', id: 15 })
+    expect(result.current.pageOverlay).toBeNull()
+    expect(result.current.isDeepLinked).toBe(true)
+    expect(window.location.pathname).toBe('/user/15')
+  })
 })

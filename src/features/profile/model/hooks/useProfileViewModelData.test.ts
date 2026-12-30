@@ -6,6 +6,7 @@ import { useProfileViewModelData } from './useProfileViewModelData'
 const mocks = vi.hoisted(() => ({
   useUserProfile: vi.fn(),
   useGetMyAnalyticsQuery: vi.fn(),
+  useGetCurrentSubscriptionQuery: vi.fn(),
 }))
 
 vi.mock('@/app/contexts/auth', () => ({ useAuth: () => ({ isAuthenticated: true }) }))
@@ -15,6 +16,9 @@ vi.mock('@/services/api/shiftsApi', () => ({
 }))
 vi.mock('@/services/api/analyticsApi', () => ({
   useGetMyAnalyticsQuery: mocks.useGetMyAnalyticsQuery,
+}))
+vi.mock('@/services/api/subscriptionsApi', () => ({
+  useGetCurrentSubscriptionQuery: mocks.useGetCurrentSubscriptionQuery,
 }))
 vi.mock('@/shared/i18n/hooks', () => ({
   useLabels: () => ({
@@ -29,6 +33,7 @@ vi.mock('@/shared/i18n/hooks', () => ({
 describe('useProfileViewModelData — GET /analytics/my', () => {
   beforeEach(() => {
     mocks.useGetMyAnalyticsQuery.mockReset()
+    mocks.useGetCurrentSubscriptionQuery.mockReturnValue({ data: undefined })
   })
 
   it.each(['employee', 'restaurant'])('роль %s: ряд «за месяц» строится из summary', role => {
@@ -109,5 +114,64 @@ describe('useProfileViewModelData — GET /analytics/my', () => {
 
     expect(result.current.profileViewModel?.analyticsKpis).toEqual([])
     expect(result.current.profileViewModel?.kpis).toEqual([])
+  })
+})
+
+describe('useProfileViewModelData — пункт «Настройки уведомлений»', () => {
+  const subscriptionWithNewRestaurants = (allowed: boolean) => ({
+    data: { data: { plan: { features: { new_restaurant_notifications: allowed } } } },
+  })
+
+  beforeEach(() => {
+    mocks.useGetMyAnalyticsQuery.mockReturnValue({ data: undefined })
+  })
+
+  it.each(['employee', 'restaurant'])('роль %s: пункт есть, план не запрашивается', role => {
+    mocks.useUserProfile.mockReturnValue({
+      userProfile: { id: 3, role, name: 'Профиль' },
+      isLoading: false,
+    })
+    mocks.useGetCurrentSubscriptionQuery.mockReturnValue({ data: undefined })
+
+    const { result } = renderHook(() => useProfileViewModelData())
+
+    expect(result.current.showNotificationSettings).toBe(true)
+    expect(mocks.useGetCurrentSubscriptionQuery).toHaveBeenCalledWith(undefined, { skip: true })
+  })
+
+  it('поставщик, план даёт уведомления о новых заведениях: пункт есть', () => {
+    mocks.useUserProfile.mockReturnValue({
+      userProfile: { id: 3, role: 'supplier', name: 'Поставщик' },
+      isLoading: false,
+    })
+    mocks.useGetCurrentSubscriptionQuery.mockReturnValue(subscriptionWithNewRestaurants(true))
+
+    const { result } = renderHook(() => useProfileViewModelData())
+
+    expect(result.current.showNotificationSettings).toBe(true)
+  })
+
+  it('поставщик без PRO: настраивать нечего — пункта нет', () => {
+    mocks.useUserProfile.mockReturnValue({
+      userProfile: { id: 3, role: 'supplier', name: 'Поставщик' },
+      isLoading: false,
+    })
+    mocks.useGetCurrentSubscriptionQuery.mockReturnValue(subscriptionWithNewRestaurants(false))
+
+    const { result } = renderHook(() => useProfileViewModelData())
+
+    expect(result.current.showNotificationSettings).toBe(false)
+  })
+
+  it('поставщик, план ещё не загружен: пункта нет', () => {
+    mocks.useUserProfile.mockReturnValue({
+      userProfile: { id: 3, role: 'supplier', name: 'Поставщик' },
+      isLoading: false,
+    })
+    mocks.useGetCurrentSubscriptionQuery.mockReturnValue({ data: undefined })
+
+    const { result } = renderHook(() => useProfileViewModelData())
+
+    expect(result.current.showNotificationSettings).toBe(false)
   })
 })

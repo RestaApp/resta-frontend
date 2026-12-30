@@ -14,7 +14,8 @@ vi.mock('@/shared/lib/hooks/useToast', () => ({ useToast: () => ({ showToast: mo
 const onSelectRole = vi.fn()
 const onError = vi.fn()
 
-const renderSubmission = () => renderHook(() => useSubRoleSubmission({ onSelectRole, onError }))
+const renderSubmission = (businessName = 'Централь') =>
+  renderHook(() => useSubRoleSubmission({ businessName, onSelectRole, onError }))
 
 beforeEach(() => {
   vi.clearAllMocks()
@@ -86,5 +87,76 @@ describe('useSubRoleSubmission · последний шаг сохранён', (
 
     expect(result.current.completedRole).toBe('supplier')
     expect(mocks.showToast).not.toHaveBeenCalled()
+  })
+})
+
+describe('useSubRoleSubmission · название заведения и компании', () => {
+  beforeEach(() => {
+    mocks.updateUserWithData.mockResolvedValue(true)
+  })
+
+  it('заведение: название уходит именем профиля тем же запросом, что и роль', async () => {
+    const { result } = renderSubmission(' Централь ')
+
+    await act(() => result.current.handleRestaurantFormatContinue({ format: 'cafe' }))
+
+    expect(mocks.updateUserWithData).toHaveBeenCalledWith(
+      {
+        user: {
+          role: 'restaurant',
+          name: 'Централь',
+          restaurant_format: 'cafe',
+          restaurant_profile_attributes: { restaurant_format: 'cafe' },
+        },
+      },
+      expect.any(Function),
+      expect.any(Function)
+    )
+  })
+
+  it('поставщик: название уходит именем профиля тем же запросом, что и роль', async () => {
+    const { result } = renderSubmission('Овощная база')
+
+    await act(() =>
+      result.current.handleSupplierContinue({ category: 'products', types: ['meat'] })
+    )
+
+    expect(mocks.updateUserWithData).toHaveBeenCalledWith(
+      {
+        user: {
+          role: 'supplier',
+          name: 'Овощная база',
+          supplier_category: 'products',
+          supplier_types: ['meat'],
+          delivery_available: false,
+          supplier_profile_attributes: {
+            supplier_category: 'products',
+            supplier_types: ['meat'],
+            delivery_available: false,
+          },
+        },
+      },
+      expect.any(Function),
+      expect.any(Function)
+    )
+  })
+
+  it('сотрудник: название, оставшееся от другой роли, в запрос не попадает', async () => {
+    const { result } = renderSubmission('Централь')
+    act(() => result.current.handleSubRoleSelect('chef', 'chef'))
+
+    await act(() => result.current.handleSubRoleContinue())
+
+    expect(mocks.updateUserWithData).toHaveBeenCalledWith(
+      {
+        user: {
+          role: 'employee',
+          position: 'chef',
+          employee_profile_attributes: { position: 'chef' },
+        },
+      },
+      expect.any(Function),
+      expect.any(Function)
+    )
   })
 })

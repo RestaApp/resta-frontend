@@ -17,7 +17,7 @@ const ACTIVE_STATUSES = new Set(['active', 'trial', 'renewed'])
  * Flow покупки подписки: checkout → openInvoice → при 'paid' поллинг
  * `subscriptions/current` с backoff до появления активной подписки
  * (webhook Telegram может прийти с задержкой). Подтверждённая оплата сбрасывает аналитику
- * профиля: её разделы зависят от плана, с замка она должна перейти на разбивку сразу.
+ * профиля: её разделы зависят от плана, разбивка должна появиться сразу после оплаты.
  */
 export const useSubscriptionCheckout = () => {
   const { t } = useTranslation()

@@ -27,6 +27,7 @@ export const ProfilePage = memo(() => {
     venueInfoRows,
     venueOpenShiftsCount,
     venueHiring,
+    showNotificationSettings,
     isEditDrawerOpen,
     setIsEditDrawerOpen,
     isNotificationPrefsDrawerOpen,
@@ -122,7 +123,7 @@ export const ProfilePage = memo(() => {
 
       <ProfileSettings
         onNotificationSettingsClick={() => setIsNotificationPrefsDrawerOpen(true)}
-        showNotificationSettings={profileViewModel.showNotificationSettings}
+        showNotificationSettings={showNotificationSettings}
         showSupport={profileViewModel.showSupport}
         onPrivacyPress={() => setLegalScreen('privacy')}
         onTermsPress={() => setLegalScreen('terms')}
@@ -142,11 +143,12 @@ export const ProfilePage = memo(() => {
         }}
       />
 
-      {profileViewModel.showNotificationSettings ? (
+      {showNotificationSettings ? (
         <NotificationPreferencesDrawer
           open={isNotificationPrefsDrawerOpen}
           onOpenChange={setIsNotificationPrefsDrawerOpen}
           apiRole={apiRole}
+          hasCity={Boolean(userProfile.city?.trim())}
         />
       ) : null}
     </div>

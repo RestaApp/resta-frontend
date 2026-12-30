@@ -22,6 +22,20 @@ vi.mock('@/components/ui/drawer', () => ({
   DrawerFrame: ({ children }: { children: ReactNode }) => <div>{children}</div>,
 }))
 vi.mock('@/components/ui/drawer-title-bar', () => ({ DrawerTitleBar: () => null }))
+// Саму панель проверяет тест SupplierAnalyticsCard; здесь важно, какие числа ей дали.
+vi.mock('./SupplierAnalyticsDashboard', () => ({
+  SupplierAnalyticsDashboard: ({
+    totalViews,
+    breakdown,
+  }: {
+    totalViews: number
+    breakdown: { current_month: { views: number } }
+  }) => (
+    <div>
+      dashboard:{breakdown.current_month.views}/{totalViews}
+    </div>
+  ),
+}))
 
 const onOpenChange = vi.fn()
 const renderDrawer = (open = true) =>
@@ -79,17 +93,51 @@ describe('UpgradeProDrawer', () => {
     expect(button).toHaveAttribute('aria-busy', 'true')
   })
 
-  it('условия не загрузились — ошибка и повтор запроса', () => {
+  it('условия не загрузились — ошибка и повтор запроса, выше примера аналитики', () => {
     const refetch = vi.fn()
     mocks.useMonetization.mockReturnValue({ terms: null, isError: true, refetch })
     renderDrawer()
 
-    expect(screen.getByRole('alert')).toHaveTextContent('Не удалось загрузить')
+    const alert = screen.getByRole('alert')
+    expect(alert).toHaveTextContent('Не удалось загрузить')
+    expect(
+      alert.compareDocumentPosition(screen.getByText('Как выглядит аналитика на PRO')) &
+        Node.DOCUMENT_POSITION_FOLLOWING
+    ).toBeTruthy()
 
     fireEvent.click(screen.getByRole('button', { name: 'Повторить' }))
 
     expect(refetch).toHaveBeenCalledTimes(1)
     expect(payButton()).toBeDisabled()
+  })
+
+  it('под приоритетом, прайс-листом и уведомлениями написано, что они дают', () => {
+    mocks.useMonetization.mockReturnValue({
+      terms: { pro: { plan_name: 'supplier_pro', price: 900 } },
+    })
+    renderDrawer()
+
+    expect(screen.getAllByRole('listitem').map(item => item.textContent)).toEqual([
+      'Аналитика просмотров и кликов',
+      'Бейдж PRO в профиле',
+      'Приоритет в выдачеВаш профиль стоит выше в списке поставщиков, который видят заведения.',
+      'Прайс-лист в профилеВаш прайс-лист становится доступен заведениям. Без PRO они его не видят.',
+      'Уведомления о новых заведениях в городеСообщим в приложении и в Telegram, как только в вашем городе появится новое заведение.',
+    ])
+  })
+
+  it('показывает пример аналитики на выдуманных числах и говорит, что это пример', () => {
+    mocks.useMonetization.mockReturnValue({
+      terms: { pro: { plan_name: 'supplier_pro', price: 900 } },
+    })
+    renderDrawer()
+
+    expect(screen.getByText('Как выглядит аналитика на PRO')).toBeInTheDocument()
+    expect(screen.getByText('Пример')).toBeInTheDocument()
+    expect(
+      screen.getByText('Числа ниже выдуманы — так будет выглядеть ваша аналитика после оплаты.')
+    ).toBeInTheDocument()
+    expect(screen.getByText('dashboard:138/640')).toBeInTheDocument()
   })
 
   it('пока окно закрыто, условия не запрашиваются', () => {

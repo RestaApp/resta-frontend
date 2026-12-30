@@ -7,6 +7,7 @@ interface AppliedListingReference {
 
 export type NotificationNavigationTarget =
   | { type: 'shift'; shiftId: number }
+  | { type: 'user'; userId: number }
   | { type: 'applications' }
   | null
 
@@ -27,6 +28,12 @@ export const getNotificationNavigationTarget = (
   if (notification.notifiable_type === 'Shift') {
     const shiftId = positiveId(notification.notifiable_id)
     return shiftId ? { type: 'shift', shiftId } : null
+  }
+
+  // Уведомление о пользователе (новое заведение в городе поставщика) ведёт в его профиль.
+  if (notification.notifiable_type === 'User') {
+    const userId = positiveId(notification.notifiable_id)
+    return userId ? { type: 'user', userId } : null
   }
 
   if (notification.notifiable_type === 'ShiftApplication') {

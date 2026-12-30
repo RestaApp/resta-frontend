@@ -18,6 +18,7 @@ interface UseRoleSelectorProps {
 export const useRoleSelector = ({ onSelectRole }: UseRoleSelectorProps) => {
   const roleSelection = useRoleSelection({ onSelectRole })
   const subRoleSubmission = useSubRoleSubmission({
+    businessName: roleSelection.businessName,
     onSelectRole,
     onError: useCallback((message: string) => {
       logger.error('Ошибка при сохранении подроли:', message)
@@ -53,6 +54,8 @@ export const useRoleSelector = ({ onSelectRole }: UseRoleSelectorProps) => {
     flow,
 
     selectedRole: roleSelection.selectedRole,
+    businessName: roleSelection.businessName,
+    setBusinessName: roleSelection.setBusinessName,
     mainRoles: roleSelection.mainRoles,
     isLoading: roleSelection.isLoading,
     isFetching: roleSelection.isFetching,

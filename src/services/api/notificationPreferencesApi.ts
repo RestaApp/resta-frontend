@@ -11,8 +11,8 @@ export interface NotificationPreference {
   application_notifications: boolean
   vacancy_notifications: boolean
   replacement_notifications: boolean
-  all_enabled: boolean
-  all_disabled: boolean
+  /** Telegram о новых заведениях в городе поставщика (фича PRO). */
+  new_restaurant_notifications: boolean
 }
 
 export interface NotificationPreferencesResponse {
@@ -27,6 +27,7 @@ export interface UpdateNotificationPreferenceRequest {
     application_notifications: boolean
     vacancy_notifications: boolean
     replacement_notifications: boolean
+    new_restaurant_notifications: boolean
   }>
 }
 

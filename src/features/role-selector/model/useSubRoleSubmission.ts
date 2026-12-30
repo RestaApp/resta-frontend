@@ -22,11 +22,20 @@ export interface RestaurantOnboardingData {
 }
 
 interface UseSubRoleSubmissionProps {
+  /**
+   * Название заведения или компании с шага контактов. Уходит на сервер здесь, тем же запросом,
+   * что и роль: сохранённое раньше, оно осталось бы именем того, кто передумал и выбрал другую роль.
+   */
+  businessName: string
   onSelectRole: (role: UiRole) => void
   onError: (message: string) => void
 }
 
-export const useSubRoleSubmission = ({ onSelectRole, onError }: UseSubRoleSubmissionProps) => {
+export const useSubRoleSubmission = ({
+  businessName,
+  onSelectRole,
+  onError,
+}: UseSubRoleSubmissionProps) => {
   const [selectedSubRole, setSelectedSubRole] = useState<EmployeeRole | null>(null)
   const [selectedPositionValue, setSelectedPositionValue] = useState<string | null>(null)
   const [completedRole, setCompletedRole] = useState<UiRole | null>(null)
@@ -85,6 +94,7 @@ export const useSubRoleSubmission = ({ onSelectRole, onError }: UseSubRoleSubmis
 
       const updateData = buildRegistrationUpdateUserRequest({
         role: 'supplier',
+        name: businessName,
         supplierCategory: supplierData.category,
         supplierTypes: supplierData.types,
       })
@@ -100,7 +110,7 @@ export const useSubRoleSubmission = ({ onSelectRole, onError }: UseSubRoleSubmis
 
       return success
     },
-    [updateUserWithData, handleSaveError]
+    [businessName, updateUserWithData, handleSaveError]
   )
 
   const handleRestaurantFormatContinue = useCallback(
@@ -111,6 +121,7 @@ export const useSubRoleSubmission = ({ onSelectRole, onError }: UseSubRoleSubmis
 
       const updateData = buildRegistrationUpdateUserRequest({
         role: 'restaurant',
+        name: businessName,
         restaurantFormat: formData.format,
       })
 
@@ -125,7 +136,7 @@ export const useSubRoleSubmission = ({ onSelectRole, onError }: UseSubRoleSubmis
 
       return success
     },
-    [updateUserWithData, handleSaveError]
+    [businessName, updateUserWithData, handleSaveError]
   )
 
   const resetSubRoleSelection = useCallback(() => {
