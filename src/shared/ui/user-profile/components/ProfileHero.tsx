@@ -17,6 +17,8 @@ interface ProfileHeroProps {
   userProfile: ProfileHeroUser
   userName: string
   roleLabel: string
+  /** Значок рядом с именем — например, искра PRO у поставщика. */
+  nameBadge?: React.ReactNode
   /** Что показать под строками шапки — например, бейдж «Набор открыт». */
   children?: React.ReactNode
 }
@@ -24,13 +26,14 @@ interface ProfileHeroProps {
 /**
  * Шапка профиля — одна для своего и чужого профиля любой роли: фото, имя и под ним отдельными
  * строками город и роль. Длинные имя, город и роль переносятся. Строки, для которой нет данных,
- * нет. Ник в Telegram — контакт, он в сведениях профиля рядом с телефоном; оценку показывает
+ * нет. Значок рядом с именем стоит у первой строки и при переносе имени остаётся на месте. Ник в Telegram — контакт, он в сведениях профиля рядом с телефоном; оценку показывает
  * плитка «Рейтинг».
  */
 export const ProfileHero = memo(function ProfileHero({
   userProfile,
   userName,
   roleLabel,
+  nameBadge,
   children,
 }: ProfileHeroProps) {
   const photoUrl = getUserPhotoUrl(userProfile)
@@ -47,7 +50,10 @@ export const ProfileHero = memo(function ProfileHero({
       </Avatar>
 
       <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-        <h1 className={cn(PROFILE_NAME_CLASS, 'mb-0.5')}>{userName}</h1>
+        <div className="mb-0.5 flex min-w-0 items-start gap-1.5">
+          <h1 className={cn(PROFILE_NAME_CLASS, 'min-w-0')}>{userName}</h1>
+          {nameBadge}
+        </div>
 
         {cityOrLocation ? <div className={SHIFT_CARD_META_CLASS}>{cityOrLocation}</div> : null}
         {roleLabel ? <div className={SHIFT_CARD_META_CLASS}>{roleLabel}</div> : null}

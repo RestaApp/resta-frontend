@@ -12,7 +12,6 @@ export type SubscriptionStatus = 'active' | 'trial' | 'expired' | 'cancelled' | 
 
 export interface PlanFeatures {
   analytics?: boolean
-  badge?: boolean
   priority?: boolean
   price_list?: boolean
   new_restaurant_notifications?: boolean

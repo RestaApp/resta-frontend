@@ -1,6 +1,6 @@
 import { memo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { BarChart3, BadgeCheck, Bell, FileText, Sparkles, Check } from 'lucide-react'
+import { BarChart3, Bell, FileText, Sparkles, Check } from 'lucide-react'
 import { Drawer, DrawerBody, DrawerFooter, DrawerFrame } from '@/components/ui/drawer'
 import { DrawerTitleBar } from '@/components/ui/drawer-title-bar'
 import { Badge } from '@/components/ui/badge'
@@ -23,7 +23,6 @@ interface UpgradeProDrawerProps {
  */
 const PRO_FEATURES = [
   { key: 'analytics', Icon: BarChart3, hasHint: false },
-  { key: 'badge', Icon: BadgeCheck, hasHint: false },
   { key: 'priority', Icon: Sparkles, hasHint: true },
   { key: 'price_list', Icon: FileText, hasHint: true },
   { key: 'new_restaurant_notifications', Icon: Bell, hasHint: true },

@@ -6,7 +6,6 @@ import { TAG_ACTIVE_CLASS, TAG_INACTIVE_CLASS } from '@/components/ui/ui-pattern
  * Каждый вариант — отдельная зона ответственности (SRP):
  *   sos       — экстренная смена <3ч
  *   boost     — платное продвижение смены
- *   pro       — подписка PRO
  *   stars     — Telegram Stars
  *   pending   — ожидание / в работе
  *   ok / rej  — итоговый статус
@@ -23,7 +22,6 @@ const BADGE_VARIANTS = {
 
   sos: 'bg-primary text-primary-foreground font-bold tracking-widest',
   boost: 'bg-warning/10 text-warning border border-warning/30 font-semibold tracking-wider',
-  pro: 'bg-[image:var(--gradient-pro)] text-white font-bold tracking-widest',
   stars: 'bg-[image:var(--gradient-stars)] text-white font-bold tracking-widest',
   pending: 'bg-muted-foreground/15 text-muted-foreground font-semibold tracking-wider',
   ok: 'bg-success/15 text-success font-semibold tracking-wider',

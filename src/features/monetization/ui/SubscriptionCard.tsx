@@ -15,7 +15,7 @@ import { UpgradeProDrawer } from './UpgradeProDrawer'
 
 /**
  * Карточка подписки на профиле поставщика.
- *  • активная PRO → статус + бейдж + дни до истечения;
+ *  • активная PRO → статус и дни до истечения (значок PRO — в шапке профиля);
  *  • подписки нет, монетизация поставщиков включена (бэкенд) → CTA «Перейти на PRO»;
  *  • подписки нет, монетизация выключена → ничего: PRO действует без подписки.
  */
@@ -47,9 +47,6 @@ export const SubscriptionCard = memo(function SubscriptionCard() {
             </span>
           ) : null}
         </div>
-        <span className="shrink-0 rounded-full bg-primary/15 px-2 py-0.5 text-xs font-semibold text-primary">
-          {t('monetization.pro.badge')}
-        </span>
       </div>
     )
   }

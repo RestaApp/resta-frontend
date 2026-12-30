@@ -105,13 +105,12 @@
       },
       "features": {
         "analytics": "Views and clicks analytics",
-        "badge": "PRO badge on profile",
-        "priority": "Priority placement",
+        "priority": "Priority and a highlight in the list",
         "price_list": "Price list on profile",
         "new_restaurant_notifications": "Alerts about new venues in your city"
       },
       "featureHints": {
-        "priority": "Your profile sits higher in the supplier list venues see.",
+        "priority": "Your profile sits higher in the supplier list venues see, with a mark next to your name.",
         "price_list": "Your price list becomes available to venues. Without PRO they cannot see it.",
         "new_restaurant_notifications": "We tell you in the app and on Telegram as soon as a new venue appears in your city."
       }
@@ -561,7 +560,7 @@
     },
     "pro": {
       "title": "PRO for suppliers",
-      "body": "PRO unlocks profile analytics, a verified supplier badge, priority placement, price list and alerts about new venues in your city.",
+      "body": "PRO unlocks profile analytics, priority and a highlight in the supplier list, price list and alerts about new venues in your city.",
       "highlight": "More leads, seen first",
       "paid": "{{price}} ⭐ per month."
     },
@@ -976,7 +975,7 @@
       },
       "supplier": {
         "home": "Feed of venue clients: filter and open a profile to get in touch.",
-        "profile": "Catalog and price list; PRO adds analytics, badge and priority."
+        "profile": "Catalog and price list; PRO adds analytics and priority in the list."
       }
     },
     "stepNames": {

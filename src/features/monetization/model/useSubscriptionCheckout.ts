@@ -4,7 +4,7 @@ import {
   useLazyGetCurrentSubscriptionQuery,
   useSubscriptionCheckoutMutation,
 } from '@/services/api/subscriptionsApi'
-import { analyticsApi } from '@/services/api/analyticsApi'
+import { api } from '@/shared/api/api'
 import { useAppDispatch } from '@/store/hooks'
 import { useToast } from '@/shared/lib/hooks/useToast'
 import { openTelegramInvoice } from '@/shared/utils/telegram'
@@ -17,7 +17,8 @@ const ACTIVE_STATUSES = new Set(['active', 'trial', 'renewed'])
  * Flow покупки подписки: checkout → openInvoice → при 'paid' поллинг
  * `subscriptions/current` с backoff до появления активной подписки
  * (webhook Telegram может прийти с задержкой). Подтверждённая оплата сбрасывает аналитику
- * профиля: её разделы зависят от плана, разбивка должна появиться сразу после оплаты.
+ * профиля и сам профиль: разделы аналитики зависят от плана, а в профиле появляется значок PRO —
+ * и то и другое должно быть видно сразу после оплаты.
  */
 export const useSubscriptionCheckout = () => {
   const { t } = useTranslation()
@@ -47,7 +48,7 @@ export const useSubscriptionCheckout = () => {
         })
 
         if (active) {
-          dispatch(analyticsApi.util.invalidateTags(['Analytics']))
+          dispatch(api.util.invalidateTags(['Analytics', 'User']))
           showToast(t('monetization.pro.success'), 'success')
           return true
         }

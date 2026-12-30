@@ -4,6 +4,7 @@ import { motion } from 'motion/react'
 import { ArrowRight } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { KpiRow } from '@/components/ui/kpi-row'
+import { ProBadge } from '@/components/ui/pro-badge'
 import { PROFILE_KPI_TILE_CLASS } from '@/components/ui/ui-patterns'
 import type { ProfileViewModel } from '../buildProfileViewModel'
 import { ProfileHero } from './ProfileHero'
@@ -47,6 +48,7 @@ export const ProfileOverview = memo(function ProfileOverview({
         userProfile={profile.userProfile}
         userName={profile.userName}
         roleLabel={profile.roleLabel}
+        nameBadge={profile.userProfile.pro_badge ? <ProBadge className="mt-1 h-5 w-5" /> : null}
       />
 
       <ProfileOpenToWorkCard

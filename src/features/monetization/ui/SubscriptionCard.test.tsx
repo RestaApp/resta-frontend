@@ -54,6 +54,8 @@ describe('SubscriptionCard', () => {
 
     expect(screen.getByText('monetization.pro.currentPlanPro')).toBeInTheDocument()
     expect(screen.queryByText('monetization.pro.upgradeTitle')).not.toBeInTheDocument()
+    // Значок PRO — в шапке профиля, в карточке он не повторяется
+    expect(screen.queryByText('monetization.pro.badge')).not.toBeInTheDocument()
   })
 
   it('не поставщик или данные ещё грузятся — ничего', () => {

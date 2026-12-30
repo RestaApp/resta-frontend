@@ -62,7 +62,6 @@
   --primary-muted: #ff8a4c;
   --gradient-primary: linear-gradient(135deg, var(--primary), var(--primary-muted));
   --gradient-stars: linear-gradient(135deg, var(--warning), #ff8a2c);
-  --gradient-pro: linear-gradient(135deg, #b38cff, #8a66d4);
   --shadow-primary-cta: 0 12px 32px rgba(255, 107, 44, 0.28);
   --shadow-success-cta: 0 12px 32px rgba(62, 201, 126, 0.25);
   --shadow-stars-cta: 0 12px 32px rgba(245, 177, 66, 0.28);

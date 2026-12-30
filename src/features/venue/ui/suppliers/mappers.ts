@@ -55,6 +55,7 @@ export const mapRestaurantUsersToItems = (
       supplierCategory: formatLabel,
       serviceCategories: cuisines,
       deliveryAvailable: null,
+      proBadge: false,
     }
   })
 }
@@ -97,6 +98,7 @@ export const mapSupplierUsersToItems = (
       serviceCategories: categories,
       deliveryAvailable:
         typeof profile?.delivery_available === 'boolean' ? profile.delivery_available : null,
+      proBadge: item.pro_badge === true,
       name: getSupplierName(item, t('common.user', { defaultValue: `Поставщик #${item.id}` })),
     }
   })

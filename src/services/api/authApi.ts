@@ -68,6 +68,8 @@ export interface UserData {
   restaurant_profile?: RestaurantProfile | null
   supplier_profile?: SupplierProfile | null
   supplier_profile_attributes?: SupplierProfile | null
+  /** Значок PRO — видимая часть приоритета в списке; решает сервер. Только для supplier */
+  pro_badge?: boolean
   full_name: string
   language: string
   /** Только для employee в Blueprinter */

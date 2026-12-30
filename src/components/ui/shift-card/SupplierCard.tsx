@@ -4,6 +4,7 @@ import { MapPin, Star, Truck } from 'lucide-react'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { AVATAR_FALLBACK_CLASS, AVATAR_SM_CLASS } from '@/components/ui/avatar-styles'
 import { Badge } from '@/components/ui/badge'
+import { ProBadge } from '@/components/ui/pro-badge'
 import {
   PREVIEW_CARD_STATS_CLASS,
   PREVIEW_CARD_TAGS_CLASS,
@@ -33,7 +34,15 @@ export interface SupplierCardData {
   supplierCategory: string
   serviceCategories: string[]
   deliveryAvailable: boolean | null
+  /** Поставщик с подпиской PRO — рядом с названием стоит значок */
+  proBadge: boolean
 }
+
+// Значок доставки стоит поверх правого верхнего угла карточки (PreviewCardLayout.topRight).
+// Строка названия оставляет под него место: ширина значка h-5 w-5 плюс зазор — иначе длинное
+// название и значок PRO уходят под него.
+const DELIVERY_ICON_CLASS = 'flex h-5 w-5 items-center justify-center'
+const TITLE_DELIVERY_ICON_RESERVE_CLASS = 'pr-7'
 
 interface SupplierCardProps {
   supplier: SupplierCardData
@@ -111,7 +120,7 @@ const SupplierCardComponent = ({
         showDeliveryIcon ? (
           <span
             className={cn(
-              'flex h-5 w-5 items-center justify-center',
+              DELIVERY_ICON_CLASS,
               supplier.deliveryAvailable ? 'text-primary' : 'text-muted-foreground'
             )}
             title={deliveryLabel}
@@ -130,7 +139,16 @@ const SupplierCardComponent = ({
         </Avatar>
       }
     >
-      <p className={cn(SHIFT_CARD_TITLE_CLASS, 'truncate')}>{supplier.name}</p>
+      <p
+        className={cn(
+          SHIFT_CARD_TITLE_CLASS,
+          'flex min-w-0 items-center gap-1.5',
+          showDeliveryIcon && TITLE_DELIVERY_ICON_RESERVE_CLASS
+        )}
+      >
+        <span className="truncate">{supplier.name}</span>
+        {supplier.proBadge ? <ProBadge /> : null}
+      </p>
       <p className={cn(SHIFT_CARD_SUB_CLASS, 'truncate')}>{subtitleText}</p>
 
       <div className={PREVIEW_CARD_STATS_CLASS}>
