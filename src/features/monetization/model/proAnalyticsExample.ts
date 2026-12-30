@@ -1,4 +1,4 @@
-import type { AnalyticsBreakdown } from '@/services/api/analyticsApi'
+import type { AnalyticsBreakdown, AnalyticsVisitor } from '@/services/api/analyticsApi'
 
 /**
  * Просмотры по дням в примере. 28 дней — столько есть в любом месяце, поэтому итоги ниже
@@ -13,15 +13,22 @@ const EXAMPLE_VIEWS = EXAMPLE_DAILY_VIEWS.reduce((sum, views) => sum + views, 0)
 const toIsoDate = (year: number, monthIndex: number, day: number): string =>
   `${year}-${String(monthIndex + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`
 
+const MS_IN_HOUR = 60 * 60 * 1000
+
+const hoursBefore = (now: Date, hours: number): string =>
+  new Date(now.getTime() - hours * MS_IN_HOUR).toISOString()
+
 interface ProAnalyticsExample {
   totalViews: number
   breakdown: AnalyticsBreakdown
+  visitors: AnalyticsVisitor[]
 }
 
 /**
  * Выдуманная аналитика поставщика для окна «Перейти на PRO»: показывает, как выглядит панель.
  * Числа согласованы между собой — сумма по дням, по форматам и по городам равна просмотрам
- * месяца. Дни — текущего месяца: подписи под графиком совпадают с календарём.
+ * месяца. Дни — текущего месяца: подписи под графиком совпадают с календарём. Заведения в
+ * «Кто смотрел профиль» были недавно: два часа, сутки и трое суток назад.
  */
 export const buildProAnalyticsExample = (today: Date): ProAnalyticsExample => ({
   totalViews: 640,
@@ -58,4 +65,33 @@ export const buildProAnalyticsExample = (today: Date): ProAnalyticsExample => ({
       ],
     },
   },
+  visitors: [
+    {
+      restaurant: {
+        id: 1,
+        name: 'Кафе «Утро»',
+        city: 'Минск',
+        restaurant_profile: { restaurant_format: 'cafe' },
+      },
+      last_visit_at: hoursBefore(today, 2),
+    },
+    {
+      restaurant: {
+        id: 2,
+        name: 'Бар «Погреб»',
+        city: 'Минск',
+        restaurant_profile: { restaurant_format: 'bar' },
+      },
+      last_visit_at: hoursBefore(today, 24),
+    },
+    {
+      restaurant: {
+        id: 3,
+        name: 'Пекарня «Колос»',
+        city: 'Гродно',
+        restaurant_profile: { restaurant_format: 'bakery' },
+      },
+      last_visit_at: hoursBefore(today, 72),
+    },
+  ],
 })

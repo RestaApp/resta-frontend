@@ -6,10 +6,12 @@ import { HelpHint } from '@/components/ui/help-hint'
 import { useGetMyAnalyticsQuery } from '@/services/api/analyticsApi'
 import { ANALYTICS_KPI_ITEM_CLASS } from './analyticsStyles'
 import { SupplierAnalyticsDashboard } from './SupplierAnalyticsDashboard'
+import { SupplierVisitors } from './SupplierVisitors'
 
 /**
  * Блок «Аналитика профиля» у поставщика (GET /analytics/my):
- *  • есть раздел `breakdown` (PRO) — панель `SupplierAnalyticsDashboard`;
+ *  • есть раздел `breakdown` (PRO) — панель `SupplierAnalyticsDashboard` и список заведений,
+ *    которые открывали профиль (`SupplierVisitors`);
  *  • при `analytics_locked` (решает бэкенд: FREE-план в фазе монетизации) — только общее число
  *    просмотров. PRO здесь не предлагаем: рядом стоит карточка подписки (`SubscriptionCard`),
  *    а что закрыто планом, говорит подсказка у заголовка.
@@ -60,6 +62,8 @@ export const SupplierAnalyticsCard = memo(function SupplierAnalyticsCard() {
       {header}
 
       <SupplierAnalyticsDashboard totalViews={allTimeViews} breakdown={breakdown} />
+
+      <SupplierVisitors />
     </section>
   )
 })

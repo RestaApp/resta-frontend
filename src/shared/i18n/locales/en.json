@@ -105,11 +105,13 @@
       },
       "features": {
         "analytics": "Views and clicks analytics",
+        "visitors": "Who viewed your profile",
         "priority": "Priority and a highlight in the list",
         "price_list": "Price list on profile",
         "new_restaurant_notifications": "Alerts about new venues in your city"
       },
       "featureHints": {
+        "visitors": "See which venues opened your profile and when.",
         "priority": "Your profile sits higher in the supplier list venues see, with a mark next to your name.",
         "price_list": "Your price list becomes available to venues. Without PRO they cannot see it.",
         "new_restaurant_notifications": "We tell you in the app and on Telegram as soon as a new venue appears in your city."
@@ -505,6 +507,12 @@
         "noCity": "City not set",
         "others": "Others",
         "empty": "No one has opened your profile this month yet."
+      },
+      "visitors": {
+        "title": "Profile viewers in the past 30 days",
+        "empty": "No venue has opened your profile in the past 30 days.",
+        "all": "Show all",
+        "loadMore": "Show more"
       }
     },
     "venueListings": {
@@ -580,7 +588,7 @@
     },
     "analytics": {
       "title": "Profile analytics",
-      "body": "Views — how many times your profile was opened this month. The arrow next to the number shows the difference from last month. Your own visits are not counted.\n\nUnique — how many different people opened your profile this month. If one person came three times, that is three views and one unique visitor.\n\nCTR — the share of visitors who tapped at least one of your contacts, in percent. If 20 people opened your profile and 3 of them tapped a contact, the CTR is 15%. Several taps by one person count once.\n\nPrice list requests — how many times your price list was opened this month.\n\nPhone, Telegram, email and website clicks — how many times each of these contacts in your profile was tapped this month.\n\nTotal views — how many times your profile has been opened overall.\n\nViews by day — how many times your profile was opened on each day of this month. The number above the chart is today's; tap a bar or slide across the chart to see another day.\n\nWho viewed — how many times your profile was opened this month, split by venue format and by city.",
+      "body": "Views — how many times your profile was opened this month. The arrow next to the number shows the difference from last month. Your own visits are not counted.\n\nUnique — how many different people opened your profile this month. If one person came three times, that is three views and one unique visitor.\n\nCTR — the share of visitors who tapped at least one of your contacts, in percent. If 20 people opened your profile and 3 of them tapped a contact, the CTR is 15%. Several taps by one person count once.\n\nPrice list requests — how many times your price list was opened this month.\n\nPhone, Telegram, email and website clicks — how many times each of these contacts in your profile was tapped this month.\n\nTotal views — how many times your profile has been opened overall.\n\nViews by day — how many times your profile was opened on each day of this month. The number above the chart is today's; tap a bar or slide across the chart to see another day.\n\nWho viewed — how many times your profile was opened this month, split by venue format and by city.\n\nProfile viewers in the past 30 days — venues that opened your profile and when each one last did. Most recent first. Tap a venue to open its profile.",
       "paid": "Available on PRO."
     },
     "venueStats": {

@@ -4,6 +4,7 @@
  */
 
 import { api } from '@/shared/api/api'
+import type { PaginationMeta } from '@/shared/api/pagination'
 
 export type ContactType = 'phone' | 'telegram' | 'email' | 'website'
 export type AnalyticsEventType = 'contact_clicked' | 'price_list_requested'
@@ -105,6 +106,39 @@ export interface MyAnalyticsResponse {
   data: MyAnalyticsData
 }
 
+/** Заведение в строке «кто смотрел профиль» — как в списке заведений (UserBlueprint), без контактов. */
+export interface AnalyticsVisitorRestaurant {
+  id: number
+  name?: string | null
+  full_name?: string | null
+  city?: string | null
+  photo_url?: string | null
+  restaurant_profile?: { restaurant_format?: string | null } | null
+}
+
+/** Заведение, которое за последние 30 дней открывало профиль поставщика. */
+export interface AnalyticsVisitor {
+  restaurant: AnalyticsVisitorRestaurant
+  /** Когда заведение открывало профиль в последний раз. */
+  last_visit_at: string
+}
+
+/** GET /analytics/visitors — только поставщику с PRO; остальным 403. */
+export interface VisitorsResponse {
+  success: boolean
+  data: AnalyticsVisitor[]
+  pagination?: PaginationMeta
+}
+
+/**
+ * Сколько секунд хранится ответ аналитики, когда его никто не показывает: аналитику смотрят
+ * редко. Срок один у обоих запросов — числа и список заведений не расходятся между собой.
+ */
+const ANALYTICS_KEEP_SECONDS = 3600
+
+/** Сколько заведений блок «Кто смотрел профиль» получает за один запрос. */
+const VISITORS_PAGE_SIZE = 20
+
 export const analyticsApi = api.injectEndpoints({
   endpoints: builder => ({
     // Бэкенд отвечает 204 — responseHandler 'text', чтобы не падать на пустом теле.
@@ -124,9 +158,26 @@ export const analyticsApi = api.injectEndpoints({
         method: 'GET',
       }),
       providesTags: ['Analytics'],
-      keepUnusedDataFor: 3600, // аналитику смотрят редко — держим час
+      keepUnusedDataFor: ANALYTICS_KEEP_SECONDS,
+    }),
+
+    // GET /analytics/visitors — кто смотрел профиль поставщика, страница за страницей:
+    // сначала те, кто был последним; следующую страницу называет сам сервер.
+    getVisitorPages: builder.infiniteQuery<VisitorsResponse, void, number>({
+      infiniteQueryOptions: {
+        initialPageParam: 1,
+        getNextPageParam: lastPage => lastPage.pagination?.next_page ?? undefined,
+      },
+      query: ({ pageParam }) => ({
+        url: '/api/v1/analytics/visitors',
+        method: 'GET',
+        params: { page: pageParam, per_page: VISITORS_PAGE_SIZE },
+      }),
+      providesTags: ['Analytics'],
+      keepUnusedDataFor: ANALYTICS_KEEP_SECONDS,
     }),
   }),
 })
 
-export const { useTrackEventMutation, useGetMyAnalyticsQuery } = analyticsApi
+export const { useTrackEventMutation, useGetMyAnalyticsQuery, useGetVisitorPagesInfiniteQuery } =
+  analyticsApi

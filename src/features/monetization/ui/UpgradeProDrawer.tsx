@@ -1,6 +1,6 @@
 import { memo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { BarChart3, Bell, FileText, Sparkles, Check } from 'lucide-react'
+import { BarChart3, Bell, FileText, Sparkles, Check, Users } from 'lucide-react'
 import { Drawer, DrawerBody, DrawerFooter, DrawerFrame } from '@/components/ui/drawer'
 import { DrawerTitleBar } from '@/components/ui/drawer-title-bar'
 import { Badge } from '@/components/ui/badge'
@@ -11,6 +11,8 @@ import { useMonetization } from '@/shared/lib/monetization/useMonetization'
 import { buildProAnalyticsExample } from '../model/proAnalyticsExample'
 import { useSubscriptionCheckout } from '../model/useSubscriptionCheckout'
 import { SupplierAnalyticsDashboard } from './SupplierAnalyticsDashboard'
+import { SupplierVisitorsCard } from './SupplierVisitorsCard'
+import { SupplierVisitorsList } from './SupplierVisitorsList'
 
 interface UpgradeProDrawerProps {
   open: boolean
@@ -20,9 +22,12 @@ interface UpgradeProDrawerProps {
 /**
  * Что даёт PRO. `hasHint` — под названием есть строка «что это даёт» (`featureHints.<key>`):
  * она нужна там, где название само не объясняет. Аналитику показывает пример ниже.
+ * `visitors` — часть аналитики (на сервере одна фича плана `analytics`), но продаёт её отдельная
+ * строка: «видно, кто смотрел» понятнее, чем «аналитика».
  */
 const PRO_FEATURES = [
   { key: 'analytics', Icon: BarChart3, hasHint: false },
+  { key: 'visitors', Icon: Users, hasHint: true },
   { key: 'priority', Icon: Sparkles, hasHint: true },
   { key: 'price_list', Icon: FileText, hasHint: true },
   { key: 'new_restaurant_notifications', Icon: Bell, hasHint: true },
@@ -106,6 +111,9 @@ export const UpgradeProDrawer = memo(function UpgradeProDrawer({
               totalViews={analyticsExample.totalViews}
               breakdown={analyticsExample.breakdown}
             />
+            <SupplierVisitorsCard>
+              <SupplierVisitorsList visitors={analyticsExample.visitors} />
+            </SupplierVisitorsCard>
           </section>
         </DrawerBody>
 

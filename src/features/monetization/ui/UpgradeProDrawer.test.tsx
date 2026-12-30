@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import type { ReactNode } from 'react'
 import '@/shared/i18n/config'
 import { UpgradeProDrawer } from './UpgradeProDrawer'
@@ -111,7 +111,7 @@ describe('UpgradeProDrawer', () => {
     expect(payButton()).toBeDisabled()
   })
 
-  it('под приоритетом, прайс-листом и уведомлениями написано, что они дают', () => {
+  it('под пунктами, которые название не объясняет, написано, что они дают', () => {
     mocks.useMonetization.mockReturnValue({
       terms: { pro: { plan_name: 'supplier_pro', price: 900 } },
     })
@@ -119,6 +119,7 @@ describe('UpgradeProDrawer', () => {
 
     expect(screen.getAllByRole('listitem').map(item => item.textContent)).toEqual([
       'Аналитика просмотров и кликов',
+      'Кто смотрел ваш профильВидно, какие заведения открывали ваш профиль и когда.',
       'Приоритет и выделение в спискеВаш профиль стоит выше в списке поставщиков, который видят заведения, а рядом с названием — значок.',
       'Прайс-лист в профилеВаш прайс-лист становится доступен заведениям. Без PRO они его не видят.',
       'Уведомления о новых заведениях в городеСообщим в приложении и в Telegram, как только в вашем городе появится новое заведение.',
@@ -137,6 +138,23 @@ describe('UpgradeProDrawer', () => {
       screen.getByText('Числа ниже выдуманы — так будет выглядеть ваша аналитика после оплаты.')
     ).toBeInTheDocument()
     expect(screen.getByText('dashboard:138/640')).toBeInTheDocument()
+  })
+
+  it('в примере есть и заведения, которые смотрели профиль: строки не нажимаются', () => {
+    mocks.useMonetization.mockReturnValue({
+      terms: { pro: { plan_name: 'supplier_pro', price: 900 } },
+    })
+    renderDrawer()
+
+    const visitors = screen.getByText('Кто смотрел профиль за последние 30 дней')
+      .parentElement as HTMLElement
+
+    expect(
+      within(visitors)
+        .getAllByText(/^(Кафе|Бар|Пекарня) «/)
+        .map(node => node.textContent)
+    ).toEqual(['Кафе «Утро»', 'Бар «Погреб»', 'Пекарня «Колос»'])
+    expect(within(visitors).queryByRole('button')).not.toBeInTheDocument()
   })
 
   it('пока окно закрыто, условия не запрашиваются', () => {

@@ -15,6 +15,7 @@ vi.mock('./DailyViewsChart', () => ({
     <div>daily-views:{days.map(day => day.date).join()}</div>
   ),
 }))
+vi.mock('./SupplierVisitors', () => ({ SupplierVisitors: () => <div>visitors</div> }))
 vi.mock('./SupplierAudience', () => ({
   SupplierAudience: ({ audience }: { audience: { cities: { city: string }[] } }) => (
     <div>audience:{audience.cities.map(group => group.city).join()}</div>
@@ -124,7 +125,7 @@ describe('SupplierAnalyticsCard', () => {
     ).toHaveTextContent('0')
   })
 
-  it('PRO — под числами идут просмотры по дням и кто смотрел', () => {
+  it('PRO — под числами идут просмотры по дням, кто смотрел и список заведений', () => {
     mocks.useGetMyAnalyticsQuery.mockReturnValue({
       data: {
         data: {
@@ -145,9 +146,10 @@ describe('SupplierAnalyticsCard', () => {
 
     expect(screen.getByText('daily-views:2026-12-01,2026-12-02')).toBeInTheDocument()
     expect(screen.getByText('audience:Минск,Брест')).toBeInTheDocument()
+    expect(screen.getByText('visitors')).toBeInTheDocument()
   })
 
-  it('без PRO — ни графика по дням, ни «кто смотрел»', () => {
+  it('без PRO — ни графика по дням, ни «кто смотрел», ни списка заведений', () => {
     mocks.useGetMyAnalyticsQuery.mockReturnValue({
       data: { data: { total_views: 37, analytics_locked: true, summary: null, breakdown: null } },
     })
@@ -156,6 +158,7 @@ describe('SupplierAnalyticsCard', () => {
 
     expect(screen.queryByText(/daily-views/)).not.toBeInTheDocument()
     expect(screen.queryByText(/audience/)).not.toBeInTheDocument()
+    expect(screen.queryByText('visitors')).not.toBeInTheDocument()
   })
 
   it('сотрудник или заведение: ни разбивки, ни признака «закрыто планом» в ответе нет — ничего', () => {
